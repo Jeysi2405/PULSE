@@ -18,7 +18,7 @@ PULSE is an Android period tracker app designed to help users stay in tune with 
 ## Getting Started
 1. Clone the repository:
    ```bash
-   git clone https://github.com/YOUR-USERNAME/YOUR-REPO-NAME.git
+   git clone https://github.com/Jeysi2405/PULSE.git
    ```
 2. Open the project in **Android Studio**.
 3. Sync Gradle and run the app on an emulator or physical Android device.
