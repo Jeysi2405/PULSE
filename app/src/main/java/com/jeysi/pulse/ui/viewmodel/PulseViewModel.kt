@@ -3,6 +3,7 @@ package com.jeysi.pulse.ui.viewmodel
 import android.app.Application
 import android.content.Context
 import android.net.Uri
+import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -16,6 +17,7 @@ import com.jeysi.pulse.data.local.entity.UserSettingsEntity
 import com.jeysi.pulse.data.repository.PulseRepository
 import com.jeysi.pulse.domain.CycleCalculator
 import com.jeysi.pulse.domain.CycleSummary
+import com.jeysi.pulse.widget.PulseWidget
 import com.jeysi.pulse.worker.PeriodReminderScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -66,6 +68,15 @@ class PulseViewModel(
         initialValue = PulseUiState(isLoading = true)
     )
 
+    private fun updateWidget() {
+        viewModelScope.launch {
+            try {
+                PulseWidget().updateAll(context)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
     fun logPeriod(startDate: String, endDate: String? = null) {
         viewModelScope.launch {
             repository.upsertPeriodLog(
@@ -78,6 +89,7 @@ class PulseViewModel(
             if (settings?.remindersEnabled == true) {
                 PeriodReminderScheduler.scheduleDailyReminder(context)
             }
+            updateWidget()
         }
     }
 
@@ -88,12 +100,14 @@ class PulseViewModel(
             if (settings?.remindersEnabled == true) {
                 PeriodReminderScheduler.scheduleDailyReminder(context)
             }
+            updateWidget()
         }
     }
 
     fun saveDailyLog(dailyLog: DailyLogEntity) {
         viewModelScope.launch {
             repository.upsertDailyLog(dailyLog)
+            updateWidget()
         }
     }
 
@@ -118,6 +132,7 @@ class PulseViewModel(
             } else {
                 PeriodReminderScheduler.cancelReminder(context)
             }
+            updateWidget()
         }
     }
 
@@ -139,7 +154,10 @@ class PulseViewModel(
     fun importBackup(context: Context, uri: Uri, onResult: (Boolean) -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
             val success = BackupManager.importBackupFromJson(context, uri, repository)
-            withContext(Dispatchers.Main) { onResult(success) }
+            withContext(Dispatchers.Main) {
+                if (success) updateWidget()
+                onResult(success)
+            }
         }
     }
 
@@ -157,6 +175,7 @@ class PulseViewModel(
             repository.clearAllPeriodLogs()
             repository.clearAllDailyLogs()
             repository.clearUserSettings()
+            updateWidget()
         }
     }
 

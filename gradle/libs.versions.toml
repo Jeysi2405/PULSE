@@ -13,6 +13,7 @@ room = "2.8.5"
 workRuntime = "2.12.0"
 biometric = "1.1.0"
 fragmentKtx = "1.8.6"
+glance = "1.2.0"
 composeBom = "2026.02.01"
 
 [libraries]
@@ -38,6 +39,8 @@ room-compiler = { group = "androidx.room", name = "room-compiler", version.ref =
 androidx-work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "workRuntime" }
 androidx-biometric = { group = "androidx.biometric", name = "biometric", version.ref = "biometric" }
 androidx-fragment-ktx = { group = "androidx.fragment", name = "fragment-ktx", version.ref = "fragmentKtx" }
+androidx-glance-appwidget = { group = "androidx.glance", name = "glance-appwidget", version.ref = "glance" }
+androidx-glance-material3 = { group = "androidx.glance", name = "glance-material3", version.ref = "glance" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
