@@ -35,7 +35,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,6 +54,7 @@ import com.yourpackage.pulse.ui.theme.PULSETheme
 import com.yourpackage.pulse.ui.theme.PulsePink
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import kotlin.math.roundToInt
 
 internal fun formatDays(days: Int): String = if (days == 1) "1 day" else "$days days"
 
@@ -220,15 +220,16 @@ fun InsightsScreen(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
-                                    text = String.format(locale, "%.1f / 5.0", avgEnergy),
+                                    text = String.format(locale, "%.1f / 5", avgEnergy),
                                     fontSize = 24.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = PulsePink
                                 )
 
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    val filledDots = avgEnergy.roundToInt().coerceIn(0, 5)
                                     (1..5).forEach { level ->
-                                        val filled = level <= avgEnergy.toInt()
+                                        val filled = level <= filledDots
                                         Box(
                                             modifier = Modifier
                                                 .size(14.dp)
@@ -240,19 +241,6 @@ fun InsightsScreen(
                                     }
                                 }
                             }
-
-                            Spacer(modifier = Modifier.height(12.dp))
-
-                            LinearProgressIndicator(
-                                progress = { (avgEnergy / 5.0).toFloat().coerceIn(0f, 1f) },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(8.dp)
-                                    .clip(RoundedCornerShape(4.dp)),
-                                color = PulsePink,
-                                trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                                strokeCap = StrokeCap.Round
-                            )
 
                             Spacer(modifier = Modifier.height(8.dp))
 
@@ -328,68 +316,7 @@ fun InsightsScreen(
                 }
             }
 
-            // 4. Phase Breakdown Card
-            item {
-                FlatTonalCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(20.dp)) {
-                        Text(
-                            text = "Phase Breakdown",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        val statsList = uiState.cycleSummary.phaseStats
-                        if (statsList.isEmpty()) {
-                            Text(
-                                text = "Log daily symptoms to unlock phase correlations.",
-                                fontSize = 14.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        } else {
-                            statsList.forEach { stats ->
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(
-                                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                                            shape = RoundedCornerShape(12.dp)
-                                        )
-                                        .padding(12.dp)
-                                ) {
-                                    Text(
-                                        text = stats.phase.displayName,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = PulsePink
-                                    )
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text(
-                                            text = "Avg Energy: ${if (stats.averageEnergy > 0) String.format(locale, "%.1f / 5.0", stats.averageEnergy) else "No data"}",
-                                            fontSize = 13.sp,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                        Text(
-                                            text = "Top Symptom: ${stats.topSymptom ?: "None"}",
-                                            fontSize = 13.sp,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                                Spacer(modifier = Modifier.height(8.dp))
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 5. Cycle History Card
+            // 4. Cycle History Card
             item {
                 FlatTonalCard(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(20.dp)) {
@@ -579,7 +506,10 @@ private fun InsightsScreenPopulatedPreview() {
                     averageCycleLength = 28,
                     averagePeriodLength = 3,
                     phaseStats = listOf(
-                        PhaseStats(CyclePhase.MENSTRUAL, 3.0, "Cramps")
+                        PhaseStats(CyclePhase.MENSTRUAL, 3.0, "Cramps"),
+                        PhaseStats(CyclePhase.FOLLICULAR, 4.2, "Clear skin"),
+                        PhaseStats(CyclePhase.OVULATION, 0.0, null),
+                        PhaseStats(CyclePhase.LUTEAL, 0.0, null)
                     )
                 )
             )
