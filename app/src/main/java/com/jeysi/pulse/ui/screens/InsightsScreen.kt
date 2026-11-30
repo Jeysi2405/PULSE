@@ -277,6 +277,69 @@ fun InsightsScreen(
                 }
             }
 
+            // 4. Phase Breakdown Card
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = cardShape,
+                    colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                ) {
+                    Column(modifier = Modifier.padding(20.dp)) {
+                        Text(
+                            text = "Phase Breakdown",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = InkBlack
+                        )
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        val statsList = uiState.cycleSummary.phaseStats
+                        if (statsList.isEmpty()) {
+                            Text(
+                                text = "Log daily symptoms to unlock phase correlations.",
+                                fontSize = 14.sp,
+                                color = MutedGray
+                            )
+                        } else {
+                            statsList.forEach { stats ->
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(SoftGray.copy(alpha = 0.3f), shape = RoundedCornerShape(12.dp))
+                                        .padding(12.dp)
+                                ) {
+                                    Text(
+                                        text = stats.phase.displayName,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = PulsePink
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = "Avg Energy: ${if (stats.averageEnergy > 0) String.format(Locale.getDefault(), "%.1f / 5.0", stats.averageEnergy) else "No data"}",
+                                            fontSize = 13.sp,
+                                            color = InkBlack
+                                        )
+                                        Text(
+                                            text = "Top Symptom: ${stats.topSymptom ?: "None"}",
+                                            fontSize = 13.sp,
+                                            color = MutedGray
+                                        )
+                                    }
+                                }
+                                Spacer(modifier = Modifier.height(8.dp))
+                            }
+                        }
+                    }
+                }
+            }
+
             // 4. Cycle History Card
             item {
                 Card(

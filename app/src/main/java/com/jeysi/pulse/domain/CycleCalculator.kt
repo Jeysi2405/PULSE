@@ -1,10 +1,24 @@
 package com.jeysi.pulse.domain
 
+import com.jeysi.pulse.data.local.entity.DailyLogEntity
 import com.jeysi.pulse.data.local.entity.PeriodLogEntity
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
+
+enum class CyclePhase(val displayName: String) {
+    MENSTRUAL("Menstrual Phase"),
+    FOLLICULAR("Follicular Phase"),
+    OVULATION("Ovulation Phase"),
+    LUTEAL("Luteal Phase")
+}
+
+data class PhaseStats(
+    val phase: CyclePhase,
+    val averageEnergy: Double,
+    val topSymptom: String?
+)
 
 data class PredictedPeriod(
     val startDate: LocalDate,
@@ -16,15 +30,31 @@ data class CycleSummary(
     val averageCycleLength: Int = 28,
     val averagePeriodLength: Int = 5,
     val currentCycleDay: Int? = null,
+    val currentPhase: CyclePhase? = null,
     val daysUntilNextPeriod: Int? = null,
-    val predictedPeriods: List<PredictedPeriod> = emptyList()
+    val predictedPeriods: List<PredictedPeriod> = emptyList(),
+    val phaseStats: List<PhaseStats> = emptyList()
 )
 
 object CycleCalculator {
     private val dateFormatter = DateTimeFormatter.ISO_LOCAL_DATE
 
+    fun getPhaseForCycleDay(cycleDay: Int, avgPeriod: Int, avgCycle: Int): CyclePhase {
+        val periodLength = avgPeriod.coerceAtLeast(1)
+        val cycleLength = avgCycle.coerceAtLeast(periodLength + 3)
+        val ovulationDay = (cycleLength - 14).coerceAtLeast(periodLength + 2)
+
+        return when {
+            cycleDay <= periodLength -> CyclePhase.MENSTRUAL
+            cycleDay < ovulationDay - 1 -> CyclePhase.FOLLICULAR
+            cycleDay <= ovulationDay + 1 -> CyclePhase.OVULATION
+            else -> CyclePhase.LUTEAL
+        }
+    }
+
     fun calculateSummary(
         periodLogs: List<PeriodLogEntity>,
+        dailyLogs: List<DailyLogEntity> = emptyList(),
         defaultCycleLength: Int = 28,
         defaultPeriodLength: Int = 5,
         today: LocalDate = LocalDate.now()
@@ -34,7 +64,7 @@ object CycleCalculator {
                 val start = LocalDate.parse(log.startDate, dateFormatter)
                 val end = log.endDate?.let { LocalDate.parse(it, dateFormatter) }
                 start to end
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 null
             }
         }.sortedBy { it.first }
@@ -78,6 +108,7 @@ object CycleCalculator {
 
         val daysBetween = ChronoUnit.DAYS.between(lastStart, today).toInt()
         val currentCycleDay = if (daysBetween >= 0) daysBetween + 1 else 1
+        val currentPhase = getPhaseForCycleDay(currentCycleDay, avgPeriod, avgCycle)
 
         val nextPeriodStart = lastStart.plusDays(avgCycle.toLong())
         val daysUntilNext = ChronoUnit.DAYS.between(today, nextPeriodStart).toInt()
@@ -91,13 +122,54 @@ object CycleCalculator {
             predStart = predStart.plusDays(avgCycle.toLong())
         }
 
+        // Calculate stats per phase
+        val phaseStatsList = CyclePhase.entries.map { phase ->
+            val logsInPhase = dailyLogs.filter { dailyLog ->
+                try {
+                    val logDate = LocalDate.parse(dailyLog.date, dateFormatter)
+                    val priorLogStart = parsedLogs.map { it.first }.filter { !it.isAfter(logDate) }.maxOrNull()
+                    if (priorLogStart != null) {
+                        val dayIdx = ChronoUnit.DAYS.between(priorLogStart, logDate).toInt() + 1
+                        getPhaseForCycleDay(dayIdx, avgPeriod, avgCycle) == phase
+                    } else {
+                        false
+                    }
+                } catch (_: Exception) {
+                    false
+                }
+            }
+
+            val avgEnergy = if (logsInPhase.isNotEmpty()) {
+                logsInPhase.map { it.energyLevel }.average()
+            } else {
+                0.0
+            }
+
+            val topSymptom = logsInPhase
+                .flatMap { it.symptoms.split(",") }
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .groupingBy { it }
+                .eachCount()
+                .maxByOrNull { it.value }
+                ?.key
+
+            PhaseStats(
+                phase = phase,
+                averageEnergy = avgEnergy,
+                topSymptom = topSymptom
+            )
+        }
+
         return CycleSummary(
             lastPeriodStartDate = lastStart,
             averageCycleLength = avgCycle,
             averagePeriodLength = avgPeriod,
             currentCycleDay = currentCycleDay,
+            currentPhase = currentPhase,
             daysUntilNextPeriod = daysUntilNext,
-            predictedPeriods = predictions
+            predictedPeriods = predictions,
+            phaseStats = phaseStatsList
         )
     }
 }

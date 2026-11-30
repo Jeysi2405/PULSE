@@ -43,6 +43,7 @@ class PulseViewModel(
         val userSettings = settings ?: UserSettingsEntity()
         val summary = CycleCalculator.calculateSummary(
             periodLogs = periodLogs,
+            dailyLogs = dailyLogs,
             defaultCycleLength = userSettings.defaultCycleLength,
             defaultPeriodLength = userSettings.defaultPeriodLength
         )

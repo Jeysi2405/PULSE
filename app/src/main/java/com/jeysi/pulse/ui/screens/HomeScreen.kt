@@ -204,6 +204,7 @@ fun HomeScreen(
                             )
                         } else {
                             val cycleDayText = uiState.cycleSummary.currentCycleDay?.let { "Cycle Day $it" } ?: "Cycle Day 1"
+                            val phaseText = uiState.cycleSummary.currentPhase?.displayName
                             val countdownText = when {
                                 uiState.cycleSummary.daysUntilNextPeriod == null -> "Period Prediction Ready"
                                 uiState.cycleSummary.daysUntilNextPeriod > 0 -> "Period in ${uiState.cycleSummary.daysUntilNextPeriod} days"
@@ -219,6 +220,23 @@ fun HomeScreen(
                                 color = InkBlack,
                                 textAlign = TextAlign.Center
                             )
+
+                            if (phaseText != null) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = SoftGray.copy(alpha = 0.6f)
+                                ) {
+                                    Text(
+                                        text = phaseText,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = InkBlack,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = countdownText,
