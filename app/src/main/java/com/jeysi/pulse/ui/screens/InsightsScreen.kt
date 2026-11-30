@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jeysi.pulse.data.local.entity.PeriodLogEntity
+import com.jeysi.pulse.ui.components.EmptyStateView
 import com.jeysi.pulse.ui.viewmodel.PulseUiState
 import com.yourpackage.pulse.ui.theme.BlushBackground
 import com.yourpackage.pulse.ui.theme.InkBlack
@@ -93,6 +94,22 @@ fun InsightsScreen(
                     color = InkBlack,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
+            }
+
+            if (uiState.periodLogs.isEmpty() && uiState.dailyLogs.isEmpty()) {
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = cardShape,
+                        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    ) {
+                        EmptyStateView(
+                            title = "No Cycles or Symptoms Yet",
+                            subtitle = "Log your periods and daily symptoms to unlock personalized energy trends, symptom patterns, and phase insights."
+                        )
+                    }
+                }
             }
 
             // 1. Cycle Overview Row
@@ -359,10 +376,9 @@ fun InsightsScreen(
                         Spacer(modifier = Modifier.height(12.dp))
 
                         if (uiState.periodLogs.isEmpty()) {
-                            Text(
-                                text = "No period logs recorded.",
-                                fontSize = 14.sp,
-                                color = MutedGray
+                            EmptyStateView(
+                                title = "No Period Logs Recorded",
+                                subtitle = "Your historical period entries will be listed here once recorded."
                             )
                         } else {
                             uiState.periodLogs.forEach { log ->

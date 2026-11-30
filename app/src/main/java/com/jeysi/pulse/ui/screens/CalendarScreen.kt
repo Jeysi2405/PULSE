@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jeysi.pulse.data.local.entity.DailyLogEntity
+import com.jeysi.pulse.ui.components.EmptyStateView
 import com.jeysi.pulse.ui.components.DayDetailsSheet
 import com.jeysi.pulse.ui.components.SexLogSheet
 import com.jeysi.pulse.ui.components.SymptomsEnergySheet
@@ -118,6 +119,24 @@ fun CalendarScreen(
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 32.dp),
                         verticalArrangement = Arrangement.spacedBy(24.dp)
                     ) {
+                        if (uiState.periodLogs.isEmpty() && uiState.dailyLogs.isEmpty()) {
+                            item {
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(16.dp),
+                                    colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                                ) {
+                                    EmptyStateView(
+                                        title = "Your Calendar is Empty",
+                                        subtitle = "Tap any date on the calendar to record periods, symptoms, or energy levels.",
+                                        buttonText = "Log Today",
+                                        onButtonClick = { selectedDateForSheet = today }
+                                    )
+                                }
+                            }
+                        }
+
                         itemsIndexed(
                             items = monthList,
                             key = { _, yearMonth -> yearMonth.toString() }

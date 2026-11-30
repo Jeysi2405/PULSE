@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jeysi.pulse.data.local.entity.DailyLogEntity
+import com.jeysi.pulse.ui.components.EmptyStateView
 import com.jeysi.pulse.ui.components.LogPeriodSheet
 import com.jeysi.pulse.ui.components.SexLogSheet
 import com.jeysi.pulse.ui.components.SymptomsEnergySheet
@@ -183,20 +184,11 @@ fun HomeScreen(
                         verticalArrangement = Arrangement.Center
                     ) {
                         if (uiState.periodLogs.isEmpty()) {
-                            Text(
-                                text = "Log your period for better predictions",
-                                style = MaterialTheme.typography.titleLarge.copy(
-                                    fontWeight = FontWeight.Bold
-                                ),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                textAlign = TextAlign.Center
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = "Tap the button below to record your cycle.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center
+                            EmptyStateView(
+                                title = "Track Your First Cycle",
+                                subtitle = "Log your period start date to see cycle predictions, fertile windows, and health insights.",
+                                buttonText = "Log Period",
+                                onButtonClick = { showLogPeriodSheet = true }
                             )
                         } else {
                             val cycleDayText = uiState.cycleSummary.currentCycleDay?.let { "Cycle Day $it" } ?: "Cycle Day 1"
