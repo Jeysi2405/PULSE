@@ -1,32 +1,507 @@
 package com.jeysi.pulse.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.capitalize
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.jeysi.pulse.data.local.entity.DailyLogEntity
+import com.jeysi.pulse.ui.components.DayDetailsSheet
+import com.jeysi.pulse.ui.components.SexLogSheet
+import com.jeysi.pulse.ui.components.SymptomsEnergySheet
 import com.jeysi.pulse.ui.viewmodel.PulseUiState
+import com.yourpackage.pulse.ui.theme.BlushBackground
+import com.yourpackage.pulse.ui.theme.InkBlack
+import com.yourpackage.pulse.ui.theme.PulsePink
+import com.yourpackage.pulse.ui.theme.SoftGray
+import com.yourpackage.pulse.ui.theme.SurfaceWhite
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+
+enum class CalendarView {
+    MONTH, YEAR
+}
 
 @Composable
 fun CalendarScreen(
     uiState: PulseUiState = PulseUiState(),
+    onLogPeriod: (String, String?) -> Unit = { _, _ -> },
     onSaveDailyLog: (DailyLogEntity) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    var selectedView by remember { mutableStateOf(CalendarView.MONTH) }
+    val today = remember { LocalDate.now() }
+    val currentYearMonth = remember { YearMonth.from(today) }
+
+    val monthList = remember(currentYearMonth) {
+        (-6..6).map { currentYearMonth.plusMonths(it.toLong()) }
+    }
+    val currentMonthIndex = 6
+
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(Unit) {
+        listState.scrollToItem(currentMonthIndex)
+    }
+
+    var selectedDateForSheet by remember { mutableStateOf<LocalDate?>(null) }
+    var showSymptomsSheetForDate by remember { mutableStateOf<LocalDate?>(null) }
+    var showSexSheetForDate by remember { mutableStateOf<LocalDate?>(null) }
+
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentAlignment = Alignment.Center
+            .background(BlushBackground)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            ViewToggle(
+                selectedView = selectedView,
+                onViewSelected = { selectedView = it }
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            WeekdayHeaderRow()
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            when (selectedView) {
+                CalendarView.MONTH -> {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(24.dp)
+                    ) {
+                        itemsIndexed(monthList) { _, yearMonth ->
+                            MonthCalendarCard(
+                                yearMonth = yearMonth,
+                                today = today,
+                                uiState = uiState,
+                                onDateSelected = { date ->
+                                    selectedDateForSheet = date
+                                }
+                            )
+                        }
+                    }
+                }
+
+                CalendarView.YEAR -> {
+                    YearCalendarView(
+                        currentYear = today.year,
+                        today = today,
+                        uiState = uiState,
+                        onMonthClick = { targetYearMonth ->
+                            val targetIndex = monthList.indexOf(targetYearMonth)
+                            selectedView = CalendarView.MONTH
+                            if (targetIndex >= 0) {
+                                scope.launch {
+                                    listState.scrollToItem(targetIndex)
+                                }
+                            }
+                        }
+                    )
+                }
+            }
+        }
+    }
+
+    selectedDateForSheet?.let { date ->
+        DayDetailsSheet(
+            date = date,
+            uiState = uiState,
+            onDismiss = { selectedDateForSheet = null },
+            onLogPeriodStart = { startDate ->
+                onLogPeriod(startDate, null)
+            },
+            onEditSymptoms = {
+                showSymptomsSheetForDate = date
+            },
+            onEditSex = {
+                showSexSheetForDate = date
+            }
+        )
+    }
+
+    showSymptomsSheetForDate?.let { date ->
+        val dateStr = date.toString()
+        val existingLog = uiState.dailyLogs.find { it.date == dateStr }
+        SymptomsEnergySheet(
+            existingLog = existingLog,
+            onDismiss = { showSymptomsSheetForDate = null },
+            onSave = { dailyLog ->
+                onSaveDailyLog(dailyLog.copy(date = dateStr))
+            }
+        )
+    }
+
+    showSexSheetForDate?.let { date ->
+        val dateStr = date.toString()
+        val existingLog = uiState.dailyLogs.find { it.date == dateStr }
+        SexLogSheet(
+            existingLog = existingLog,
+            onDismiss = { showSexSheetForDate = null },
+            onSave = { dailyLog ->
+                onSaveDailyLog(dailyLog.copy(date = dateStr))
+            }
+        )
+    }
+}
+
+@Composable
+private fun ViewToggle(
+    selectedView: CalendarView,
+    onViewSelected: (CalendarView) -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = SoftGray,
+        modifier = Modifier.padding(vertical = 4.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(4.dp),
+            horizontalArrangement = Arrangement.Center
+        ) {
+            CalendarView.entries.forEach { view ->
+                val isSelected = selectedView == view
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = if (isSelected) SurfaceWhite else Color.Transparent,
+                    shadowElevation = if (isSelected) 2.dp else 0.dp,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .clickable { onViewSelected(view) }
+                ) {
+                    Text(
+                        text = view.name.lowercase().capitalize(Locale.current),
+                        fontSize = 14.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        color = InkBlack,
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WeekdayHeaderRow() {
+    val days = listOf("M", "T", "W", "T", "F", "S", "S")
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceAround
+    ) {
+        days.forEach { day ->
+            Text(
+                text = day,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = InkBlack,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun MonthCalendarCard(
+    yearMonth: YearMonth,
+    today: LocalDate,
+    uiState: PulseUiState,
+    onDateSelected: (LocalDate) -> Unit
+) {
+    val dateFormatter = remember { DateTimeFormatter.ISO_LOCAL_DATE }
+    val monthTitle = remember(yearMonth) {
+        yearMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy"))
+    }
+
+    val firstDay = yearMonth.atDay(1)
+    val leadingEmptyCells = firstDay.dayOfWeek.value - 1
+    val daysInMonth = yearMonth.lengthOfMonth()
+    val totalCells = leadingEmptyCells + daysInMonth
+
+    val gridItems = remember(totalCells, yearMonth) {
+        (0 until totalCells).map { index ->
+            if (index < leadingEmptyCells) {
+                null
+            } else {
+                yearMonth.atDay(index - leadingEmptyCells + 1)
+            }
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(SurfaceWhite, shape = RoundedCornerShape(16.dp))
+            .padding(16.dp)
     ) {
         Text(
-            text = "Calendar",
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground
+            text = monthTitle,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            color = InkBlack,
+            modifier = Modifier.padding(bottom = 12.dp)
         )
+
+        val rows = gridItems.chunked(7)
+        rows.forEach { week ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceAround
+            ) {
+                week.forEach { date ->
+                    if (date == null) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    } else {
+                        val isToday = date == today
+                        val isPeriodDay = uiState.periodLogs.any { log ->
+                            try {
+                                val s = LocalDate.parse(log.startDate, dateFormatter)
+                                val e = log.endDate?.let { LocalDate.parse(it, dateFormatter) }
+                                if (e != null) {
+                                    !date.isBefore(s) && !date.isAfter(e)
+                                } else {
+                                    date == s
+                                }
+                            } catch (ex: Exception) {
+                                false
+                            }
+                        }
+                        val isPredictedDay = !isPeriodDay && uiState.cycleSummary.predictedPeriods.any { pred ->
+                            !date.isBefore(pred.startDate) && !date.isAfter(pred.endDate)
+                        }
+
+                        val hasDailyLog = uiState.dailyLogs.any { log ->
+                            log.date == date.toString() && (
+                                log.flowLevel != null || log.symptoms.isNotBlank() || log.sexActivity != null
+                            )
+                        }
+
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { onDateSelected(date) }
+                                .padding(vertical = 4.dp)
+                        ) {
+                            val backgroundColor = when {
+                                isPeriodDay -> PulsePink
+                                isPredictedDay -> PulsePink.copy(alpha = 0.25f)
+                                isToday -> SoftGray
+                                else -> Color.Transparent
+                            }
+
+                            val textColor = when {
+                                isPeriodDay -> SurfaceWhite
+                                else -> InkBlack
+                            }
+
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .background(backgroundColor)
+                            ) {
+                                Text(
+                                    text = date.dayOfMonth.toString(),
+                                    fontSize = 13.sp,
+                                    fontWeight = if (isToday || isPeriodDay) FontWeight.Bold else FontWeight.Normal,
+                                    color = textColor
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(2.dp))
+
+                            Box(
+                                modifier = Modifier
+                                    .size(4.dp)
+                                    .clip(CircleShape)
+                                    .background(if (hasDailyLog) InkBlack else Color.Transparent)
+                            )
+                        }
+                    }
+                }
+                if (week.size < 7) {
+                    repeat(7 - week.size) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun YearCalendarView(
+    currentYear: Int,
+    today: LocalDate,
+    uiState: PulseUiState,
+    onMonthClick: (YearMonth) -> Unit
+) {
+    val months = remember(currentYear) {
+        (1..12).map { YearMonth.of(currentYear, it) }
+    }
+
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(3),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxSize()
+    ) {
+        items(months) { yearMonth ->
+            MiniMonthCard(
+                yearMonth = yearMonth,
+                today = today,
+                uiState = uiState,
+                onClick = { onMonthClick(yearMonth) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun MiniMonthCard(
+    yearMonth: YearMonth,
+    today: LocalDate,
+    uiState: PulseUiState,
+    onClick: () -> Unit
+) {
+    val dateFormatter = remember { DateTimeFormatter.ISO_LOCAL_DATE }
+    val monthName = yearMonth.format(DateTimeFormatter.ofPattern("MMM"))
+
+    val firstDay = yearMonth.atDay(1)
+    val leadingEmptyCells = firstDay.dayOfWeek.value - 1
+    val daysInMonth = yearMonth.lengthOfMonth()
+    val totalCells = leadingEmptyCells + daysInMonth
+
+    Card(
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+    ) {
+        Column(
+            modifier = Modifier.padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = monthName,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = InkBlack,
+                modifier = Modifier.padding(bottom = 4.dp)
+            )
+
+            val gridItems = (0 until totalCells).map { index ->
+                if (index < leadingEmptyCells) null else yearMonth.atDay(index - leadingEmptyCells + 1)
+            }
+
+            val rows = gridItems.chunked(7)
+            rows.forEach { week ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceAround
+                ) {
+                    week.forEach { date ->
+                        if (date == null) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        } else {
+                            val isPeriodDay = uiState.periodLogs.any { log ->
+                                try {
+                                    val s = LocalDate.parse(log.startDate, dateFormatter)
+                                    val e = log.endDate?.let { LocalDate.parse(it, dateFormatter) }
+                                    if (e != null) {
+                                        !date.isBefore(s) && !date.isAfter(e)
+                                    } else {
+                                        date == s
+                                    }
+                                } catch (ex: Exception) {
+                                    false
+                                }
+                            }
+                            val isPredictedDay = !isPeriodDay && uiState.cycleSummary.predictedPeriods.any { pred ->
+                                !date.isBefore(pred.startDate) && !date.isAfter(pred.endDate)
+                            }
+
+                            val dotColor = when {
+                                isPeriodDay -> PulsePink
+                                isPredictedDay -> PulsePink.copy(alpha = 0.4f)
+                                else -> Color.Transparent
+                            }
+
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .size(12.dp)
+                                    .clip(CircleShape)
+                                    .background(dotColor)
+                            ) {
+                                Text(
+                                    text = date.dayOfMonth.toString(),
+                                    fontSize = 7.sp,
+                                    color = if (isPeriodDay) SurfaceWhite else InkBlack,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                    }
+                    if (week.size < 7) {
+                        repeat(7 - week.size) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+        }
     }
 }
