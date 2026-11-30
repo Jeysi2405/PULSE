@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.jeysi.pulse.data.local.PinManager
 import com.jeysi.pulse.data.local.entity.DailyLogEntity
 import com.jeysi.pulse.data.local.entity.PeriodLogEntity
 import com.jeysi.pulse.data.local.entity.UserSettingsEntity
@@ -32,6 +33,7 @@ class PulseViewModel(
 ) : AndroidViewModel(application) {
 
     private val context get() = getApplication<Application>().applicationContext
+    private val pinManager = PinManager(application)
 
     val uiState: StateFlow<PulseUiState> = combine(
         repository.allPeriodLogs,
@@ -88,14 +90,20 @@ class PulseViewModel(
         }
     }
 
-    fun updateSettings(cycleLength: Int, periodLength: Int, remindersEnabled: Boolean) {
+    fun updateSettings(
+        cycleLength: Int,
+        periodLength: Int,
+        remindersEnabled: Boolean,
+        appLockEnabled: Boolean = uiState.value.userSettings.appLockEnabled
+    ) {
         viewModelScope.launch {
             val currentSettings = repository.getUserSettingsDirect() ?: UserSettingsEntity()
             repository.upsertUserSettings(
                 currentSettings.copy(
                     defaultCycleLength = cycleLength,
                     defaultPeriodLength = periodLength,
-                    remindersEnabled = remindersEnabled
+                    remindersEnabled = remindersEnabled,
+                    appLockEnabled = appLockEnabled
                 )
             )
             if (remindersEnabled) {
@@ -106,9 +114,18 @@ class PulseViewModel(
         }
     }
 
+    fun hasPin(): Boolean = pinManager.hasPin()
+
+    fun verifyPin(pin: String): Boolean = pinManager.verifyPin(pin)
+
+    fun savePin(pin: String) {
+        pinManager.savePin(pin)
+    }
+
     fun clearAllData() {
         viewModelScope.launch {
             PeriodReminderScheduler.cancelReminder(context)
+            pinManager.clearPin()
             repository.clearAllPeriodLogs()
             repository.clearAllDailyLogs()
             repository.clearUserSettings()

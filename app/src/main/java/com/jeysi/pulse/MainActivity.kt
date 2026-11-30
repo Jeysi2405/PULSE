@@ -4,25 +4,31 @@ import android.Manifest
 import android.graphics.Color as AndroidColor
 import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.jeysi.pulse.data.local.PulseDatabase
 import com.jeysi.pulse.data.repository.PulseRepository
+import com.jeysi.pulse.ui.components.LockOverlay
 import com.jeysi.pulse.ui.navigation.PulseBottomBar
 import com.jeysi.pulse.ui.navigation.Screen
 import com.jeysi.pulse.ui.screens.CalendarScreen
@@ -32,7 +38,9 @@ import com.jeysi.pulse.ui.screens.ProfileScreen
 import com.jeysi.pulse.ui.viewmodel.PulseViewModel
 import com.yourpackage.pulse.ui.theme.PULSETheme
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
+
+    private var isLocked by mutableStateOf(false)
 
     private val requestNotificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ -> }
@@ -61,6 +69,11 @@ class MainActivity : ComponentActivity() {
                 AndroidColor.TRANSPARENT
             )
         )
+
+        if (viewModel.uiState.value.userSettings.appLockEnabled) {
+            isLocked = true
+        }
+
         setContent {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             val navController = rememberNavController()
@@ -70,53 +83,103 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    Scaffold(
-                        modifier = Modifier.fillMaxSize(),
-                        containerColor = MaterialTheme.colorScheme.background,
-                        bottomBar = {
-                            PulseBottomBar(navController = navController)
-                        }
-                    ) { innerPadding ->
-                        NavHost(
-                            navController = navController,
-                            startDestination = Screen.Home.route,
-                            modifier = Modifier.padding(innerPadding)
-                        ) {
-                            composable(Screen.Home.route) {
-                                HomeScreen(
-                                    uiState = uiState,
-                                    onLogPeriod = viewModel::logPeriod,
-                                    onSaveDailyLog = viewModel::saveDailyLog
-                                )
+                    if (isLocked && uiState.userSettings.appLockEnabled) {
+                        LockOverlay(
+                            hasPin = viewModel.hasPin(),
+                            onVerifyPin = viewModel::verifyPin,
+                            onTriggerBiometric = ::showBiometricPrompt,
+                            onUnlocked = { isLocked = false }
+                        )
+                    } else {
+                        Scaffold(
+                            modifier = Modifier.fillMaxSize(),
+                            containerColor = MaterialTheme.colorScheme.background,
+                            bottomBar = {
+                                PulseBottomBar(navController = navController)
                             }
-                            composable(Screen.Calendar.route) {
-                                CalendarScreen(
-                                    uiState = uiState,
-                                    onSaveDailyLog = viewModel::saveDailyLog
-                                )
-                            }
-                            composable(Screen.Insights.route) {
-                                InsightsScreen(
-                                    uiState = uiState,
-                                    onDeletePeriod = viewModel::deletePeriod
-                                )
-                            }
-                            composable(Screen.Profile.route) {
-                                ProfileScreen(
-                                    uiState = uiState,
-                                    onUpdateSettings = { cycleLength, periodLength, remindersEnabled ->
-                                        if (remindersEnabled) {
-                                            requestNotificationPermission()
-                                        }
-                                        viewModel.updateSettings(cycleLength, periodLength, remindersEnabled)
-                                    },
-                                    onClearData = viewModel::clearAllData
-                                )
+                        ) { innerPadding ->
+                            NavHost(
+                                navController = navController,
+                                startDestination = Screen.Home.route,
+                                modifier = Modifier.padding(innerPadding)
+                            ) {
+                                composable(Screen.Home.route) {
+                                    HomeScreen(
+                                        uiState = uiState,
+                                        onLogPeriod = viewModel::logPeriod,
+                                        onSaveDailyLog = viewModel::saveDailyLog
+                                    )
+                                }
+                                composable(Screen.Calendar.route) {
+                                    CalendarScreen(
+                                        uiState = uiState,
+                                        onSaveDailyLog = viewModel::saveDailyLog
+                                    )
+                                }
+                                composable(Screen.Insights.route) {
+                                    InsightsScreen(
+                                        uiState = uiState,
+                                        onDeletePeriod = viewModel::deletePeriod
+                                    )
+                                }
+                                composable(Screen.Profile.route) {
+                                    ProfileScreen(
+                                        uiState = uiState,
+                                        hasPin = viewModel.hasPin(),
+                                        onUpdateSettings = { cycleLength, periodLength, remindersEnabled, appLockEnabled ->
+                                            if (remindersEnabled) {
+                                                requestNotificationPermission()
+                                            }
+                                            viewModel.updateSettings(cycleLength, periodLength, remindersEnabled, appLockEnabled)
+                                        },
+                                        onSavePin = viewModel::savePin,
+                                        onClearData = viewModel::clearAllData
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (viewModel.uiState.value.userSettings.appLockEnabled) {
+            isLocked = true
+            showBiometricPrompt()
+        }
+    }
+
+    private fun showBiometricPrompt() {
+        val executor = ContextCompat.getMainExecutor(this)
+        val biometricPrompt = BiometricPrompt(
+            this,
+            executor,
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    super.onAuthenticationSucceeded(result)
+                    isLocked = false
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    super.onAuthenticationError(errorCode, errString)
+                }
+            }
+        )
+
+        val promptInfo = BiometricPrompt.PromptInfo.Builder()
+            .setTitle("PULSE")
+            .setSubtitle("Authenticate to access your cycle data")
+            .setAllowedAuthenticators(
+                BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
+            )
+            .build()
+
+        try {
+            biometricPrompt.authenticate(promptInfo)
+        } catch (_: Exception) {
         }
     }
 }

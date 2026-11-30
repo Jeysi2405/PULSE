@@ -9,5 +9,6 @@ data class UserSettingsEntity(
     val id: Int = 1,
     val defaultCycleLength: Int = 28,
     val defaultPeriodLength: Int = 5,
-    val remindersEnabled: Boolean = false
+    val remindersEnabled: Boolean = false,
+    val appLockEnabled: Boolean = false
 )

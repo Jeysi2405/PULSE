@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jeysi.pulse.ui.components.SetPinDialog
 import com.jeysi.pulse.ui.viewmodel.PulseUiState
 import com.yourpackage.pulse.ui.theme.BlushBackground
 import com.yourpackage.pulse.ui.theme.InkBlack
@@ -51,16 +52,20 @@ import com.yourpackage.pulse.ui.theme.SurfaceWhite
 @Composable
 fun ProfileScreen(
     uiState: PulseUiState = PulseUiState(),
-    onUpdateSettings: (cycleLength: Int, periodLength: Int, remindersEnabled: Boolean) -> Unit = { _, _, _ -> },
+    hasPin: Boolean = false,
+    onUpdateSettings: (cycleLength: Int, periodLength: Int, remindersEnabled: Boolean, appLockEnabled: Boolean) -> Unit = { _, _, _, _ -> },
+    onSavePin: (String) -> Unit = {},
     onClearData: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val cardShape = RoundedCornerShape(20.dp)
     var showResetDialog by remember { mutableStateOf(false) }
+    var showSetPinDialog by remember { mutableStateOf(false) }
 
     val currentCycleLength = uiState.userSettings.defaultCycleLength
     val currentPeriodLength = uiState.userSettings.defaultPeriodLength
     val currentRemindersEnabled = uiState.userSettings.remindersEnabled
+    val currentAppLockEnabled = uiState.userSettings.appLockEnabled
 
     Box(
         modifier = modifier
@@ -107,10 +112,10 @@ fun ProfileScreen(
                         canDecrement = currentCycleLength > 20,
                         canIncrement = currentCycleLength < 45,
                         onDecrement = {
-                            onUpdateSettings(currentCycleLength - 1, currentPeriodLength, currentRemindersEnabled)
+                            onUpdateSettings(currentCycleLength - 1, currentPeriodLength, currentRemindersEnabled, currentAppLockEnabled)
                         },
                         onIncrement = {
-                            onUpdateSettings(currentCycleLength + 1, currentPeriodLength, currentRemindersEnabled)
+                            onUpdateSettings(currentCycleLength + 1, currentPeriodLength, currentRemindersEnabled, currentAppLockEnabled)
                         }
                     )
 
@@ -125,16 +130,16 @@ fun ProfileScreen(
                         canDecrement = currentPeriodLength > 2,
                         canIncrement = currentPeriodLength < 10,
                         onDecrement = {
-                            onUpdateSettings(currentCycleLength, currentPeriodLength - 1, currentRemindersEnabled)
+                            onUpdateSettings(currentCycleLength, currentPeriodLength - 1, currentRemindersEnabled, currentAppLockEnabled)
                         },
                         onIncrement = {
-                            onUpdateSettings(currentCycleLength, currentPeriodLength + 1, currentRemindersEnabled)
+                            onUpdateSettings(currentCycleLength, currentPeriodLength + 1, currentRemindersEnabled, currentAppLockEnabled)
                         }
                     )
                 }
             }
 
-            // 2. Preferences Card
+            // 2. Preferences & Security Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = cardShape,
@@ -143,7 +148,7 @@ fun ProfileScreen(
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
                     Text(
-                        text = "Preferences",
+                        text = "Preferences & Security",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = InkBlack
@@ -173,10 +178,57 @@ fun ProfileScreen(
                         Switch(
                             checked = currentRemindersEnabled,
                             onCheckedChange = { enabled ->
-                                onUpdateSettings(currentCycleLength, currentPeriodLength, enabled)
+                                onUpdateSettings(currentCycleLength, currentPeriodLength, enabled, currentAppLockEnabled)
                             },
                             colors = SwitchDefaults.colors(checkedThumbColor = PulsePink)
                         )
+                    }
+
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 12.dp),
+                        color = SoftGray.copy(alpha = 0.5f)
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "App Lock",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = InkBlack
+                            )
+                            Text(
+                                text = "Require Biometric or PIN to open PULSE",
+                                fontSize = 12.sp,
+                                color = MutedGray
+                            )
+                        }
+
+                        Switch(
+                            checked = currentAppLockEnabled,
+                            onCheckedChange = { enabled ->
+                                onUpdateSettings(currentCycleLength, currentPeriodLength, currentRemindersEnabled, enabled)
+                            },
+                            colors = SwitchDefaults.colors(checkedThumbColor = PulsePink)
+                        )
+                    }
+
+                    if (currentAppLockEnabled) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        TextButton(
+                            onClick = { showSetPinDialog = true },
+                            modifier = Modifier.align(Alignment.Start)
+                        ) {
+                            Text(
+                                text = if (hasPin) "Change 4-Digit PIN" else "Set 4-Digit PIN",
+                                color = PulsePink,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
             }
@@ -244,6 +296,16 @@ fun ProfileScreen(
 
             Spacer(modifier = Modifier.height(32.dp))
         }
+    }
+
+    // Set PIN Dialog
+    if (showSetPinDialog) {
+        SetPinDialog(
+            onDismiss = { showSetPinDialog = false },
+            onPinSet = { pin ->
+                onSavePin(pin)
+            }
+        )
     }
 
     // Reset Confirmation Dialog
