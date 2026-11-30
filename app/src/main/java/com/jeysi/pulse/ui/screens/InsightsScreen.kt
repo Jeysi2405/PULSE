@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jeysi.pulse.data.local.entity.DailyLogEntity
 import com.jeysi.pulse.data.local.entity.PeriodLogEntity
+import com.jeysi.pulse.domain.CycleCalculator
 import com.jeysi.pulse.domain.CyclePhase
 import com.jeysi.pulse.domain.CycleSummary
 import com.jeysi.pulse.domain.PhaseStats
@@ -92,16 +93,10 @@ internal fun formatPeriodDateRange(
 }
 
 internal fun hasLoggedCycleLengths(periodLogs: List<PeriodLogEntity>): Boolean {
-    val parsedStarts = periodLogs.mapNotNull { log ->
-        try {
-            LocalDate.parse(log.startDate)
-        } catch (_: Exception) {
-            null
-        }
-    }.sorted()
-
-    for (i in 0 until parsedStarts.size - 1) {
-        if (ChronoUnit.DAYS.between(parsedStarts[i], parsedStarts[i + 1]) > 0) {
+    val merged = CycleCalculator.mergePeriodIntervals(periodLogs)
+    for (i in 0 until merged.size - 1) {
+        val gap = ChronoUnit.DAYS.between(merged[i].first, merged[i + 1].first)
+        if (gap in 15L..90L) {
             return true
         }
     }
@@ -109,14 +104,9 @@ internal fun hasLoggedCycleLengths(periodLogs: List<PeriodLogEntity>): Boolean {
 }
 
 internal fun hasLoggedPeriodLengths(periodLogs: List<PeriodLogEntity>): Boolean {
-    return periodLogs.any { log ->
-        try {
-            val start = LocalDate.parse(log.startDate)
-            val end = log.endDate?.let { LocalDate.parse(it) }
-            end != null && !end.isBefore(start)
-        } catch (_: Exception) {
-            false
-        }
+    val merged = CycleCalculator.mergePeriodIntervals(periodLogs)
+    return merged.any { (start, end) ->
+        end != null && !end.isBefore(start) && (ChronoUnit.DAYS.between(start, end) + 1) in 1L..14L
     }
 }
 

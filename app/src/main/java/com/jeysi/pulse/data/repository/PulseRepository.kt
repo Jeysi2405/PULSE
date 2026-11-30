@@ -4,7 +4,9 @@ import com.jeysi.pulse.data.local.PulseDao
 import com.jeysi.pulse.data.local.entity.DailyLogEntity
 import com.jeysi.pulse.data.local.entity.PeriodLogEntity
 import com.jeysi.pulse.data.local.entity.UserSettingsEntity
+import com.jeysi.pulse.domain.CycleCalculator
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.firstOrNull
 
 class PulseRepository(private val pulseDao: PulseDao) {
 
@@ -29,6 +31,24 @@ class PulseRepository(private val pulseDao: PulseDao) {
 
     suspend fun clearAllPeriodLogs() {
         pulseDao.clearAllPeriodLogs()
+    }
+
+    suspend fun normalizeAndMergePeriodLogs() {
+        val existing = pulseDao.getAllPeriodLogs().firstOrNull() ?: return
+        if (existing.isEmpty()) return
+        val merged = CycleCalculator.mergePeriodIntervals(existing)
+        val mergedEntities = merged.map { (start, end) ->
+            PeriodLogEntity(
+                startDate = start.toString(),
+                endDate = end?.toString()
+            )
+        }
+        val existingPairs = existing.map { it.startDate to it.endDate }.sortedBy { it.first }
+        val mergedPairs = mergedEntities.map { it.startDate to it.endDate }
+        if (existingPairs != mergedPairs) {
+            pulseDao.clearAllPeriodLogs()
+            mergedEntities.forEach { pulseDao.upsertPeriodLog(it) }
+        }
     }
 
     // Daily logs

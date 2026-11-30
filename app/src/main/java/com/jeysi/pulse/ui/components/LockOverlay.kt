@@ -36,12 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.yourpackage.pulse.ui.theme.BlushBackground
-import com.yourpackage.pulse.ui.theme.InkBlack
-import com.yourpackage.pulse.ui.theme.MutedGray
 import com.yourpackage.pulse.ui.theme.PulsePink
-import com.yourpackage.pulse.ui.theme.SoftGray
-import com.yourpackage.pulse.ui.theme.SurfaceWhite
 
 @Composable
 fun LockOverlay(
@@ -57,7 +52,7 @@ fun LockOverlay(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(BlushBackground)
+            .background(MaterialTheme.colorScheme.background)
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -68,7 +63,7 @@ fun LockOverlay(
         ) {
             Surface(
                 shape = CircleShape,
-                color = SurfaceWhite,
+                color = MaterialTheme.colorScheme.surface,
                 shadowElevation = 6.dp,
                 modifier = Modifier.size(72.dp)
             ) {
@@ -87,7 +82,7 @@ fun LockOverlay(
             Text(
                 text = "PULSE is Locked",
                 style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                color = InkBlack
+                color = MaterialTheme.colorScheme.onBackground
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -95,7 +90,7 @@ fun LockOverlay(
             Text(
                 text = if (hasPin) "Enter 4-digit PIN or use Biometric" else "Authenticate to continue",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MutedGray,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
 
@@ -113,7 +108,7 @@ fun LockOverlay(
                             modifier = Modifier
                                 .size(16.dp)
                                 .clip(CircleShape)
-                                .background(if (isFilled) PulsePink else SoftGray)
+                                .background(if (isFilled) PulsePink else MaterialTheme.colorScheme.surfaceVariant)
                         )
                     }
                 }
@@ -183,7 +178,7 @@ fun LockOverlay(
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.size(8.dp))
-                    Text("Unlock with Biometrics", color = SurfaceWhite, fontWeight = FontWeight.Bold)
+                    Text("Unlock with Biometrics", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -197,7 +192,7 @@ private fun KeypadButton(
 ) {
     Surface(
         shape = CircleShape,
-        color = SurfaceWhite,
+        color = MaterialTheme.colorScheme.surface,
         shadowElevation = 2.dp,
         modifier = Modifier
             .size(64.dp)
@@ -207,8 +202,8 @@ private fun KeypadButton(
         Box(contentAlignment = Alignment.Center) {
             when (key) {
                 "bio" -> Icon(imageVector = Icons.Outlined.Fingerprint, contentDescription = "Biometric", tint = PulsePink)
-                "back" -> Icon(imageVector = androidx.compose.material.icons.Icons.AutoMirrored.Outlined.Backspace, contentDescription = "Backspace", tint = InkBlack)
-                else -> Text(text = key, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = InkBlack)
+                "back" -> Icon(imageVector = Icons.AutoMirrored.Outlined.Backspace, contentDescription = "Backspace", tint = MaterialTheme.colorScheme.onSurface)
+                else -> Text(text = key, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             }
         }
     }

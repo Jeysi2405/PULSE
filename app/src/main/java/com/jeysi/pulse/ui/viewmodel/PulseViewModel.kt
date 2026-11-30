@@ -48,6 +48,12 @@ class PulseViewModel(
     private val context get() = getApplication<Application>().applicationContext
     private val pinManager = PinManager(application)
 
+    init {
+        viewModelScope.launch {
+            repository.normalizeAndMergePeriodLogs()
+        }
+    }
+
     val uiState: StateFlow<PulseUiState> = combine(
         repository.allPeriodLogs,
         repository.allDailyLogs,
@@ -133,6 +139,7 @@ class PulseViewModel(
                     endDate = endDate
                 )
             )
+            repository.normalizeAndMergePeriodLogs()
             val settings = repository.getUserSettingsDirect()
             if (settings?.remindersEnabled == true) {
                 PeriodReminderScheduler.scheduleDailyReminder(context)
@@ -166,6 +173,7 @@ class PulseViewModel(
     fun restorePeriodLog(log: PeriodLogEntity) {
         viewModelScope.launch {
             repository.upsertPeriodLog(log)
+            repository.normalizeAndMergePeriodLogs()
             val settings = repository.getUserSettingsDirect()
             if (settings?.remindersEnabled == true) {
                 PeriodReminderScheduler.scheduleDailyReminder(context)

@@ -57,14 +57,8 @@ object CycleCalculator {
         }
     }
 
-    fun calculateSummary(
-        periodLogs: List<PeriodLogEntity>,
-        dailyLogs: List<DailyLogEntity> = emptyList(),
-        defaultCycleLength: Int = 28,
-        defaultPeriodLength: Int = 5,
-        today: LocalDate = LocalDate.now()
-    ): CycleSummary {
-        val parsedLogs = periodLogs.mapNotNull { log ->
+    fun mergePeriodIntervals(periodLogs: List<PeriodLogEntity>): List<Pair<LocalDate, LocalDate?>> {
+        val parsed = periodLogs.mapNotNull { log ->
             try {
                 val start = LocalDate.parse(log.startDate, dateFormatter)
                 val rawEnd = log.endDate?.takeIf { it.isNotBlank() }?.let { LocalDate.parse(it, dateFormatter) }
@@ -75,6 +69,37 @@ object CycleCalculator {
             }
         }.sortedBy { it.first }
 
+        if (parsed.isEmpty()) return emptyList()
+
+        val merged = mutableListOf<Pair<LocalDate, LocalDate?>>()
+        var currentStart = parsed[0].first
+        var currentEnd = parsed[0].second
+
+        for (i in 1 until parsed.size) {
+            val (nextStart, nextEnd) = parsed[i]
+            val currentEffectiveEnd = currentEnd ?: currentStart
+            if (!nextStart.isAfter(currentEffectiveEnd.plusDays(1))) {
+                val nextEffectiveEnd = nextEnd ?: nextStart
+                currentEnd = if (nextEffectiveEnd.isAfter(currentEffectiveEnd)) nextEffectiveEnd else currentEffectiveEnd
+            } else {
+                merged.add(currentStart to currentEnd)
+                currentStart = nextStart
+                currentEnd = nextEnd
+            }
+        }
+        merged.add(currentStart to currentEnd)
+        return merged
+    }
+
+    fun calculateSummary(
+        periodLogs: List<PeriodLogEntity>,
+        dailyLogs: List<DailyLogEntity> = emptyList(),
+        defaultCycleLength: Int = 28,
+        defaultPeriodLength: Int = 5,
+        today: LocalDate = LocalDate.now()
+    ): CycleSummary {
+        val parsedLogs = mergePeriodIntervals(periodLogs)
+
         if (parsedLogs.isEmpty()) {
             return CycleSummary(
                 averageCycleLength = defaultCycleLength,
@@ -82,11 +107,11 @@ object CycleCalculator {
             )
         }
 
-        // Calculate average cycle length
+        // Calculate average cycle length (guard against unrealistic gaps < 15 or > 90 days)
         val cycleLengths = mutableListOf<Long>()
         for (i in 0 until parsedLogs.size - 1) {
             val length = ChronoUnit.DAYS.between(parsedLogs[i].first, parsedLogs[i + 1].first)
-            if (length > 0) {
+            if (length in 15L..90L) {
                 cycleLengths.add(length)
             }
         }
@@ -96,10 +121,11 @@ object CycleCalculator {
             defaultCycleLength.coerceAtLeast(1)
         }
 
-        // Calculate average period length
+        // Calculate average period length (guard against unrealistic lengths > 14 days)
         val periodLengths = parsedLogs.mapNotNull { (start, end) ->
             if (end != null && !end.isBefore(start)) {
-                ChronoUnit.DAYS.between(start, end) + 1
+                val len = ChronoUnit.DAYS.between(start, end) + 1
+                if (len in 1L..14L) len else null
             } else {
                 null
             }
@@ -134,10 +160,10 @@ object CycleCalculator {
             }
         }
 
-        // Predict next 3 periods starting strictly from lastStart + avgCycle
+        // Predict next 6 periods starting strictly from lastStart + avgCycle
         val predictions = mutableListOf<PredictedPeriod>()
         var predStart = nextPeriodStart
-        for (i in 0 until 3) {
+        for (i in 0 until 6) {
             val candidateDates = (0 until avgPeriod).map { offset ->
                 predStart.plusDays(offset.toLong())
             }
@@ -160,8 +186,8 @@ object CycleCalculator {
             ovulationSet.add(nextStart.minusDays(14))
         }
 
-        // Upcoming predicted cycles (current cycle ovulation + next 2 predicted cycles)
-        for (i in 0 until 3) {
+        // Upcoming predicted cycles (current cycle ovulation + next 5 predicted cycles)
+        for (i in 0 until 6) {
             val cycleStart = nextPeriodStart.plusDays((i * avgCycle).toLong())
             ovulationSet.add(cycleStart.minusDays(14))
         }

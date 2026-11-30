@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jeysi.pulse.data.local.entity.PeriodLogEntity
+import com.jeysi.pulse.domain.CycleCalculator
 import com.yourpackage.pulse.ui.theme.PulsePink
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -62,23 +63,17 @@ fun CycleLengthChart(
     val displayFormatter = remember { DateTimeFormatter.ofPattern("MMM d") }
 
     val completedCycles = remember(periodLogs) {
-        val parsed = periodLogs.mapNotNull { log ->
-            try {
-                LocalDate.parse(log.startDate, dateFormatter)
-            } catch (_: Exception) {
-                null
-            }
-        }.sorted()
+        val mergedStarts = CycleCalculator.mergePeriodIntervals(periodLogs).map { it.first }
 
         val list = mutableListOf<CompletedCycle>()
-        for (i in 0 until parsed.size - 1) {
-            val start = parsed[i]
-            val nextStart = parsed[i + 1]
+        for (i in 0 until mergedStarts.size - 1) {
+            val start = mergedStarts[i]
+            val nextStart = mergedStarts[i + 1]
             val length = ChronoUnit.DAYS.between(start, nextStart).toInt()
-            if (length > 0) {
+            if (length in 15..90) {
                 list.add(
                     CompletedCycle(
-                        cycleIndex = i + 1,
+                        cycleIndex = list.size + 1,
                         startDate = start,
                         endDate = nextStart.minusDays(1),
                         lengthDays = length

@@ -8,7 +8,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -22,9 +24,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.yourpackage.pulse.ui.theme.InkBlack
 import com.yourpackage.pulse.ui.theme.PulsePink
-import com.yourpackage.pulse.ui.theme.SurfaceWhite
 
 @Composable
 fun SetPinDialog(
@@ -35,10 +35,23 @@ fun SetPinDialog(
     var confirmPin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
 
+    val pinFieldColors = OutlinedTextFieldDefaults.colors(
+        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+        cursorColor = PulsePink,
+        focusedBorderColor = PulsePink,
+        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+        focusedLabelColor = PulsePink,
+        unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        textContentColor = MaterialTheme.colorScheme.onSurface,
         title = {
-            Text(text = "Set 4-Digit PIN", fontWeight = FontWeight.Bold, color = InkBlack)
+            Text(text = "Set 4-Digit PIN", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
         },
         text = {
             Column {
@@ -54,6 +67,7 @@ fun SetPinDialog(
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     singleLine = true,
+                    colors = pinFieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -71,6 +85,7 @@ fun SetPinDialog(
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     singleLine = true,
+                    colors = pinFieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -94,14 +109,13 @@ fun SetPinDialog(
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = PulsePink)
             ) {
-                Text("Save PIN", color = SurfaceWhite)
+                Text("Save PIN", color = MaterialTheme.colorScheme.onPrimary)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = InkBlack)
+                Text("Cancel", color = MaterialTheme.colorScheme.onSurface)
             }
-        },
-        containerColor = SurfaceWhite
+        }
     )
 }
