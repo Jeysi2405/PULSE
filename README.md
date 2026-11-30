@@ -8,7 +8,7 @@ PULSE is an Android cycle tracker designed to help you understand your body's pa
 
 ## Features
 
-- **Direct In-App Updates**: Automatic GitHub Release update checks with direct in-app APK download, live progress indicator, cancellation support, and seamless installer handoff
+- **Direct In-App Updates & Notifications**: Automatic background WorkManager update notifications paired with direct in-app APK download, live progress indicator, cancellation support, and seamless installer handoff
 - **Calendar Dark Mode & Geometry**: Full Dark Mode theme parity across Month and Year views, true circular single-day highlights, clear Today ring, and Dark-safe Day Details sheet
 - **Upgraded Cycle Ring & Home Feed**: True phase arc gaps, inset day indicator, horizontally scrollable daily logged summary pills, active quick-log badges, and a dynamic Edit Period CTA
 - **Streamlined Quick-Log Sheets**: Single-row scrollable Flow selector, progressive 1–5 Energy bar, matched symptom iconography across logging and Insights, and cleaner Log Period sheet
