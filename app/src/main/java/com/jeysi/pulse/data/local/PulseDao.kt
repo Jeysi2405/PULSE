@@ -15,6 +15,9 @@ interface PulseDao {
     @Query("SELECT * FROM period_logs ORDER BY startDate DESC")
     fun getAllPeriodLogs(): Flow<List<PeriodLogEntity>>
 
+    @Query("SELECT * FROM period_logs ORDER BY startDate ASC")
+    suspend fun getAllPeriodLogsDirect(): List<PeriodLogEntity>
+
     @Query("SELECT * FROM period_logs WHERE id = :id")
     suspend fun getPeriodLogById(id: Long): PeriodLogEntity?
 

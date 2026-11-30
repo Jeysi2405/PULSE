@@ -108,7 +108,7 @@ fun LockOverlay(
                             modifier = Modifier
                                 .size(16.dp)
                                 .clip(CircleShape)
-                                .background(if (isFilled) PulsePink else MaterialTheme.colorScheme.surfaceVariant)
+                                .background(if (isFilled) PulsePink else MaterialTheme.colorScheme.outlineVariant)
                         )
                     }
                 }
@@ -192,7 +192,7 @@ private fun KeypadButton(
 ) {
     Surface(
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surface,
+        color = MaterialTheme.colorScheme.surfaceVariant,
         shadowElevation = 2.dp,
         modifier = Modifier
             .size(64.dp)
@@ -202,7 +202,7 @@ private fun KeypadButton(
         Box(contentAlignment = Alignment.Center) {
             when (key) {
                 "bio" -> Icon(imageVector = Icons.Outlined.Fingerprint, contentDescription = "Biometric", tint = PulsePink)
-                "back" -> Icon(imageVector = Icons.AutoMirrored.Outlined.Backspace, contentDescription = "Backspace", tint = MaterialTheme.colorScheme.onSurface)
+                "back" -> Icon(imageVector = androidx.compose.material.icons.Icons.AutoMirrored.Outlined.Backspace, contentDescription = "Backspace", tint = MaterialTheme.colorScheme.onSurface)
                 else -> Text(text = key, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             }
         }

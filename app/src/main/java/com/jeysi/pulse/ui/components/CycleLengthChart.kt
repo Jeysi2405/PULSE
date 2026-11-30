@@ -63,25 +63,17 @@ fun CycleLengthChart(
     val displayFormatter = remember { DateTimeFormatter.ofPattern("MMM d") }
 
     val completedCycles = remember(periodLogs) {
-        val mergedStarts = CycleCalculator.mergePeriodIntervals(periodLogs).map { it.first }
-
-        val list = mutableListOf<CompletedCycle>()
-        for (i in 0 until mergedStarts.size - 1) {
-            val start = mergedStarts[i]
-            val nextStart = mergedStarts[i + 1]
-            val length = ChronoUnit.DAYS.between(start, nextStart).toInt()
-            if (length in 15..90) {
-                list.add(
-                    CompletedCycle(
-                        cycleIndex = list.size + 1,
-                        startDate = start,
-                        endDate = nextStart.minusDays(1),
-                        lengthDays = length
-                    )
+        // Merged, realistic cycles only (split consecutive days never become 1-day cycles)
+        CycleCalculator.validCycles(periodLogs)
+            .mapIndexed { index, cycle ->
+                CompletedCycle(
+                    cycleIndex = index + 1,
+                    startDate = cycle.startDate,
+                    endDate = cycle.nextStartDate.minusDays(1),
+                    lengthDays = cycle.lengthDays
                 )
             }
-        }
-        list.takeLast(8)
+            .takeLast(8)
     }
 
     val cardShape = RoundedCornerShape(20.dp)

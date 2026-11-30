@@ -93,20 +93,19 @@ internal fun formatPeriodDateRange(
 }
 
 internal fun hasLoggedCycleLengths(periodLogs: List<PeriodLogEntity>): Boolean {
-    val merged = CycleCalculator.mergePeriodIntervals(periodLogs)
-    for (i in 0 until merged.size - 1) {
-        val gap = ChronoUnit.DAYS.between(merged[i].first, merged[i + 1].first)
-        if (gap in 15L..90L) {
-            return true
-        }
-    }
-    return false
+    return CycleCalculator.validCycles(periodLogs).isNotEmpty()
 }
 
 internal fun hasLoggedPeriodLengths(periodLogs: List<PeriodLogEntity>): Boolean {
-    val merged = CycleCalculator.mergePeriodIntervals(periodLogs)
-    return merged.any { (start, end) ->
-        end != null && !end.isBefore(start) && (ChronoUnit.DAYS.between(start, end) + 1) in 1L..14L
+    return CycleCalculator.mergePeriodLogs(periodLogs).any { log ->
+        try {
+            val start = LocalDate.parse(log.startDate)
+            val end = log.endDate?.let { LocalDate.parse(it) }
+            end != null && ChronoUnit.DAYS.between(start, end) + 1 in
+                CycleCalculator.MIN_PERIOD_LENGTH..CycleCalculator.MAX_PERIOD_LENGTH
+        } catch (_: Exception) {
+            false
+        }
     }
 }
 
@@ -138,12 +137,8 @@ fun InsightsScreen(
             .sortedByDescending { it.value }
     }
 
-    val isCycleLogged = remember(uiState.periodLogs) {
-        hasLoggedCycleLengths(uiState.periodLogs)
-    }
-    val isPeriodLogged = remember(uiState.periodLogs) {
-        hasLoggedPeriodLengths(uiState.periodLogs)
-    }
+    val isCycleLogged = uiState.cycleSummary.hasValidCycleData
+    val isPeriodLogged = uiState.cycleSummary.hasValidPeriodData
 
     Box(
         modifier = modifier

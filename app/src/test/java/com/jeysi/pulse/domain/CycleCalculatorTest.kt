@@ -27,9 +27,9 @@ class CycleCalculatorTest {
             LocalDate.of(2026, 1, 15), // 2026-01-29 minus 14
             LocalDate.of(2026, 2, 12), // 2026-02-26 minus 14
             LocalDate.of(2026, 3, 12), // 2026-03-26 minus 14
-            LocalDate.of(2026, 4, 9),  // 2026-04-23 minus 14
-            LocalDate.of(2026, 5, 7),  // 2026-05-21 minus 14
-            LocalDate.of(2026, 6, 4)   // 2026-06-18 minus 14
+            LocalDate.of(2026, 4, 9),
+            LocalDate.of(2026, 5, 7),
+            LocalDate.of(2026, 6, 4)
         )
         assertEquals(6, summary.ovulationDates.size)
         assertEquals(expectedOvulationDates, summary.ovulationDates)
@@ -145,44 +145,67 @@ class CycleCalculatorTest {
     }
 
     @Test
-    fun `consecutive 1-day logs merge into one 5-day period and fall back to default cycle length`() {
-        val splitLogs = listOf(
+    fun `consecutive 1-day logs merge into one 5-day period`() {
+        val logs = listOf(
             PeriodLogEntity(id = 1, startDate = "2026-11-30", endDate = "2026-11-30"),
             PeriodLogEntity(id = 2, startDate = "2026-12-01", endDate = "2026-12-01"),
             PeriodLogEntity(id = 3, startDate = "2026-12-02", endDate = "2026-12-02"),
             PeriodLogEntity(id = 4, startDate = "2026-12-03", endDate = "2026-12-03"),
             PeriodLogEntity(id = 5, startDate = "2026-12-04", endDate = "2026-12-04")
         )
-
-        val merged = CycleCalculator.mergePeriodIntervals(splitLogs)
+        val merged = CycleCalculator.mergePeriodLogs(logs)
         assertEquals(1, merged.size)
-        assertEquals(LocalDate.of(2026, 11, 30), merged[0].first)
-        assertEquals(LocalDate.of(2026, 12, 4), merged[0].second)
+        assertEquals("2026-11-30", merged[0].startDate)
+        assertEquals("2026-12-04", merged[0].endDate)
+        assertEquals(1L, merged[0].id)
 
         val summary = CycleCalculator.calculateSummary(
-            periodLogs = splitLogs,
+            periodLogs = logs,
             defaultCycleLength = 28,
             defaultPeriodLength = 5,
             today = LocalDate.of(2026, 12, 5)
         )
-        assertEquals(28, summary.averageCycleLength)
         assertEquals(5, summary.averagePeriodLength)
+        assertTrue(summary.hasValidPeriodData)
+    }
+
+    @Test
+    fun `split days fall back to default cycle length and predict six future periods`() {
+        val logs = listOf(
+            PeriodLogEntity(id = 1, startDate = "2026-11-30", endDate = "2026-11-30"),
+            PeriodLogEntity(id = 2, startDate = "2026-12-01", endDate = "2026-12-01"),
+            PeriodLogEntity(id = 3, startDate = "2026-12-02", endDate = "2026-12-02")
+        )
+        val summary = CycleCalculator.calculateSummary(
+            periodLogs = logs,
+            defaultCycleLength = 28,
+            defaultPeriodLength = 5,
+            today = LocalDate.of(2026, 12, 3)
+        )
+        assertEquals(28, summary.averageCycleLength)
+        assertFalse(summary.hasValidCycleData)
         assertEquals(6, summary.predictedPeriods.size)
         assertEquals(LocalDate.of(2026, 12, 28), summary.predictedPeriods.first().startDate)
+        assertEquals(6, summary.ovulationDates.size)
+        assertEquals(36, summary.fertileWindowDates.size)
     }
 
     @Test
     fun `unrealistic cycle gaps under 15 days are ignored`() {
-        val periodLogs = listOf(
-            PeriodLogEntity(id = 1, startDate = "2026-01-01", endDate = "2026-01-05"),
-            PeriodLogEntity(id = 2, startDate = "2026-01-10", endDate = "2026-01-12") // 9-day gap < 15
+        val logs = listOf(
+            PeriodLogEntity(id = 1, startDate = "2026-10-01", endDate = "2026-10-05"),
+            PeriodLogEntity(id = 2, startDate = "2026-10-10", endDate = "2026-10-12"),
+            PeriodLogEntity(id = 3, startDate = "2026-11-07", endDate = "2026-11-11")
         )
         val summary = CycleCalculator.calculateSummary(
-            periodLogs = periodLogs,
-            defaultCycleLength = 28,
+            periodLogs = logs,
+            defaultCycleLength = 30,
             defaultPeriodLength = 5,
-            today = LocalDate.of(2026, 1, 15)
+            today = LocalDate.of(2026, 11, 12)
         )
+        // Gap 1: 9 days (ignored), Gap 2: 28 days (valid)
+        assertTrue(summary.hasValidCycleData)
         assertEquals(28, summary.averageCycleLength)
+        assertEquals(1, CycleCalculator.validCycles(logs).size)
     }
 }

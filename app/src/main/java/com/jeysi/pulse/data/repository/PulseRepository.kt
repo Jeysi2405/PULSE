@@ -6,7 +6,6 @@ import com.jeysi.pulse.data.local.entity.PeriodLogEntity
 import com.jeysi.pulse.data.local.entity.UserSettingsEntity
 import com.jeysi.pulse.domain.CycleCalculator
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.firstOrNull
 
 class PulseRepository(private val pulseDao: PulseDao) {
 
@@ -33,21 +32,39 @@ class PulseRepository(private val pulseDao: PulseDao) {
         pulseDao.clearAllPeriodLogs()
     }
 
-    suspend fun normalizeAndMergePeriodLogs() {
-        val existing = pulseDao.getAllPeriodLogs().firstOrNull() ?: return
-        if (existing.isEmpty()) return
-        val merged = CycleCalculator.mergePeriodIntervals(existing)
-        val mergedEntities = merged.map { (start, end) ->
-            PeriodLogEntity(
-                startDate = start.toString(),
-                endDate = end?.toString()
-            )
+    /**
+     * Merges overlapping or consecutive period rows into continuous ranges.
+     * Merged rows are written first, then absorbed rows are deleted, so a failure midway
+     * never loses data (leftover overlaps are merged on the next pass).
+     */
+    suspend fun normalizePeriodLogs() {
+        val existing = pulseDao.getAllPeriodLogsDirect()
+        val merged = CycleCalculator.mergePeriodLogs(existing)
+        val mergedIds = merged.map { it.id }.toSet()
+        val existingById = existing.associateBy { it.id }
+
+        merged.forEach { log ->
+            if (existingById[log.id] != log) {
+                pulseDao.upsertPeriodLog(log)
+            }
         }
-        val existingPairs = existing.map { it.startDate to it.endDate }.sortedBy { it.first }
-        val mergedPairs = mergedEntities.map { it.startDate to it.endDate }
-        if (existingPairs != mergedPairs) {
-            pulseDao.clearAllPeriodLogs()
-            mergedEntities.forEach { pulseDao.upsertPeriodLog(it) }
+
+        // Absorbed rows are parseable rows whose id is not kept in the merged result.
+        // Unparseable rows are left untouched.
+        existing.forEach { log ->
+            if (log.id !in mergedIds && isParseable(log)) {
+                pulseDao.deletePeriodLogById(log.id)
+            }
+        }
+    }
+
+    private fun isParseable(log: PeriodLogEntity): Boolean {
+        return try {
+            java.time.LocalDate.parse(log.startDate)
+            log.endDate?.takeIf { it.isNotBlank() }?.let { java.time.LocalDate.parse(it) }
+            true
+        } catch (_: Exception) {
+            false
         }
     }
 
