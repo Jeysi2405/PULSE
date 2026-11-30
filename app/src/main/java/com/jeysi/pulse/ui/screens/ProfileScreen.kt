@@ -1,32 +1,346 @@
 package com.jeysi.pulse.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.jeysi.pulse.ui.viewmodel.PulseUiState
+import com.yourpackage.pulse.ui.theme.BlushBackground
+import com.yourpackage.pulse.ui.theme.InkBlack
+import com.yourpackage.pulse.ui.theme.MutedGray
+import com.yourpackage.pulse.ui.theme.PulsePink
+import com.yourpackage.pulse.ui.theme.SoftGray
+import com.yourpackage.pulse.ui.theme.SurfaceWhite
 
 @Composable
 fun ProfileScreen(
     uiState: PulseUiState = PulseUiState(),
-    onUpdateSettings: (Int, Int, Boolean) -> Unit = { _, _, _ -> },
+    onUpdateSettings: (cycleLength: Int, periodLength: Int, remindersEnabled: Boolean) -> Unit = { _, _, _ -> },
     onClearData: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val cardShape = RoundedCornerShape(20.dp)
+    var showResetDialog by remember { mutableStateOf(false) }
+
+    val currentCycleLength = uiState.userSettings.defaultCycleLength
+    val currentPeriodLength = uiState.userSettings.defaultPeriodLength
+    val currentRemindersEnabled = uiState.userSettings.remindersEnabled
+
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentAlignment = Alignment.Center
+            .background(BlushBackground)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // Title
+            Text(
+                text = "Profile",
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontWeight = FontWeight.Bold
+                ),
+                color = InkBlack,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
+
+            // 1. Cycle Settings Card
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = cardShape,
+                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Text(
+                        text = "Cycle Settings",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = InkBlack
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    StepperRow(
+                        label = "Default Cycle Length",
+                        valueText = "$currentCycleLength days",
+                        canDecrement = currentCycleLength > 20,
+                        canIncrement = currentCycleLength < 45,
+                        onDecrement = {
+                            onUpdateSettings(currentCycleLength - 1, currentPeriodLength, currentRemindersEnabled)
+                        },
+                        onIncrement = {
+                            onUpdateSettings(currentCycleLength + 1, currentPeriodLength, currentRemindersEnabled)
+                        }
+                    )
+
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 12.dp),
+                        color = SoftGray.copy(alpha = 0.5f)
+                    )
+
+                    StepperRow(
+                        label = "Default Period Length",
+                        valueText = "$currentPeriodLength days",
+                        canDecrement = currentPeriodLength > 2,
+                        canIncrement = currentPeriodLength < 10,
+                        onDecrement = {
+                            onUpdateSettings(currentCycleLength, currentPeriodLength - 1, currentRemindersEnabled)
+                        },
+                        onIncrement = {
+                            onUpdateSettings(currentCycleLength, currentPeriodLength + 1, currentRemindersEnabled)
+                        }
+                    )
+                }
+            }
+
+            // 2. Preferences Card
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = cardShape,
+                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Text(
+                        text = "Preferences",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = InkBlack
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Period Reminders",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = InkBlack
+                            )
+                            Text(
+                                text = "Get notified before predicted period",
+                                fontSize = 12.sp,
+                                color = MutedGray
+                            )
+                        }
+
+                        Switch(
+                            checked = currentRemindersEnabled,
+                            onCheckedChange = { enabled ->
+                                onUpdateSettings(currentCycleLength, currentPeriodLength, enabled)
+                            },
+                            colors = SwitchDefaults.colors(checkedThumbColor = PulsePink)
+                        )
+                    }
+                }
+            }
+
+            // 3. Data Management Card
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = cardShape,
+                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Text(
+                        text = "Data Management",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = InkBlack
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Button(
+                        onClick = { showResetDialog = true },
+                        colors = ButtonDefaults.buttonColors(containerColor = PulsePink),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Reset All Data", color = SurfaceWhite, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+
+            // 4. About Card
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = cardShape,
+                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Text(
+                        text = "About",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = InkBlack
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Text(
+                        text = "PULSE — Personal Understanding of Life, Symptoms & Energy",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = InkBlack
+                    )
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Text(
+                        text = "Version 1.0",
+                        fontSize = 12.sp,
+                        color = MutedGray
+                    )
+                }
+            }
+        }
+    }
+
+    // Reset Confirmation Dialog
+    if (showResetDialog) {
+        AlertDialog(
+            onDismissRequest = { showResetDialog = false },
+            title = {
+                Text(text = "Reset All Data?", fontWeight = FontWeight.Bold, color = InkBlack)
+            },
+            text = {
+                Text(
+                    text = "This will permanently delete all your logged period cycles, daily logs, and custom settings. This action cannot be undone.",
+                    color = InkBlack
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onClearData()
+                        showResetDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = PulsePink)
+                ) {
+                    Text("Reset", color = SurfaceWhite)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showResetDialog = false }) {
+                    Text("Cancel", color = InkBlack)
+                }
+            },
+            containerColor = SurfaceWhite
+        )
+    }
+}
+
+@Composable
+private fun StepperRow(
+    label: String,
+    valueText: String,
+    canDecrement: Boolean,
+    canIncrement: Boolean,
+    onDecrement: () -> Unit,
+    onIncrement: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "Profile",
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground
+            text = label,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Medium,
+            color = InkBlack
         )
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            IconButton(
+                onClick = onDecrement,
+                enabled = canDecrement
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = if (canDecrement) SoftGray else SoftGray.copy(alpha = 0.4f),
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("-", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = InkBlack)
+                    }
+                }
+            }
+
+            Text(
+                text = valueText,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = InkBlack,
+                modifier = Modifier.width(60.dp),
+                textAlign = TextAlign.Center
+            )
+
+            IconButton(
+                onClick = onIncrement,
+                enabled = canIncrement
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = if (canIncrement) SoftGray else SoftGray.copy(alpha = 0.4f),
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("+", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = InkBlack)
+                    }
+                }
+            }
+        }
     }
 }
