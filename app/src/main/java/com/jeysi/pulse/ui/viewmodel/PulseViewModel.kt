@@ -15,6 +15,8 @@ import com.jeysi.pulse.data.local.entity.DailyLogEntity
 import com.jeysi.pulse.data.local.entity.PeriodLogEntity
 import com.jeysi.pulse.data.local.entity.UserSettingsEntity
 import com.jeysi.pulse.data.repository.PulseRepository
+import com.jeysi.pulse.data.update.UpdateChecker
+import com.jeysi.pulse.data.update.UpdateInfo
 import com.jeysi.pulse.domain.CycleCalculator
 import com.jeysi.pulse.domain.CycleSummary
 import com.jeysi.pulse.widget.PulseWidget
@@ -167,6 +169,13 @@ class PulseViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             val success = PdfExporter.generatePdfReport(context, uri, uiState.value)
             withContext(Dispatchers.Main) { onResult(success) }
+        }
+    }
+
+    fun checkForUpdates(onResult: (UpdateInfo) -> Unit) {
+        viewModelScope.launch {
+            val info = UpdateChecker.checkForUpdate()
+            onResult(info)
         }
     }
 

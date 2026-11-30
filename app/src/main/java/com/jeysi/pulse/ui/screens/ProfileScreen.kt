@@ -1,6 +1,7 @@
 package com.jeysi.pulse.ui.screens
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -50,6 +51,7 @@ import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jeysi.pulse.data.update.UpdateInfo
 import com.jeysi.pulse.ui.components.SetPinDialog
 import com.jeysi.pulse.ui.viewmodel.PulseUiState
 import com.yourpackage.pulse.ui.theme.PulsePink
@@ -65,6 +67,7 @@ fun ProfileScreen(
     onExportBackup: (Context, Uri) -> Unit = { _, _ -> },
     onImportBackup: (Context, Uri) -> Unit = { _, _ -> },
     onExportPdf: (Context, Uri) -> Unit = { _, _ -> },
+    onCheckForUpdates: ((UpdateInfo) -> Unit) -> Unit = {},
     onClearData: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -73,6 +76,8 @@ fun ProfileScreen(
     var showResetDialog by remember { mutableStateOf(false) }
     var showSetPinDialog by remember { mutableStateOf(false) }
     var pendingRestoreUri by remember { mutableStateOf<Uri?>(null) }
+    var isCheckingUpdate by remember { mutableStateOf(false) }
+    var updateResult by remember { mutableStateOf<UpdateInfo?>(null) }
 
     val createJsonLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -399,11 +404,81 @@ fun ProfileScreen(
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    OutlinedButton(
+                        onClick = {
+                            isCheckingUpdate = true
+                            onCheckForUpdates { info ->
+                                isCheckingUpdate = false
+                                updateResult = info
+                            }
+                        },
+                        enabled = !isCheckingUpdate,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        if (isCheckingUpdate) {
+                            Text("Checking for Updates...", color = MaterialTheme.colorScheme.onSurface)
+                        } else {
+                            Text("Check for Updates", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
                 }
             }
 
             Spacer(modifier = Modifier.height(32.dp))
         }
+    }
+
+    // Update Result Dialog
+    updateResult?.let { info ->
+        AlertDialog(
+            onDismissRequest = { updateResult = null },
+            title = {
+                Text(
+                    text = if (info.isUpdateAvailable) "Update Available!" else "PULSE is Up to Date",
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            },
+            text = {
+                Text(
+                    text = if (info.isUpdateAvailable) {
+                        "A new version (v${info.latestVersion}) is available on GitHub Releases."
+                    } else {
+                        "You are currently using the latest version of PULSE (v1.0)."
+                    },
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            },
+            confirmButton = {
+                if (info.isUpdateAvailable) {
+                    Button(
+                        onClick = {
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(info.releaseUrl))
+                            context.startActivity(intent)
+                            updateResult = null
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = PulsePink)
+                    ) {
+                        Text("View Release", color = SurfaceWhite)
+                    }
+                } else {
+                    TextButton(onClick = { updateResult = null }) {
+                        Text("OK", color = MaterialTheme.colorScheme.onSurface)
+                    }
+                }
+            },
+            dismissButton = {
+                if (info.isUpdateAvailable) {
+                    TextButton(onClick = { updateResult = null }) {
+                        Text("Dismiss", color = MaterialTheme.colorScheme.onSurface)
+                    }
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.surface
+        )
     }
 
     // Restore Backup Dialog

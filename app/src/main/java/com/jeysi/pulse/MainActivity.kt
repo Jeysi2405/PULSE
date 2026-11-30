@@ -152,6 +152,7 @@ class MainActivity : FragmentActivity() {
                                         onExportBackup = { context, uri -> viewModel.exportBackup(context, uri) { _ -> } },
                                         onImportBackup = { context, uri -> viewModel.importBackup(context, uri) { _ -> } },
                                         onExportPdf = { context, uri -> viewModel.exportPdfReport(context, uri) { _ -> } },
+                                        onCheckForUpdates = { callback -> viewModel.checkForUpdates(callback) },
                                         onClearData = viewModel::clearAllData
                                     )
                                 }
