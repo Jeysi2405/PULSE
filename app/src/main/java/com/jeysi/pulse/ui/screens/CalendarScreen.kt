@@ -115,6 +115,7 @@ fun CalendarScreen(
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 32.dp),
                         verticalArrangement = Arrangement.spacedBy(24.dp)
                     ) {
                         itemsIndexed(monthList) { _, yearMonth ->
@@ -393,6 +394,7 @@ private fun YearCalendarView(
         columns = GridCells.Fixed(3),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 32.dp),
         modifier = Modifier.fillMaxSize()
     ) {
         items(months) { yearMonth ->
