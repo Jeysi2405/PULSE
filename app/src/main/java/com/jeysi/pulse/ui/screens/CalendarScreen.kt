@@ -23,8 +23,12 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -56,9 +60,11 @@ import com.jeysi.pulse.ui.components.bounceClick
 import com.jeysi.pulse.ui.viewmodel.PulseUiState
 import com.yourpackage.pulse.ui.theme.BlushBackground
 import com.yourpackage.pulse.ui.theme.InkBlack
+import com.yourpackage.pulse.ui.theme.MutedGray
 import com.yourpackage.pulse.ui.theme.PulsePink
 import com.yourpackage.pulse.ui.theme.SoftGray
 import com.yourpackage.pulse.ui.theme.SurfaceWhite
+import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
@@ -95,6 +101,12 @@ fun CalendarScreen(
     var showSymptomsSheetForDate by remember { mutableStateOf<LocalDate?>(null) }
     var showSexSheetForDate by remember { mutableStateOf<LocalDate?>(null) }
 
+    var isRangeEditMode by remember { mutableStateOf(false) }
+    var rangeStartDate by remember { mutableStateOf<LocalDate?>(null) }
+    var rangeEndDate by remember { mutableStateOf<LocalDate?>(null) }
+
+    val haptics = LocalHapticFeedback.current
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -106,10 +118,40 @@ fun CalendarScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            ViewToggle(
-                selectedView = selectedView,
-                onViewSelected = { selectedView = it }
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ViewToggle(
+                    selectedView = selectedView,
+                    onViewSelected = { selectedView = it }
+                )
+
+                FilterChip(
+                    selected = isRangeEditMode,
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        isRangeEditMode = !isRangeEditMode
+                        if (!isRangeEditMode) {
+                            rangeStartDate = null
+                            rangeEndDate = null
+                        }
+                    },
+                    label = {
+                        Text(
+                            text = if (isRangeEditMode) "Done" else "Edit Periods",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = PulsePink,
+                        selectedLabelColor = SurfaceWhite
+                    ),
+                    shape = RoundedCornerShape(50)
+                )
+            }
 
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -157,8 +199,28 @@ fun CalendarScreen(
                                     yearMonth = yearMonth,
                                     today = today,
                                     uiState = uiState,
+                                    isRangeEditMode = isRangeEditMode,
+                                    rangeStartDate = rangeStartDate,
+                                    rangeEndDate = rangeEndDate,
                                     onDateSelected = { date ->
-                                        selectedDateForSheet = date
+                                        if (isRangeEditMode) {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            if (rangeStartDate == null) {
+                                                rangeStartDate = date
+                                                rangeEndDate = null
+                                            } else if (rangeEndDate == null) {
+                                                if (date.isBefore(rangeStartDate)) {
+                                                    rangeStartDate = date
+                                                } else {
+                                                    rangeEndDate = date
+                                                }
+                                            } else {
+                                                rangeStartDate = date
+                                                rangeEndDate = null
+                                            }
+                                        } else {
+                                            selectedDateForSheet = date
+                                        }
                                     }
                                 )
                             }
@@ -180,6 +242,66 @@ fun CalendarScreen(
                                 }
                             }
                         )
+                    }
+                }
+            }
+        }
+
+        if (isRangeEditMode) {
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                shape = RoundedCornerShape(20.dp),
+                color = SurfaceWhite,
+                shadowElevation = 8.dp
+            ) {
+                Row(
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = when {
+                                rangeStartDate == null -> "Tap start date on calendar"
+                                rangeEndDate == null -> "Start: $rangeStartDate (Tap end date)"
+                                else -> "$rangeStartDate → $rangeEndDate"
+                            },
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = InkBlack
+                        )
+                        Text(
+                            text = if (rangeStartDate != null && rangeEndDate != null) {
+                                val days = ChronoUnit.DAYS.between(rangeStartDate, rangeEndDate) + 1
+                                "$days days selected"
+                            } else "Tap dates to select range",
+                            fontSize = 11.sp,
+                            color = MutedGray
+                        )
+                    }
+
+                    if (rangeStartDate != null) {
+                        Button(
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                val startStr = rangeStartDate.toString()
+                                val endStr = rangeEndDate?.toString() ?: startStr
+                                onLogPeriod(startStr, endStr)
+                                rangeStartDate = null
+                                rangeEndDate = null
+                                isRangeEditMode = false
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = PulsePink),
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.bounceClick()
+                        ) {
+                            Text("Save", color = SurfaceWhite, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
@@ -294,6 +416,9 @@ private fun MonthCalendarCard(
     yearMonth: YearMonth,
     today: LocalDate,
     uiState: PulseUiState,
+    isRangeEditMode: Boolean,
+    rangeStartDate: LocalDate?,
+    rangeEndDate: LocalDate?,
     onDateSelected: (LocalDate) -> Unit
 ) {
     val dateFormatter = remember { DateTimeFormatter.ISO_LOCAL_DATE }
@@ -363,6 +488,10 @@ private fun MonthCalendarCard(
                             )
                         }
 
+                        val isInRange = isRangeEditMode && rangeStartDate != null && rangeEndDate != null &&
+                                !date.isBefore(rangeStartDate) && !date.isAfter(rangeEndDate)
+                        val isRangeAnchor = isRangeEditMode && (date == rangeStartDate || date == rangeEndDate)
+
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier
@@ -371,6 +500,8 @@ private fun MonthCalendarCard(
                                 .padding(vertical = 4.dp)
                         ) {
                             val backgroundColor = when {
+                                isRangeAnchor -> PulsePink
+                                isInRange -> PulsePink.copy(alpha = 0.35f)
                                 isPeriodDay -> PulsePink
                                 isPredictedDay -> PulsePink.copy(alpha = 0.25f)
                                 isToday -> SoftGray
@@ -378,7 +509,7 @@ private fun MonthCalendarCard(
                             }
 
                             val textColor = when {
-                                isPeriodDay -> SurfaceWhite
+                                isRangeAnchor || isPeriodDay -> SurfaceWhite
                                 else -> InkBlack
                             }
 

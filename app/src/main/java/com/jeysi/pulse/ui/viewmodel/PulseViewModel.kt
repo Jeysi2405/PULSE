@@ -148,6 +148,28 @@ class PulseViewModel(
         }
     }
 
+    fun deletePeriodLog(log: PeriodLogEntity) {
+        viewModelScope.launch {
+            repository.deletePeriodLogById(log.id)
+            val settings = repository.getUserSettingsDirect()
+            if (settings?.remindersEnabled == true) {
+                PeriodReminderScheduler.scheduleDailyReminder(context)
+            }
+            updateWidget()
+        }
+    }
+
+    fun restorePeriodLog(log: PeriodLogEntity) {
+        viewModelScope.launch {
+            repository.upsertPeriodLog(log)
+            val settings = repository.getUserSettingsDirect()
+            if (settings?.remindersEnabled == true) {
+                PeriodReminderScheduler.scheduleDailyReminder(context)
+            }
+            updateWidget()
+        }
+    }
+
     fun saveDailyLog(dailyLog: DailyLogEntity) {
         viewModelScope.launch {
             repository.upsertDailyLog(dailyLog)

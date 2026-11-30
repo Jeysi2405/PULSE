@@ -20,12 +20,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.launch
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
@@ -132,9 +138,13 @@ class MainActivity : FragmentActivity() {
                         }
 
                         else -> {
+                            val snackbarHostState = remember { SnackbarHostState() }
+                            val scope = rememberCoroutineScope()
+
                             Scaffold(
                                 modifier = Modifier.fillMaxSize(),
                                 containerColor = MaterialTheme.colorScheme.background,
+                                snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
                                 bottomBar = {
                                     PulseBottomBar(navController = navController)
                                 }
@@ -158,13 +168,25 @@ class MainActivity : FragmentActivity() {
                                     composable(Screen.Calendar.route) {
                                         CalendarScreen(
                                             uiState = uiState,
+                                            onLogPeriod = viewModel::logPeriod,
                                             onSaveDailyLog = viewModel::saveDailyLog
                                         )
                                     }
                                     composable(Screen.Insights.route) {
                                         InsightsScreen(
                                             uiState = uiState,
-                                            onDeletePeriod = viewModel::deletePeriod
+                                            onDeletePeriodLog = { log ->
+                                                viewModel.deletePeriodLog(log)
+                                                scope.launch {
+                                                    val result = snackbarHostState.showSnackbar(
+                                                        message = "Period log deleted",
+                                                        actionLabel = "Undo"
+                                                    )
+                                                    if (result == SnackbarResult.ActionPerformed) {
+                                                        viewModel.restorePeriodLog(log)
+                                                    }
+                                                }
+                                            }
                                         )
                                     }
                                     composable(Screen.Profile.route) {

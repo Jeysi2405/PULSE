@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,6 +23,8 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -31,7 +35,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,12 +76,20 @@ fun HomeScreen(
     var showSexSheet by remember { mutableStateOf(false) }
 
     val today = remember { LocalDate.now() }
-    val monthYearTitle = remember(today) {
-        today.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()))
-    }
+    val scope = rememberCoroutineScope()
+    val pagerState = rememberPagerState(initialPage = 1000, pageCount = { 2000 })
 
-    val startOfWeek = remember(today) { today.with(DayOfWeek.MONDAY) }
-    val weekDays = remember(startOfWeek) { (0..6).map { startOfWeek.plusDays(it.toLong()) } }
+    var selectedDate by remember { mutableStateOf<LocalDate?>(null) }
+    val activeDate = selectedDate ?: today
+
+    val startOfCurrentWeek = remember(today) { today.with(DayOfWeek.MONDAY) }
+    val currentWeekOffset = pagerState.currentPage - 1000
+    val visibleWeekStart = remember(startOfCurrentWeek, currentWeekOffset) {
+        startOfCurrentWeek.plusWeeks(currentWeekOffset.toLong())
+    }
+    val monthYearTitle = remember(visibleWeekStart) {
+        visibleWeekStart.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()))
+    }
 
     val dateFormatter = remember { DateTimeFormatter.ISO_LOCAL_DATE }
 
@@ -93,78 +107,133 @@ fun HomeScreen(
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                // Top Header
-                Text(
-                    text = monthYearTitle,
-                    style = MaterialTheme.typography.headlineMedium.copy(
-                        fontWeight = FontWeight.Bold
-                    ),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // 7-day horizontal week strip
+                // Top Header with Title and optional "Today" Jump Chip
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    weekDays.forEach { day ->
-                        val isToday = day == today
-                        val dayLetter = day.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault())
+                    Text(
+                        text = monthYearTitle,
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
 
-                        val isPeriodDay = uiState.periodLogs.any { log ->
-                            try {
-                                val s = LocalDate.parse(log.startDate, dateFormatter)
-                                val e = log.endDate?.let { LocalDate.parse(it, dateFormatter) }
-                                if (e != null) {
-                                    !day.isBefore(s) && !day.isAfter(e)
-                                } else {
-                                    day == s
+                    if (pagerState.currentPage != 1000 || activeDate != today) {
+                        FilterChip(
+                            selected = true,
+                            onClick = {
+                                selectedDate = today
+                                scope.launch {
+                                    pagerState.animateScrollToPage(1000)
                                 }
-                            } catch (_: Exception) {
-                                false
-                            }
-                        }
-
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.padding(vertical = 4.dp)
-                        ) {
-                            Text(
-                                text = if (isToday) "TODAY" else dayLetter,
-                                fontSize = 11.sp,
-                                fontWeight = if (isToday) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isToday) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            label = {
+                                Text(
+                                    text = "Today",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp
+                                )
+                            },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = PulsePink,
+                                selectedLabelColor = SurfaceWhite
                             )
+                        )
+                    }
+                }
 
-                            Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(20.dp))
 
-                            Box(
-                                contentAlignment = Alignment.Center,
+                // Swipeable 7-day horizontal week strip using HorizontalPager
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxWidth()
+                ) { page ->
+                    val offset = page - 1000
+                    val pageWeekStart = remember(startOfCurrentWeek, offset) {
+                        startOfCurrentWeek.plusWeeks(offset.toLong())
+                    }
+                    val weekDays = remember(pageWeekStart) {
+                        (0..6).map { pageWeekStart.plusDays(it.toLong()) }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        weekDays.forEach { day ->
+                            val isToday = day == today
+                            val isSelectedDay = day == activeDate
+                            val dayLetter = day.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault())
+
+                            val isPeriodDay = uiState.periodLogs.any { log ->
+                                try {
+                                    val s = LocalDate.parse(log.startDate, dateFormatter)
+                                    val e = log.endDate?.let { LocalDate.parse(it, dateFormatter) }
+                                    if (e != null) {
+                                        !day.isBefore(s) && !day.isAfter(e)
+                                    } else {
+                                        day == s
+                                    }
+                                } catch (_: Exception) {
+                                    false
+                                }
+                            }
+
+                            val haptic = LocalHapticFeedback.current
+
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
                                 modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .background(if (isToday) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
+                                    .bounceClick {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        selectedDate = day
+                                    }
+                                    .padding(vertical = 4.dp)
                             ) {
                                 Text(
-                                    text = day.dayOfMonth.toString(),
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onBackground
+                                    text = if (isToday) "TODAY" else dayLetter,
+                                    fontSize = 11.sp,
+                                    fontWeight = if (isToday || isSelectedDay) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isSelectedDay || isToday) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+
+                                Spacer(modifier = Modifier.height(6.dp))
+
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            when {
+                                                isSelectedDay -> PulsePink.copy(alpha = 0.2f)
+                                                isToday -> MaterialTheme.colorScheme.surfaceVariant
+                                                else -> Color.Transparent
+                                            }
+                                        )
+                                ) {
+                                    Text(
+                                        text = day.dayOfMonth.toString(),
+                                        fontSize = 15.sp,
+                                        fontWeight = if (isToday || isSelectedDay) FontWeight.Bold else FontWeight.SemiBold,
+                                        color = if (isSelectedDay) PulsePink else MaterialTheme.colorScheme.onBackground
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.height(4.dp))
+
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(if (isPeriodDay) PulsePink else Color.Transparent)
                                 )
                             }
-
-                            Spacer(modifier = Modifier.height(4.dp))
-
-                            Box(
-                                modifier = Modifier
-                                    .size(6.dp)
-                                    .clip(CircleShape)
-                                    .background(if (isPeriodDay) PulsePink else Color.Transparent)
-                            )
                         }
                     }
                 }
@@ -248,25 +317,25 @@ fun HomeScreen(
     }
 
     if (showSymptomsSheet) {
-        val todayStr = remember { LocalDate.now().toString() }
-        val todayLog = uiState.dailyLogs.find { it.date == todayStr }
+        val activeDateStr = activeDate.toString()
+        val activeLog = uiState.dailyLogs.find { it.date == activeDateStr }
         SymptomsEnergySheet(
-            existingLog = todayLog,
+            existingLog = activeLog,
             onDismiss = { showSymptomsSheet = false },
             onSave = { dailyLog ->
-                onSaveDailyLog(dailyLog)
+                onSaveDailyLog(dailyLog.copy(date = activeDateStr))
             }
         )
     }
 
     if (showSexSheet) {
-        val todayStr = remember { LocalDate.now().toString() }
-        val todayLog = uiState.dailyLogs.find { it.date == todayStr }
+        val activeDateStr = activeDate.toString()
+        val activeLog = uiState.dailyLogs.find { it.date == activeDateStr }
         SexLogSheet(
-            existingLog = todayLog,
+            existingLog = activeLog,
             onDismiss = { showSexSheet = false },
             onSave = { dailyLog ->
-                onSaveDailyLog(dailyLog)
+                onSaveDailyLog(dailyLog.copy(date = activeDateStr))
             }
         )
     }

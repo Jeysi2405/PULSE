@@ -52,7 +52,7 @@ import java.util.Locale
 @Composable
 fun InsightsScreen(
     uiState: PulseUiState = PulseUiState(),
-    onDeletePeriod: (Long) -> Unit = {},
+    onDeletePeriodLog: (PeriodLogEntity) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val cardShape = RoundedCornerShape(20.dp)
@@ -401,7 +401,7 @@ fun InsightsScreen(
                                 androidx.compose.runtime.key(log.id) {
                                     HistoryItem(
                                         log = log,
-                                        onDelete = { onDeletePeriod(log.id) }
+                                        onDelete = { onDeletePeriodLog(log) }
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
                                 }
