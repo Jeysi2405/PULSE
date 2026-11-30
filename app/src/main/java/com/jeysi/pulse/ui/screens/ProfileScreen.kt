@@ -5,10 +5,12 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +23,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -29,6 +34,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -44,6 +50,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.capitalize
 import androidx.compose.ui.text.font.FontWeight
@@ -72,7 +79,6 @@ fun ProfileScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val cardShape = RoundedCornerShape(20.dp)
     var showResetDialog by remember { mutableStateOf(false) }
     var showSetPinDialog by remember { mutableStateOf(false) }
     var pendingRestoreUri by remember { mutableStateOf<Uri?>(null) }
@@ -126,303 +132,277 @@ fun ProfileScreen(
             )
 
             // 1. Cycle Settings Card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = cardShape,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-            ) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Text(
-                        text = "Cycle Settings",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+            FlatTonalCard {
+                Text(
+                    text = "Cycle Settings",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-                    StepperRow(
-                        label = "Default Cycle Length",
-                        valueText = "$currentCycleLength days",
-                        canDecrement = currentCycleLength > 20,
-                        canIncrement = currentCycleLength < 45,
-                        onDecrement = {
-                            onUpdateSettings(currentCycleLength - 1, currentPeriodLength, currentRemindersEnabled, currentAppLockEnabled, currentThemeMode)
-                        },
-                        onIncrement = {
-                            onUpdateSettings(currentCycleLength + 1, currentPeriodLength, currentRemindersEnabled, currentAppLockEnabled, currentThemeMode)
-                        }
-                    )
+                StepperRow(
+                    label = "Default Cycle Length",
+                    icon = Icons.Outlined.Refresh,
+                    valueText = "$currentCycleLength days",
+                    canDecrement = currentCycleLength > 20,
+                    canIncrement = currentCycleLength < 45,
+                    onDecrement = {
+                        onUpdateSettings(currentCycleLength - 1, currentPeriodLength, currentRemindersEnabled, currentAppLockEnabled, currentThemeMode)
+                    },
+                    onIncrement = {
+                        onUpdateSettings(currentCycleLength + 1, currentPeriodLength, currentRemindersEnabled, currentAppLockEnabled, currentThemeMode)
+                    }
+                )
 
-                    HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant
-                    )
+                HorizontalDivider(
+                    modifier = Modifier.padding(vertical = 12.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
 
-                    StepperRow(
-                        label = "Default Period Length",
-                        valueText = "$currentPeriodLength days",
-                        canDecrement = currentPeriodLength > 2,
-                        canIncrement = currentPeriodLength < 10,
-                        onDecrement = {
-                            onUpdateSettings(currentCycleLength, currentPeriodLength - 1, currentRemindersEnabled, currentAppLockEnabled, currentThemeMode)
-                        },
-                        onIncrement = {
-                            onUpdateSettings(currentCycleLength, currentPeriodLength + 1, currentRemindersEnabled, currentAppLockEnabled, currentThemeMode)
-                        }
-                    )
-                }
+                StepperRow(
+                    label = "Default Period Length",
+                    icon = Icons.Outlined.DateRange,
+                    valueText = "$currentPeriodLength days",
+                    canDecrement = currentPeriodLength > 2,
+                    canIncrement = currentPeriodLength < 10,
+                    onDecrement = {
+                        onUpdateSettings(currentCycleLength, currentPeriodLength - 1, currentRemindersEnabled, currentAppLockEnabled, currentThemeMode)
+                    },
+                    onIncrement = {
+                        onUpdateSettings(currentCycleLength, currentPeriodLength + 1, currentRemindersEnabled, currentAppLockEnabled, currentThemeMode)
+                    }
+                )
             }
 
             // 2. Preferences & Security Card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = cardShape,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-            ) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Text(
-                        text = "Preferences & Security",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+            FlatTonalCard {
+                Text(
+                    text = "Preferences & Security",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Period Reminders",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "Get notified before predicted period",
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-
-                        Switch(
-                            checked = currentRemindersEnabled,
-                            onCheckedChange = { enabled ->
-                                onUpdateSettings(currentCycleLength, currentPeriodLength, enabled, currentAppLockEnabled, currentThemeMode)
-                            },
-                            colors = SwitchDefaults.colors(checkedThumbColor = PulsePink)
-                        )
-                    }
-
-                    HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "App Lock",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "Require Biometric or PIN to open PULSE",
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-
-                        Switch(
-                            checked = currentAppLockEnabled,
-                            onCheckedChange = { enabled ->
-                                onUpdateSettings(currentCycleLength, currentPeriodLength, currentRemindersEnabled, enabled, currentThemeMode)
-                            },
-                            colors = SwitchDefaults.colors(checkedThumbColor = PulsePink)
-                        )
-                    }
-
-                    if (currentAppLockEnabled) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        TextButton(
-                            onClick = { showSetPinDialog = true },
-                            modifier = Modifier.align(Alignment.Start)
-                        ) {
-                            Text(
-                                text = if (hasPin) "Change 4-Digit PIN" else "Set 4-Digit PIN",
-                                color = PulsePink,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-
-                    HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant
-                    )
-
-                    Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Appearance Theme",
+                            text = "Period Reminders",
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Choose Light, Dark, or System mode",
+                            text = "Get notified before predicted period",
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
 
-                        Spacer(modifier = Modifier.height(8.dp))
+                    Switch(
+                        checked = currentRemindersEnabled,
+                        onCheckedChange = { enabled ->
+                            onUpdateSettings(currentCycleLength, currentPeriodLength, enabled, currentAppLockEnabled, currentThemeMode)
+                        },
+                        colors = SwitchDefaults.colors(checkedThumbColor = PulsePink)
+                    )
+                }
 
-                        val modes = listOf("SYSTEM", "LIGHT", "DARK")
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            modes.forEach { mode ->
-                                val selected = currentThemeMode == mode
-                                FilterChip(
-                                    selected = selected,
-                                    onClick = {
-                                        onUpdateSettings(currentCycleLength, currentPeriodLength, currentRemindersEnabled, currentAppLockEnabled, mode)
-                                    },
-                                    label = {
-                                        Text(
-                                            text = mode.lowercase().capitalize(Locale.current),
-                                            fontSize = 12.sp
-                                        )
-                                    },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = PulsePink,
-                                        selectedLabelColor = SurfaceWhite
+                HorizontalDivider(
+                    modifier = Modifier.padding(vertical = 12.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "App Lock",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Require Biometric or PIN to open PULSE",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    Switch(
+                        checked = currentAppLockEnabled,
+                        onCheckedChange = { enabled ->
+                            onUpdateSettings(currentCycleLength, currentPeriodLength, currentRemindersEnabled, enabled, currentThemeMode)
+                        },
+                        colors = SwitchDefaults.colors(checkedThumbColor = PulsePink)
+                    )
+                }
+
+                if (currentAppLockEnabled) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    TextButton(
+                        onClick = { showSetPinDialog = true },
+                        modifier = Modifier.align(Alignment.Start)
+                    ) {
+                        Text(
+                            text = if (hasPin) "Change 4-Digit PIN" else "Set 4-Digit PIN",
+                            color = PulsePink,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                HorizontalDivider(
+                    modifier = Modifier.padding(vertical = 12.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
+
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = "Appearance Theme",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "Choose Light, Dark, or System mode",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    val modes = listOf("SYSTEM", "LIGHT", "DARK")
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        modes.forEach { mode ->
+                            val selected = currentThemeMode == mode
+                            FilterChip(
+                                selected = selected,
+                                onClick = {
+                                    onUpdateSettings(currentCycleLength, currentPeriodLength, currentRemindersEnabled, currentAppLockEnabled, mode)
+                                },
+                                label = {
+                                    Text(
+                                        text = mode.lowercase().capitalize(Locale.current),
+                                        fontSize = 12.sp
                                     )
+                                },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = PulsePink,
+                                    selectedLabelColor = SurfaceWhite
                                 )
-                            }
+                            )
                         }
                     }
                 }
             }
 
             // 3. Data Management Card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = cardShape,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-            ) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Text(
-                        text = "Data Management",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+            FlatTonalCard {
+                Text(
+                    text = "Data Management",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-                    OutlinedButton(
-                        onClick = {
-                            createJsonLauncher.launch("pulse_backup_${LocalDate.now()}.json")
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Export JSON Backup", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-                    }
+                OutlinedButton(
+                    onClick = {
+                        createJsonLauncher.launch("pulse_backup_${LocalDate.now()}.json")
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Export JSON Backup", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                }
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
-                    OutlinedButton(
-                        onClick = {
-                            openJsonLauncher.launch(arrayOf("application/json"))
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Restore JSON Backup", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-                    }
+                OutlinedButton(
+                    onClick = {
+                        openJsonLauncher.launch(arrayOf("application/json"))
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Restore JSON Backup", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                }
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
-                    OutlinedButton(
-                        onClick = {
-                            createPdfLauncher.launch("pulse_summary_${LocalDate.now()}.pdf")
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Export PDF Summary", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-                    }
+                OutlinedButton(
+                    onClick = {
+                        createPdfLauncher.launch("pulse_summary_${LocalDate.now()}.pdf")
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Export PDF Summary", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-                    Button(
-                        onClick = { showResetDialog = true },
-                        colors = ButtonDefaults.buttonColors(containerColor = PulsePink),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Reset All Data", color = SurfaceWhite, fontWeight = FontWeight.Bold)
-                    }
+                Button(
+                    onClick = { showResetDialog = true },
+                    colors = ButtonDefaults.buttonColors(containerColor = PulsePink),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Reset All Data", color = SurfaceWhite, fontWeight = FontWeight.Bold)
                 }
             }
 
             // 4. About Card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = cardShape,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-            ) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Text(
-                        text = "About",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+            FlatTonalCard {
+                Text(
+                    text = "About",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
-                    Text(
-                        text = "PULSE — Personal Understanding of Life, Symptoms & Energy",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                Text(
+                    text = "PULSE — Personal Understanding of Life, Symptoms & Energy",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
 
-                    Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(4.dp))
 
-                    Text(
-                        text = "Version 1.0",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                Text(
+                    text = "Version 1.0",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-                    OutlinedButton(
-                        onClick = {
-                            isCheckingUpdate = true
-                            onCheckForUpdates { info ->
-                                isCheckingUpdate = false
-                                updateResult = info
-                            }
-                        },
-                        enabled = !isCheckingUpdate,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        if (isCheckingUpdate) {
-                            Text("Checking for Updates...", color = MaterialTheme.colorScheme.onSurface)
-                        } else {
-                            Text("Check for Updates", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                OutlinedButton(
+                    onClick = {
+                        isCheckingUpdate = true
+                        onCheckForUpdates { info ->
+                            isCheckingUpdate = false
+                            updateResult = info
                         }
+                    },
+                    enabled = !isCheckingUpdate,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    if (isCheckingUpdate) {
+                        Text("Checking for Updates...", color = MaterialTheme.colorScheme.onSurface)
+                    } else {
+                        Text("Check for Updates", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -558,9 +538,30 @@ fun ProfileScreen(
     }
 }
 
+/** Flat tonal card: surface fill, 1dp outlineVariant border, no shadow. */
+@Composable
+private fun FlatTonalCard(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            content = content
+        )
+    }
+}
+
 @Composable
 private fun StepperRow(
     label: String,
+    icon: ImageVector,
     valueText: String,
     canDecrement: Boolean,
     canIncrement: Boolean,
@@ -569,57 +570,80 @@ private fun StepperRow(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = label,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
+        // Label takes remaining space so the stepper is never pushed off-screen.
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = label,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
+        }
 
+        Spacer(modifier = Modifier.width(8.dp))
+
+        // Fixed-width stepper: 48dp touch + 64dp value + 48dp touch = 160dp.
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.Center
         ) {
-            IconButton(
-                onClick = onDecrement,
-                enabled = canDecrement
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = if (canDecrement) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                    modifier = Modifier.size(32.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text("-", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                    }
-                }
-            }
+            StepperButton(symbol = "-", enabled = canDecrement, onClick = onDecrement)
 
             Text(
                 text = valueText,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.width(60.dp),
-                textAlign = TextAlign.Center
+                modifier = Modifier.width(64.dp),
+                textAlign = TextAlign.Center,
+                maxLines = 1
             )
 
-            IconButton(
-                onClick = onIncrement,
-                enabled = canIncrement
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = if (canIncrement) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                    modifier = Modifier.size(32.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text("+", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                    }
-                }
+            StepperButton(symbol = "+", enabled = canIncrement, onClick = onIncrement)
+        }
+    }
+}
+
+@Composable
+private fun StepperButton(
+    symbol: String,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    IconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.size(48.dp)
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = if (enabled) {
+                MaterialTheme.colorScheme.surfaceVariant
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+            },
+            modifier = Modifier.size(36.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    text = symbol,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
             }
         }
     }
