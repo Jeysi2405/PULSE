@@ -196,7 +196,7 @@ class PulseViewModel(
                     defaultPeriodLength = periodLength,
                     remindersEnabled = remindersEnabled,
                     appLockEnabled = appLockEnabled,
-                    themeMode = themeMode
+                    themeMode = themeMode.uppercase()
                 )
             )
             if (remindersEnabled) {

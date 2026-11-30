@@ -100,7 +100,7 @@ class MainActivity : FragmentActivity() {
             val navController = rememberNavController()
 
             val isSystemDark = isSystemInDarkTheme()
-            val isDarkTheme = when (uiState.userSettings.themeMode) {
+            val isDarkTheme = when (uiState.userSettings.themeMode.uppercase()) {
                 "LIGHT" -> false
                 "DARK" -> true
                 else -> isSystemDark

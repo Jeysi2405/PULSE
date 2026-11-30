@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.PULSE" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.PULSE" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
 
     <style name="Theme.PULSE.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/blush_background</item>

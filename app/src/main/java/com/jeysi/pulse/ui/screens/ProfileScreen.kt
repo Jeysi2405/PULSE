@@ -360,9 +360,9 @@ fun ProfileScreen(
                         .selectableGroup(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    val themeOptions = listOf("system" to "System", "light" to "Light", "dark" to "Dark")
+                    val themeOptions = listOf("SYSTEM" to "System", "LIGHT" to "Light", "DARK" to "Dark")
                     themeOptions.forEach { (modeKey, modeLabel) ->
-                        val isSelected = currentThemeMode == modeKey
+                        val isSelected = currentThemeMode.uppercase() == modeKey
                         Surface(
                             shape = RoundedCornerShape(50),
                             color = if (isSelected) PulsePink.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceVariant,
