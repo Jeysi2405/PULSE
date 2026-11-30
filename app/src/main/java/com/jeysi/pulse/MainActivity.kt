@@ -74,7 +74,8 @@ class MainActivity : ComponentActivity() {
                             }
                             composable(Screen.Insights.route) {
                                 InsightsScreen(
-                                    uiState = uiState
+                                    uiState = uiState,
+                                    onDeletePeriod = viewModel::deletePeriod
                                 )
                             }
                             composable(Screen.Profile.route) {
