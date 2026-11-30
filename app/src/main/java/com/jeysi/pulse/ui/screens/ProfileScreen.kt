@@ -52,7 +52,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -72,6 +71,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import com.jeysi.pulse.BuildConfig
 import com.jeysi.pulse.data.update.AppUpdater
+import com.jeysi.pulse.data.update.DownloadProgressInfo
 import com.jeysi.pulse.data.update.UpdateInfo
 import com.jeysi.pulse.ui.components.SetPinDialog
 import com.jeysi.pulse.ui.viewmodel.PulseUiState
@@ -122,7 +122,7 @@ fun ProfileScreen(
 
     var downloadJob by remember { mutableStateOf<Job?>(null) }
     var isDownloading by remember { mutableStateOf(false) }
-    var downloadProgress by remember { mutableFloatStateOf(0f) }
+    var downloadProgressInfo by remember { mutableStateOf<DownloadProgressInfo?>(null) }
     var downloadError by remember { mutableStateOf<String?>(null) }
     var pendingApkFile by remember { mutableStateOf<File?>(null) }
 
@@ -582,15 +582,16 @@ fun ProfileScreen(
                     when {
                         isDownloading -> {
                             Spacer(modifier = Modifier.height(8.dp))
-                            if (downloadProgress >= 0f) {
+                            val progressInfo = downloadProgressInfo
+                            if (progressInfo != null && progressInfo.progress >= 0f) {
                                 LinearProgressIndicator(
-                                    progress = { downloadProgress },
+                                    progress = { progressInfo.progress },
                                     modifier = Modifier.fillMaxWidth(),
                                     color = PulsePink
                                 )
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Text(
-                                    text = "${(downloadProgress * 100).toInt()}% downloaded",
+                                    text = progressInfo.formattedProgressText,
                                     fontSize = 13.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -601,7 +602,7 @@ fun ProfileScreen(
                                 )
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Text(
-                                    text = "Downloading...",
+                                    text = progressInfo?.formattedProgressText ?: "Downloading...",
                                     fontSize = 13.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -683,11 +684,11 @@ fun ProfileScreen(
                                 onClick = {
                                     downloadJob = scope.launch {
                                         isDownloading = true
-                                        downloadProgress = 0f
+                                        downloadProgressInfo = null
                                         downloadError = null
 
-                                        val result = AppUpdater.downloadApk(context, info.apkDownloadUrl) { progress ->
-                                            downloadProgress = progress
+                                        val result = AppUpdater.downloadApk(context, info.apkDownloadUrl) { progressInfo ->
+                                            downloadProgressInfo = progressInfo
                                         }
 
                                         isDownloading = false
@@ -743,7 +744,7 @@ fun ProfileScreen(
                             onClick = {
                                 downloadJob?.cancel()
                                 isDownloading = false
-                                downloadProgress = 0f
+                                downloadProgressInfo = null
                             }
                         ) {
                             Text("Cancel", color = MaterialTheme.colorScheme.onSurface)

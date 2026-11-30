@@ -6,107 +6,338 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.io.RandomAccessFile
 import java.net.HttpURLConnection
 import java.net.URL
-import kotlin.coroutines.coroutineContext
+import java.util.concurrent.atomic.AtomicLong
 
-sealed class DownloadState {
-    data object Idle : DownloadState()
-    data class Downloading(val progress: Float) : DownloadState()
-    data class Downloaded(val apkFile: File) : DownloadState()
-    data class Error(val message: String) : DownloadState()
+data class DownloadProgressInfo(
+    val downloadedBytes: Long,
+    val totalBytes: Long,
+    val speedBytesPerSec: Long
+) {
+    val progress: Float = if (totalBytes > 0) (downloadedBytes.toFloat() / totalBytes).coerceIn(0f, 1f) else -1f
+
+    val formattedProgressText: String
+        get() {
+            if (totalBytes <= 0) return "Downloading..."
+            val downloadedMb = downloadedBytes.toDouble() / (1024.0 * 1024.0)
+            val totalMb = totalBytes.toDouble() / (1024.0 * 1024.0)
+            val speedMb = speedBytesPerSec.toDouble() / (1024.0 * 1024.0)
+
+            return if (speedBytesPerSec > 0) {
+                String.format(java.util.Locale.US, "%.1f MB / %.1f MB • %.1f MB/s", downloadedMb, totalMb, speedMb)
+            } else {
+                String.format(java.util.Locale.US, "%.1f MB / %.1f MB", downloadedMb, totalMb)
+            }
+        }
 }
 
 object AppUpdater {
 
+    private data class UrlInfo(
+        val finalUrl: String,
+        val contentLength: Long,
+        val supportsRanges: Boolean
+    )
+
     suspend fun downloadApk(
         context: Context,
         downloadUrl: String,
-        onProgress: (Float) -> Unit
+        onProgress: (DownloadProgressInfo) -> Unit
     ): Result<File> = withContext(Dispatchers.IO) {
+        val updatesDir = File(context.cacheDir, "updates")
+        if (!updatesDir.exists()) {
+            updatesDir.mkdirs()
+        }
+        val apkFile = File(updatesDir, "pulse-update.apk")
+        if (apkFile.exists()) {
+            apkFile.delete()
+        }
+
         try {
-            val updatesDir = File(context.cacheDir, "updates")
-            if (!updatesDir.exists()) {
-                updatesDir.mkdirs()
-            }
-            val apkFile = File(updatesDir, "pulse-update.apk")
-            if (apkFile.exists()) {
-                apkFile.delete()
-            }
+            val urlInfo = resolveUrlInfo(downloadUrl)
 
-            var currentUrl = downloadUrl
-            var connection: HttpURLConnection? = null
-            var redirects = 0
-
-            while (redirects < 5) {
-                val url = URL(currentUrl)
-                connection = (url.openConnection() as HttpURLConnection).apply {
-                    instanceFollowRedirects = true
-                    connectTimeout = 10000
-                    readTimeout = 15000
-                    setRequestProperty("User-Agent", "PULSE-Android-App")
+            if (urlInfo.supportsRanges && urlInfo.contentLength > 1_000_000L) {
+                val parallelResult = runCatching {
+                    downloadParallel(urlInfo, apkFile, onProgress)
                 }
-
-                val status = connection.responseCode
-                if (status == HttpURLConnection.HTTP_MOVED_PERM ||
-                    status == HttpURLConnection.HTTP_MOVED_TEMP ||
-                    status == HttpURLConnection.HTTP_SEE_OTHER ||
-                    status == 307 || status == 308
-                ) {
-                    currentUrl = connection.getHeaderField("Location") ?: break
-                    connection.disconnect()
-                    redirects++
-                } else {
-                    break
+                if (parallelResult.isSuccess && apkFile.exists() && apkFile.length() == urlInfo.contentLength) {
+                    return@withContext Result.success(apkFile)
                 }
             }
 
-            val conn = connection ?: throw IllegalStateException("Failed to connect")
-            if (conn.responseCode != HttpURLConnection.HTTP_OK) {
+            // Fallback to single-stream download with 64KB buffer
+            downloadSingleStream(urlInfo.finalUrl.ifBlank { downloadUrl }, urlInfo.contentLength, apkFile, onProgress)
+            if (apkFile.exists() && apkFile.length() > 0L) {
+                Result.success(apkFile)
+            } else {
+                Result.failure(Exception("Downloaded APK is empty"))
+            }
+        } catch (e: Exception) {
+            if (apkFile.exists()) apkFile.delete()
+            Result.failure(e)
+        }
+    }
+
+    private fun resolveUrlInfo(initialUrl: String): UrlInfo {
+        var currentUrl = initialUrl
+        var redirects = 0
+        var supportsRanges = false
+        var contentLength = -1L
+
+        while (redirects < 5) {
+            val url = URL(currentUrl)
+            val conn = (url.openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = true
+                connectTimeout = 15000
+                readTimeout = 15000
+                setRequestProperty("User-Agent", "PULSE-Android-App")
+                setRequestProperty("Range", "bytes=0-0")
+            }
+
+            val code = conn.responseCode
+            if (code == HttpURLConnection.HTTP_MOVED_PERM ||
+                code == HttpURLConnection.HTTP_MOVED_TEMP ||
+                code == HttpURLConnection.HTTP_SEE_OTHER ||
+                code == 307 || code == 308
+            ) {
+                val location = conn.getHeaderField("Location")
                 conn.disconnect()
-                return@withContext Result.failure(Exception("HTTP error code: ${conn.responseCode}"))
+                if (location.isNullOrBlank()) break
+                currentUrl = location
+                redirects++
+            } else {
+                if (code == HttpURLConnection.HTTP_PARTIAL) {
+                    supportsRanges = true
+                    val contentRange = conn.getHeaderField("Content-Range")
+                    if (!contentRange.isNullOrBlank() && contentRange.contains("/")) {
+                        val totalStr = contentRange.substringAfter("/")
+                        contentLength = totalStr.toLongOrNull() ?: -1L
+                    }
+                } else if (code == HttpURLConnection.HTTP_OK) {
+                    val acceptRanges = conn.getHeaderField("Accept-Ranges")
+                    supportsRanges = acceptRanges?.equals("bytes", ignoreCase = true) == true
+                    contentLength = conn.contentLengthLong.let { if (it > 0) it else conn.contentLength.toLong() }
+                }
+                conn.disconnect()
+                break
+            }
+        }
+
+        return UrlInfo(
+            finalUrl = currentUrl,
+            contentLength = contentLength,
+            supportsRanges = supportsRanges
+        )
+    }
+
+    private suspend fun downloadParallel(
+        urlInfo: UrlInfo,
+        apkFile: File,
+        onProgress: (DownloadProgressInfo) -> Unit
+    ) = coroutineScope {
+        val totalBytes = urlInfo.contentLength
+        val numChunks = 4
+        val chunkSize = totalBytes / numChunks
+
+        RandomAccessFile(apkFile, "rw").use { raf ->
+            raf.setLength(totalBytes)
+        }
+
+        val totalDownloaded = AtomicLong(0L)
+        var speedBytesPerSec = 0L
+
+        val progressJob = launch {
+            var prevTime = System.currentTimeMillis()
+            var prevBytes = 0L
+            while (isActive) {
+                delay(150)
+                val now = System.currentTimeMillis()
+                val currentBytes = totalDownloaded.get()
+                val timeDelta = now - prevTime
+                if (timeDelta > 0) {
+                    val bytesDelta = currentBytes - prevBytes
+                    val speed = (bytesDelta * 1000L) / timeDelta
+                    if (speed >= 0) {
+                        speedBytesPerSec = speed
+                    }
+                    prevTime = now
+                    prevBytes = currentBytes
+                }
+                onProgress(
+                    DownloadProgressInfo(
+                        downloadedBytes = currentBytes,
+                        totalBytes = totalBytes,
+                        speedBytesPerSec = speedBytesPerSec
+                    )
+                )
+            }
+        }
+
+        try {
+            val deferreds = (0 until numChunks).map { index ->
+                val startByte = index * chunkSize
+                val endByte = if (index == numChunks - 1) totalBytes - 1 else (index + 1) * chunkSize - 1
+
+                async(Dispatchers.IO) {
+                    downloadChunk(urlInfo.finalUrl, startByte, endByte, apkFile, totalDownloaded)
+                }
             }
 
-            val contentLength = conn.contentLengthLong.let { if (it > 0) it else conn.contentLength.toLong() }
+            deferreds.forEach { it.await() }
+        } finally {
+            progressJob.cancel()
+        }
 
+        onProgress(
+            DownloadProgressInfo(
+                downloadedBytes = totalBytes,
+                totalBytes = totalBytes,
+                speedBytesPerSec = 0L
+            )
+        )
+    }
+
+    private fun downloadChunk(
+        urlStr: String,
+        startByte: Long,
+        endByte: Long,
+        apkFile: File,
+        totalDownloaded: AtomicLong
+    ) {
+        val url = URL(urlStr)
+        val conn = (url.openConnection() as HttpURLConnection).apply {
+            instanceFollowRedirects = true
+            connectTimeout = 15000
+            readTimeout = 30000
+            setRequestProperty("User-Agent", "PULSE-Android-App")
+            setRequestProperty("Range", "bytes=$startByte-$endByte")
+        }
+
+        val status = conn.responseCode
+        if (status != HttpURLConnection.HTTP_PARTIAL && status != HttpURLConnection.HTTP_OK) {
+            conn.disconnect()
+            throw IllegalStateException("Chunk download failed with status $status")
+        }
+
+        RandomAccessFile(apkFile, "rw").use { raf ->
+            raf.seek(startByte)
             conn.inputStream.use { inputStream ->
-                FileOutputStream(apkFile).use { outputStream ->
-                    val buffer = ByteArray(8192)
+                val buffer = ByteArray(64 * 1024)
+                var bytesRead: Int
+                while (inputStream.read(buffer).also { bytesRead = it } != -1) {
+                    raf.write(buffer, 0, bytesRead)
+                    totalDownloaded.addAndGet(bytesRead.toLong())
+                }
+            }
+        }
+        conn.disconnect()
+    }
+
+    private suspend fun downloadSingleStream(
+        urlStr: String,
+        contentLength: Long,
+        apkFile: File,
+        onProgress: (DownloadProgressInfo) -> Unit
+    ) = coroutineScope {
+        var currentUrl = urlStr
+        var conn: HttpURLConnection? = null
+        var redirects = 0
+
+        while (redirects < 5) {
+            val url = URL(currentUrl)
+            conn = (url.openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = true
+                connectTimeout = 15000
+                readTimeout = 30000
+                setRequestProperty("User-Agent", "PULSE-Android-App")
+            }
+
+            val status = conn.responseCode
+            if (status == HttpURLConnection.HTTP_MOVED_PERM ||
+                status == HttpURLConnection.HTTP_MOVED_TEMP ||
+                status == HttpURLConnection.HTTP_SEE_OTHER ||
+                status == 307 || status == 308
+            ) {
+                currentUrl = conn.getHeaderField("Location") ?: break
+                conn.disconnect()
+                redirects++
+            } else {
+                break
+            }
+        }
+
+        val finalConn = conn ?: throw IllegalStateException("Failed to connect")
+        if (finalConn.responseCode != HttpURLConnection.HTTP_OK) {
+            finalConn.disconnect()
+            throw IllegalStateException("HTTP error code ${finalConn.responseCode}")
+        }
+
+        val total = if (contentLength > 0) contentLength else finalConn.contentLengthLong.let { if (it > 0) it else finalConn.contentLength.toLong() }
+        val totalDownloaded = AtomicLong(0L)
+        var speedBytesPerSec = 0L
+
+        val progressJob = launch {
+            var prevTime = System.currentTimeMillis()
+            var prevBytes = 0L
+            while (isActive) {
+                delay(150)
+                val now = System.currentTimeMillis()
+                val currentBytes = totalDownloaded.get()
+                val timeDelta = now - prevTime
+                if (timeDelta > 0) {
+                    val bytesDelta = currentBytes - prevBytes
+                    val speed = (bytesDelta * 1000L) / timeDelta
+                    if (speed >= 0) {
+                        speedBytesPerSec = speed
+                    }
+                    prevTime = now
+                    prevBytes = currentBytes
+                }
+                onProgress(
+                    DownloadProgressInfo(
+                        downloadedBytes = currentBytes,
+                        totalBytes = total,
+                        speedBytesPerSec = speedBytesPerSec
+                    )
+                )
+            }
+        }
+
+        try {
+            BufferedInputStream(finalConn.inputStream, 64 * 1024).use { input ->
+                BufferedOutputStream(FileOutputStream(apkFile), 64 * 1024).use { output ->
+                    val buffer = ByteArray(64 * 1024)
                     var bytesRead: Int
-                    var totalRead = 0L
-
-                    while (inputStream.read(buffer).also { bytesRead = it } != -1) {
-                        if (!coroutineContext.isActive) {
-                            outputStream.close()
-                            if (apkFile.exists()) apkFile.delete()
-                            return@withContext Result.failure(Exception("Download cancelled"))
-                        }
-                        outputStream.write(buffer, 0, bytesRead)
-                        totalRead += bytesRead
-
-                        if (contentLength > 0) {
-                            val progress = (totalRead.toFloat() / contentLength.toFloat()).coerceIn(0f, 1f)
-                            onProgress(progress)
-                        } else {
-                            onProgress(-1f)
-                        }
+                    while (input.read(buffer).also { bytesRead = it } != -1) {
+                        output.write(buffer, 0, bytesRead)
+                        totalDownloaded.addAndGet(bytesRead.toLong())
                     }
                 }
             }
-            conn.disconnect()
-
-            if (!apkFile.exists() || apkFile.length() == 0L) {
-                return@withContext Result.failure(Exception("Downloaded APK file is empty"))
-            }
-
-            Result.success(apkFile)
-        } catch (e: Exception) {
-            Result.failure(e)
+        } finally {
+            progressJob.cancel()
+            finalConn.disconnect()
         }
+
+        onProgress(
+            DownloadProgressInfo(
+                downloadedBytes = totalDownloaded.get(),
+                totalBytes = if (total > 0) total else totalDownloaded.get(),
+                speedBytesPerSec = 0L
+            )
+        )
     }
 
     fun canInstallApks(context: Context): Boolean {
