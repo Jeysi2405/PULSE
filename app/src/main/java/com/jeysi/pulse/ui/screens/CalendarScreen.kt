@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -65,6 +66,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.capitalize
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.Locale
@@ -835,8 +838,8 @@ private fun YearCalendarView(
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 32.dp),
         modifier = Modifier.fillMaxSize()
     ) {
@@ -862,38 +865,100 @@ private fun MiniMonthCard(
     onClick: () -> Unit
 ) {
     val dateFormatter = remember { DateTimeFormatter.ISO_LOCAL_DATE }
-    val monthName = yearMonth.format(DateTimeFormatter.ofPattern("MMM"))
+    val monthName = remember(yearMonth) { yearMonth.format(DateTimeFormatter.ofPattern("MMM")) }
+    val isCurrentMonth = remember(yearMonth, today) {
+        yearMonth.year == today.year && yearMonth.month == today.month
+    }
+
+    val defaultPeriodLength = uiState.userSettings.defaultPeriodLength.coerceAtLeast(1)
 
     val firstDay = yearMonth.atDay(1)
     val leadingEmptyCells = firstDay.dayOfWeek.value - 1
     val daysInMonth = yearMonth.lengthOfMonth()
     val totalCells = leadingEmptyCells + daysInMonth
 
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+    val loggedPeriodDates = remember(uiState.periodLogs) {
+        val dates = mutableSetOf<LocalDate>()
+        uiState.periodLogs.forEach { log ->
+            try {
+                val start = LocalDate.parse(log.startDate, dateFormatter)
+                val end = log.endDate?.let { LocalDate.parse(it, dateFormatter) }
+                if (end != null) {
+                    var d = start
+                    while (!d.isAfter(end)) {
+                        dates.add(d)
+                        d = d.plusDays(1)
+                    }
+                } else {
+                    dates.add(start)
+                }
+            } catch (_: Exception) {}
+        }
+        dates
+    }
+
+    val expectedActiveFlowDates = remember(uiState.periodLogs, defaultPeriodLength) {
+        val dates = mutableSetOf<LocalDate>()
+        uiState.periodLogs.forEach { log ->
+            try {
+                if (log.endDate == null) {
+                    val start = LocalDate.parse(log.startDate, dateFormatter)
+                    for (i in 1 until defaultPeriodLength) {
+                        dates.add(start.plusDays(i.toLong()))
+                    }
+                }
+            } catch (_: Exception) {}
+        }
+        dates
+    }
+
+    val predictedPeriodDates = remember(uiState.cycleSummary.predictedPeriods, expectedActiveFlowDates) {
+        val dates = mutableSetOf<LocalDate>()
+        dates.addAll(expectedActiveFlowDates)
+        uiState.cycleSummary.predictedPeriods.forEach { pred ->
+            var d = pred.startDate
+            while (!d.isAfter(pred.endDate)) {
+                dates.add(d)
+                d = d.plusDays(1)
+            }
+        }
+        dates
+    }
+
+    val gridItems = remember(totalCells, yearMonth) {
+        (0 until totalCells).map { index ->
+            if (index < leadingEmptyCells) null else yearMonth.atDay(index - leadingEmptyCells + 1)
+        }
+    }
+
+    val rows = remember(gridItems) {
+        val list = gridItems.chunked(7).toMutableList()
+        while (list.size < 6) {
+            list.add(List(7) { null })
+        }
+        list
+    }
+
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        shadowElevation = 0.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick() }
+            .bounceClick { onClick() }
     ) {
         Column(
-            modifier = Modifier.padding(8.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
                 text = monthName,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = InkBlack,
-                modifier = Modifier.padding(bottom = 4.dp)
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = if (isCurrentMonth) PulsePink else InkBlack,
+                modifier = Modifier.padding(bottom = 6.dp)
             )
 
-            val gridItems = (0 until totalCells).map { index ->
-                if (index < leadingEmptyCells) null else yearMonth.atDay(index - leadingEmptyCells + 1)
-            }
-
-            val rows = gridItems.chunked(7)
             rows.forEach { week ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -901,51 +966,57 @@ private fun MiniMonthCard(
                 ) {
                     week.forEach { date ->
                         if (date == null) {
-                            Spacer(modifier = Modifier.weight(1f))
+                            Spacer(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(18.dp)
+                            )
                         } else {
-                            val isPeriodDay = uiState.periodLogs.any { log ->
-                                try {
-                                    val s = LocalDate.parse(log.startDate, dateFormatter)
-                                    val e = log.endDate?.let { LocalDate.parse(it, dateFormatter) }
-                                    if (e != null) {
-                                        !date.isBefore(s) && !date.isAfter(e)
-                                    } else {
-                                        date == s
-                                    }
-                                } catch (ex: Exception) {
-                                    false
-                                }
-                            }
-                            val isPredictedDay = !isPeriodDay && uiState.cycleSummary.predictedPeriods.any { pred ->
-                                !date.isBefore(pred.startDate) && !date.isAfter(pred.endDate)
-                            }
+                            val isPeriodDay = loggedPeriodDates.contains(date)
+                            val isPredictedDay = !isPeriodDay && predictedPeriodDates.contains(date)
+                            val isToday = date == today
 
-                            val dotColor = when {
+                            val cellBgColor = when {
                                 isPeriodDay -> PulsePink
-                                isPredictedDay -> PulsePink.copy(alpha = 0.4f)
+                                isPredictedDay -> PulsePink.copy(alpha = 0.22f)
                                 else -> Color.Transparent
                             }
+
+                            val cellShape = when {
+                                isPeriodDay -> CircleShape
+                                isPredictedDay -> RoundedCornerShape(4.dp)
+                                else -> CircleShape
+                            }
+
+                            val textColor = when {
+                                isPeriodDay -> SurfaceWhite
+                                else -> InkBlack
+                            }
+
+                            val miniDateStyle = TextStyle(
+                                fontSize = 9.sp,
+                                lineHeight = 11.sp,
+                                fontWeight = if (isToday || isPeriodDay) FontWeight.Bold else FontWeight.Normal,
+                                platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                textAlign = TextAlign.Center
+                            )
 
                             Box(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .size(12.dp)
-                                    .clip(CircleShape)
-                                    .background(dotColor)
+                                    .height(18.dp)
+                                    .clip(cellShape)
+                                    .background(cellBgColor)
                             ) {
                                 Text(
                                     text = date.dayOfMonth.toString(),
-                                    fontSize = 7.sp,
-                                    color = if (isPeriodDay) SurfaceWhite else InkBlack,
-                                    textAlign = TextAlign.Center
+                                    style = miniDateStyle,
+                                    color = textColor,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
-                        }
-                    }
-                    if (week.size < 7) {
-                        repeat(7 - week.size) {
-                            Spacer(modifier = Modifier.weight(1f))
                         }
                     }
                 }
