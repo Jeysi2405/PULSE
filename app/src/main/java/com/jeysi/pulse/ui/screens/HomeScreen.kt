@@ -40,6 +40,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -233,14 +234,20 @@ fun HomeScreen(
                             }
 
                             val haptic = LocalHapticFeedback.current
+                            val isFutureDay = day.isAfter(today)
 
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 modifier = Modifier
-                                    .bounceClick {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        selectedDate = day
-                                    }
+                                    .then(if (isFutureDay) Modifier.alpha(0.38f) else Modifier)
+                                    .bounceClick(
+                                        onClick = if (!isFutureDay) {
+                                            {
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                selectedDate = day
+                                            }
+                                        } else null
+                                    )
                                     .padding(vertical = 4.dp)
                             ) {
                                 Text(
@@ -304,7 +311,7 @@ fun HomeScreen(
                     CycleRing(
                         uiState = uiState,
                         onRingClick = {
-                            if (uiState.periodLogs.isEmpty()) {
+                            if (uiState.periodLogs.isEmpty() && !activeDate.isAfter(today)) {
                                 showLogPeriodSheet = true
                             }
                         }
@@ -335,7 +342,7 @@ fun HomeScreen(
                     contentColor = MaterialTheme.colorScheme.onSurface,
                     borderColor = MaterialTheme.colorScheme.outlineVariant,
                     showBadge = hasSexLog,
-                    onClick = { showSexSheet = true }
+                    onClick = { if (!activeDate.isAfter(today)) showSexSheet = true }
                 )
 
                 QuickActionButton(
@@ -345,7 +352,7 @@ fun HomeScreen(
                     contentColor = MaterialTheme.colorScheme.onSurface,
                     borderColor = MaterialTheme.colorScheme.outlineVariant,
                     showBadge = hasSymptomLog,
-                    onClick = { showSymptomsSheet = true }
+                    onClick = { if (!activeDate.isAfter(today)) showSymptomsSheet = true }
                 )
 
                 QuickActionButton(
@@ -353,7 +360,7 @@ fun HomeScreen(
                     label = periodButtonLabel,
                     containerColor = PulsePink,
                     contentColor = SurfaceWhite,
-                    onClick = { showLogPeriodSheet = true }
+                    onClick = { if (!activeDate.isAfter(today)) showLogPeriodSheet = true }
                 )
             }
         }

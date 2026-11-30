@@ -37,6 +37,9 @@ interface PulseDao {
     @Query("SELECT * FROM daily_logs ORDER BY date DESC")
     fun getAllDailyLogs(): Flow<List<DailyLogEntity>>
 
+    @Query("SELECT * FROM daily_logs ORDER BY date ASC")
+    suspend fun getAllDailyLogsDirect(): List<DailyLogEntity>
+
     @Query("SELECT * FROM daily_logs WHERE date = :date")
     fun getDailyLogByDate(date: String): Flow<DailyLogEntity?>
 

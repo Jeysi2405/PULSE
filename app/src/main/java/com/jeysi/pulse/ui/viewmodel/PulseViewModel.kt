@@ -77,10 +77,11 @@ class PulseViewModel(
     )
 
     init {
-        // Safe cleanup pass: merge existing split / overlapping period rows
+        // Safe cleanup pass: delete future-dated period/daily logs, clamp future end dates, and normalize period rows
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                repository.normalizePeriodLogs()
+                repository.cleanUpFuturePeriodLogs()
+                updateWidget()
             } catch (_: Exception) {
             }
         }
@@ -103,10 +104,11 @@ class PulseViewModel(
     ) {
         val safeCycleLength = cycleLength.coerceIn(20, 45)
         val safePeriodLength = periodLength.coerceIn(2, 10)
+        val today = LocalDate.now()
         viewModelScope.launch {
-            if (lastPeriodStart != null) {
+            if (lastPeriodStart != null && !lastPeriodStart.isAfter(today)) {
                 val calculatedEnd = lastPeriodStart.plusDays((safePeriodLength - 1).toLong())
-                val endDate = if (!calculatedEnd.isAfter(LocalDate.now())) {
+                val endDate = if (!calculatedEnd.isAfter(today)) {
                     calculatedEnd.toString()
                 } else {
                     null
@@ -138,11 +140,26 @@ class PulseViewModel(
     }
 
     fun logPeriod(startDate: String, endDate: String? = null) {
+        val today = LocalDate.now()
+        val start = try { LocalDate.parse(startDate) } catch (_: Exception) { return }
+        if (start.isAfter(today)) return
+
+        val safeEnd = try {
+            endDate?.takeIf { it.isNotBlank() }?.let { endStr ->
+                val end = LocalDate.parse(endStr)
+                if (end.isAfter(today)) today.toString()
+                else if (end.isBefore(start)) start.toString()
+                else endStr
+            }
+        } catch (_: Exception) {
+            null
+        }
+
         viewModelScope.launch {
             repository.upsertPeriodLog(
                 PeriodLogEntity(
                     startDate = startDate,
-                    endDate = endDate
+                    endDate = safeEnd
                 )
             )
             repository.normalizePeriodLogs()
@@ -177,8 +194,23 @@ class PulseViewModel(
     }
 
     fun restorePeriodLog(log: PeriodLogEntity) {
+        val today = LocalDate.now()
+        val start = try { LocalDate.parse(log.startDate) } catch (_: Exception) { return }
+        if (start.isAfter(today)) return
+
+        val safeEnd = try {
+            log.endDate?.takeIf { it.isNotBlank() }?.let { endStr ->
+                val end = LocalDate.parse(endStr)
+                if (end.isAfter(today)) today.toString()
+                else if (end.isBefore(start)) start.toString()
+                else endStr
+            }
+        } catch (_: Exception) {
+            null
+        }
+
         viewModelScope.launch {
-            repository.upsertPeriodLog(log)
+            repository.upsertPeriodLog(log.copy(endDate = safeEnd))
             repository.normalizePeriodLogs()
             val settings = repository.getUserSettingsDirect()
             if (settings?.remindersEnabled == true) {
@@ -189,6 +221,10 @@ class PulseViewModel(
     }
 
     fun saveDailyLog(dailyLog: DailyLogEntity) {
+        val today = LocalDate.now()
+        val date = try { LocalDate.parse(dailyLog.date) } catch (_: Exception) { return }
+        if (date.isAfter(today)) return
+
         viewModelScope.launch {
             repository.upsertDailyLog(dailyLog)
             updateWidget()

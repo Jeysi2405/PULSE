@@ -58,6 +58,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
@@ -326,19 +327,21 @@ fun CalendarScreen(
                                         fertileTeal = fertileTeal,
                                         onDateSelected = { date ->
                                             if (isRangeEditMode) {
-                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                if (rangeStartDate == null) {
-                                                    rangeStartDate = date
-                                                    rangeEndDate = null
-                                                } else if (rangeEndDate == null) {
-                                                    if (date.isBefore(rangeStartDate)) {
+                                                if (!date.isAfter(today)) {
+                                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                    if (rangeStartDate == null) {
                                                         rangeStartDate = date
+                                                        rangeEndDate = null
+                                                    } else if (rangeEndDate == null) {
+                                                        if (date.isBefore(rangeStartDate)) {
+                                                            rangeStartDate = date
+                                                        } else {
+                                                            rangeEndDate = date
+                                                        }
                                                     } else {
-                                                        rangeEndDate = date
+                                                        rangeStartDate = date
+                                                        rangeEndDate = null
                                                     }
-                                                } else {
-                                                    rangeStartDate = date
-                                                    rangeEndDate = null
                                                 }
                                             } else {
                                                 selectedDateForSheet = date
@@ -889,13 +892,16 @@ private fun MonthCalendarSection(
                             else -> MaterialTheme.colorScheme.onSurface
                         }
 
+                        val isFutureInEditMode = isRangeEditMode && date.isAfter(today)
+
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier
                                 .weight(1f)
                                 .sizeIn(minWidth = 40.dp)
                                 .semantics { contentDescription = cellDescription }
-                                .clickable { onDateSelected(date) }
+                                .then(if (isFutureInEditMode) Modifier.alpha(0.35f) else Modifier)
+                                .clickable(enabled = !isFutureInEditMode) { onDateSelected(date) }
                                 .padding(vertical = 2.dp)
                         ) {
                             // Tiny bold "TODAY" label directly above today's number

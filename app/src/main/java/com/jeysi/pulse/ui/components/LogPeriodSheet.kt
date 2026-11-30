@@ -28,6 +28,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -57,16 +58,25 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun LogPeriodSheet(
     defaultPeriodLength: Int = 5,
+    initialStartDate: LocalDate = LocalDate.now(),
     onDismiss: () -> Unit,
     onSave: (startDate: String, endDate: String?) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val today = remember { LocalDate.now() }
 
-    var startDate by remember { mutableStateOf(today) }
+    // Max selectable date is today at UTC midnight (the Material date picker works in UTC),
+    // so timezone offsets such as UTC+8 never block Today.
+    val maxSelectableMillis = remember(today) {
+        today.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    }
+
+    var startDate by remember { mutableStateOf(minOf(initialStartDate, today)) }
     var hasEnded by remember { mutableStateOf(false) }
     var endDate by remember {
-        mutableStateOf(today.plusDays((defaultPeriodLength - 1).coerceAtLeast(1).toLong()))
+        mutableStateOf(
+            minOf(today, startDate.plusDays((defaultPeriodLength - 1).coerceAtLeast(1).toLong()))
+        )
     }
 
     var showStartDatePicker by remember { mutableStateOf(false) }
@@ -292,7 +302,8 @@ fun LogPeriodSheet(
             Button(
                 onClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    val finalEndDate = if (hasEnded) endDate.toString() else null
+                    val safeEnd = maxOf(startDate, minOf(endDate, today))
+                    val finalEndDate = if (hasEnded) safeEnd.toString() else null
                     onSave(startDate.toString(), finalEndDate)
                     onDismiss()
                 },
@@ -318,7 +329,13 @@ fun LogPeriodSheet(
     // Start Date Picker Dialog
     if (showStartDatePicker) {
         val startPickerState = rememberDatePickerState(
-            initialSelectedDateMillis = startDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+            initialSelectedDateMillis = startDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                    utcTimeMillis <= maxSelectableMillis
+
+                override fun isSelectableYear(year: Int): Boolean = year <= today.year
+            }
         )
         DatePickerDialog(
             onDismissRequest = { showStartDatePicker = false },
@@ -327,7 +344,11 @@ fun LogPeriodSheet(
                 TextButton(
                     onClick = {
                         startPickerState.selectedDateMillis?.let { millis ->
-                            startDate = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+                            val picked = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+                            if (!picked.isAfter(today)) {
+                                startDate = picked
+                                if (endDate.isBefore(picked)) endDate = picked
+                            }
                         }
                         showStartDatePicker = false
                     }
@@ -356,8 +377,15 @@ fun LogPeriodSheet(
 
     // End Date Picker Dialog
     if (showEndDatePicker) {
+        val minEndMillis = startDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
         val endPickerState = rememberDatePickerState(
-            initialSelectedDateMillis = endDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+            initialSelectedDateMillis = endDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                    utcTimeMillis in minEndMillis..maxSelectableMillis
+
+                override fun isSelectableYear(year: Int): Boolean = year <= today.year
+            }
         )
         DatePickerDialog(
             onDismissRequest = { showEndDatePicker = false },
@@ -366,7 +394,10 @@ fun LogPeriodSheet(
                 TextButton(
                     onClick = {
                         endPickerState.selectedDateMillis?.let { millis ->
-                            endDate = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+                            val picked = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+                            if (!picked.isAfter(today) && !picked.isBefore(startDate)) {
+                                endDate = picked
+                            }
                         }
                         showEndDatePicker = false
                     }

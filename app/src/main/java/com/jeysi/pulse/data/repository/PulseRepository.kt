@@ -16,8 +16,30 @@ class PulseRepository(private val pulseDao: PulseDao) {
         return pulseDao.getPeriodLogById(id)
     }
 
-    suspend fun upsertPeriodLog(periodLog: PeriodLogEntity): Long {
-        return pulseDao.upsertPeriodLog(periodLog)
+    suspend fun upsertPeriodLog(periodLog: PeriodLogEntity, today: java.time.LocalDate = java.time.LocalDate.now()): Long {
+        val start = try {
+            java.time.LocalDate.parse(periodLog.startDate)
+        } catch (_: Exception) {
+            return -1L
+        }
+        if (start.isAfter(today)) {
+            return -1L
+        }
+        val safeEnd = try {
+            periodLog.endDate?.takeIf { it.isNotBlank() }?.let { endStr ->
+                val end = java.time.LocalDate.parse(endStr)
+                if (end.isAfter(today)) {
+                    today.toString()
+                } else if (end.isBefore(start)) {
+                    start.toString()
+                } else {
+                    endStr
+                }
+            }
+        } catch (_: Exception) {
+            null
+        }
+        return pulseDao.upsertPeriodLog(periodLog.copy(endDate = safeEnd))
     }
 
     suspend fun deletePeriodLog(periodLog: PeriodLogEntity) {
@@ -30,6 +52,45 @@ class PulseRepository(private val pulseDao: PulseDao) {
 
     suspend fun clearAllPeriodLogs() {
         pulseDao.clearAllPeriodLogs()
+    }
+
+    /**
+     * Cleans up accidental future-dated period logs where startDate > today (deleting them)
+     * and clamps any endDate > today to null. Also cleans up any future daily logs,
+     * then re-normalizes/merges remaining period logs.
+     */
+    suspend fun cleanUpFuturePeriodLogs(today: java.time.LocalDate = java.time.LocalDate.now()) {
+        val existingPeriods = pulseDao.getAllPeriodLogsDirect()
+        existingPeriods.forEach { log ->
+            try {
+                val start = java.time.LocalDate.parse(log.startDate)
+                if (start.isAfter(today)) {
+                    pulseDao.deletePeriodLogById(log.id)
+                } else {
+                    val endStr = log.endDate?.takeIf { it.isNotBlank() }
+                    if (endStr != null) {
+                        val end = java.time.LocalDate.parse(endStr)
+                        if (end.isAfter(today)) {
+                            pulseDao.upsertPeriodLog(log.copy(endDate = null))
+                        }
+                    }
+                }
+            } catch (_: Exception) {
+            }
+        }
+
+        val existingDaily = pulseDao.getAllDailyLogsDirect()
+        existingDaily.forEach { log ->
+            try {
+                val logDate = java.time.LocalDate.parse(log.date)
+                if (logDate.isAfter(today)) {
+                    pulseDao.deleteDailyLogByDate(log.date)
+                }
+            } catch (_: Exception) {
+            }
+        }
+
+        normalizePeriodLogs()
     }
 
     /**
@@ -79,7 +140,15 @@ class PulseRepository(private val pulseDao: PulseDao) {
         return pulseDao.getDailyLogByDateDirect(date)
     }
 
-    suspend fun upsertDailyLog(dailyLog: DailyLogEntity) {
+    suspend fun upsertDailyLog(dailyLog: DailyLogEntity, today: java.time.LocalDate = java.time.LocalDate.now()) {
+        val date = try {
+            java.time.LocalDate.parse(dailyLog.date)
+        } catch (_: Exception) {
+            return
+        }
+        if (date.isAfter(today)) {
+            return
+        }
         pulseDao.upsertDailyLog(dailyLog)
     }
 
