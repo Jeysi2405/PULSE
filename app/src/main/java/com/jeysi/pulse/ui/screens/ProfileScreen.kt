@@ -1,5 +1,9 @@
 package com.jeysi.pulse.ui.screens
 
+import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +28,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -36,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -48,6 +54,7 @@ import com.yourpackage.pulse.ui.theme.MutedGray
 import com.yourpackage.pulse.ui.theme.PulsePink
 import com.yourpackage.pulse.ui.theme.SoftGray
 import com.yourpackage.pulse.ui.theme.SurfaceWhite
+import java.time.LocalDate
 
 @Composable
 fun ProfileScreen(
@@ -55,12 +62,35 @@ fun ProfileScreen(
     hasPin: Boolean = false,
     onUpdateSettings: (cycleLength: Int, periodLength: Int, remindersEnabled: Boolean, appLockEnabled: Boolean) -> Unit = { _, _, _, _ -> },
     onSavePin: (String) -> Unit = {},
+    onExportBackup: (Context, Uri) -> Unit = { _, _ -> },
+    onImportBackup: (Context, Uri) -> Unit = { _, _ -> },
+    onExportPdf: (Context, Uri) -> Unit = { _, _ -> },
     onClearData: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val cardShape = RoundedCornerShape(20.dp)
     var showResetDialog by remember { mutableStateOf(false) }
     var showSetPinDialog by remember { mutableStateOf(false) }
+    var pendingRestoreUri by remember { mutableStateOf<Uri?>(null) }
+
+    val createJsonLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        uri?.let { onExportBackup(context, it) }
+    }
+
+    val openJsonLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        uri?.let { pendingRestoreUri = it }
+    }
+
+    val createPdfLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+        uri?.let { onExportPdf(context, it) }
+    }
 
     val currentCycleLength = uiState.userSettings.defaultCycleLength
     val currentPeriodLength = uiState.userSettings.defaultPeriodLength
@@ -250,6 +280,39 @@ fun ProfileScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
+                    OutlinedButton(
+                        onClick = {
+                            createJsonLauncher.launch("pulse_backup_${LocalDate.now()}.json")
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Export JSON Backup", color = InkBlack, fontWeight = FontWeight.SemiBold)
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    OutlinedButton(
+                        onClick = {
+                            openJsonLauncher.launch(arrayOf("application/json"))
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Restore JSON Backup", color = InkBlack, fontWeight = FontWeight.SemiBold)
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    OutlinedButton(
+                        onClick = {
+                            createPdfLauncher.launch("pulse_summary_${LocalDate.now()}.pdf")
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Export PDF Summary", color = InkBlack, fontWeight = FontWeight.SemiBold)
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
                     Button(
                         onClick = { showResetDialog = true },
                         colors = ButtonDefaults.buttonColors(containerColor = PulsePink),
@@ -296,6 +359,39 @@ fun ProfileScreen(
 
             Spacer(modifier = Modifier.height(32.dp))
         }
+    }
+
+    // Restore Backup Dialog
+    pendingRestoreUri?.let { uri ->
+        AlertDialog(
+            onDismissRequest = { pendingRestoreUri = null },
+            title = {
+                Text(text = "Restore JSON Backup?", fontWeight = FontWeight.Bold, color = InkBlack)
+            },
+            text = {
+                Text(
+                    text = "Restoring this backup will replace your current cycle history, daily logs, and settings. Continue?",
+                    color = InkBlack
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onImportBackup(context, uri)
+                        pendingRestoreUri = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = PulsePink)
+                ) {
+                    Text("Restore", color = SurfaceWhite)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRestoreUri = null }) {
+                    Text("Cancel", color = InkBlack)
+                }
+            },
+            containerColor = SurfaceWhite
+        )
     }
 
     // Set PIN Dialog

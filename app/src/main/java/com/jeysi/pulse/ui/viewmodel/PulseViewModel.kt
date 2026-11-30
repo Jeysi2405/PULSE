@@ -1,10 +1,14 @@
 package com.jeysi.pulse.ui.viewmodel
 
 import android.app.Application
+import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.jeysi.pulse.data.export.PdfExporter
+import com.jeysi.pulse.data.local.BackupManager
 import com.jeysi.pulse.data.local.PinManager
 import com.jeysi.pulse.data.local.entity.DailyLogEntity
 import com.jeysi.pulse.data.local.entity.PeriodLogEntity
@@ -13,11 +17,13 @@ import com.jeysi.pulse.data.repository.PulseRepository
 import com.jeysi.pulse.domain.CycleCalculator
 import com.jeysi.pulse.domain.CycleSummary
 import com.jeysi.pulse.worker.PeriodReminderScheduler
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class PulseUiState(
     val periodLogs: List<PeriodLogEntity> = emptyList(),
@@ -121,6 +127,27 @@ class PulseViewModel(
 
     fun savePin(pin: String) {
         pinManager.savePin(pin)
+    }
+
+    fun exportBackup(context: Context, uri: Uri, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val success = BackupManager.exportBackupToJson(context, uri, repository)
+            withContext(Dispatchers.Main) { onResult(success) }
+        }
+    }
+
+    fun importBackup(context: Context, uri: Uri, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val success = BackupManager.importBackupFromJson(context, uri, repository)
+            withContext(Dispatchers.Main) { onResult(success) }
+        }
+    }
+
+    fun exportPdfReport(context: Context, uri: Uri, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val success = PdfExporter.generatePdfReport(context, uri, uiState.value)
+            withContext(Dispatchers.Main) { onResult(success) }
+        }
     }
 
     fun clearAllData() {

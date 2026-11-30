@@ -133,6 +133,9 @@ class MainActivity : FragmentActivity() {
                                             viewModel.updateSettings(cycleLength, periodLength, remindersEnabled, appLockEnabled)
                                         },
                                         onSavePin = viewModel::savePin,
+                                        onExportBackup = { context, uri -> viewModel.exportBackup(context, uri) { _ -> } },
+                                        onImportBackup = { context, uri -> viewModel.importBackup(context, uri) { _ -> } },
+                                        onExportPdf = { context, uri -> viewModel.exportPdfReport(context, uri) { _ -> } },
                                         onClearData = viewModel::clearAllData
                                     )
                                 }
