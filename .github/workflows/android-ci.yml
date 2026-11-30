@@ -25,4 +25,6 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
 
       - name: Run unit tests and assemble debug APK
-        run: ./gradlew testDebugUnitTest assembleDebug
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest assembleDebug
