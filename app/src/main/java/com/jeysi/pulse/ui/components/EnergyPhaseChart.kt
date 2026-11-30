@@ -3,6 +3,7 @@ package com.jeysi.pulse.ui.components
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -13,8 +14,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -29,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -46,8 +44,6 @@ import androidx.compose.ui.unit.sp
 import com.jeysi.pulse.domain.CyclePhase
 import com.jeysi.pulse.domain.PhaseStats
 import com.yourpackage.pulse.ui.theme.PulsePink
-import com.yourpackage.pulse.ui.theme.SurfaceWhite
-import java.util.Locale
 
 @Composable
 fun EnergyPhaseChart(
@@ -66,7 +62,8 @@ fun EnergyPhaseChart(
             .semantics { contentDescription = "Phase energy wave chart across menstrual, follicular, ovulation, and luteal phases." },
         shape = cardShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Text(
@@ -152,6 +149,8 @@ fun EnergyPhaseChart(
                         }
                     }
                 }
+
+                val centerDotColor = MaterialTheme.colorScheme.surface
 
                 Box(
                     modifier = Modifier
@@ -255,7 +254,7 @@ fun EnergyPhaseChart(
                                     center = point
                                 )
                                 drawCircle(
-                                    color = SurfaceWhite,
+                                    color = centerDotColor,
                                     radius = 3.dp.toPx(),
                                     center = point
                                 )

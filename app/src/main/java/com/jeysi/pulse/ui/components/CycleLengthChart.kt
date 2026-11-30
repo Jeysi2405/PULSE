@@ -3,6 +3,7 @@ package com.jeysi.pulse.ui.components
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -30,7 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
@@ -90,7 +90,8 @@ fun CycleLengthChart(
     }
 
     val cardShape = RoundedCornerShape(20.dp)
-    val chartDescription = "Cycle length history chart with ${completedCycles.size} completed cycles."
+    val cycleUnit = if (completedCycles.size == 1) "cycle" else "cycles"
+    val chartDescription = "Cycle length history chart with ${completedCycles.size} completed $cycleUnit."
 
     Card(
         modifier = modifier
@@ -98,7 +99,8 @@ fun CycleLengthChart(
             .semantics { contentDescription = chartDescription },
         shape = cardShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Text(
@@ -111,11 +113,69 @@ fun CycleLengthChart(
             Spacer(modifier = Modifier.height(12.dp))
 
             if (completedCycles.size < 2) {
-                Text(
-                    text = "At least 2 logged periods required to generate a cycle length chart.",
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                val emptyCaption = when {
+                    completedCycles.size == 1 -> "1 of 2 cycles logged"
+                    periodLogs.isNotEmpty() -> "1 period logged, log 1 more"
+                    else -> "Log 2 periods to unlock chart"
+                }
+                val ghostBarRatios = remember { listOf(0.55f, 0.78f, 0.62f, 0.86f, 0.68f) }
+                val ghostBarColor = PulsePink.copy(alpha = 0.13f)
+                val ghostBaselineColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(150.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Canvas(modifier = Modifier.matchParentSize()) {
+                        val paddingLeft = 24.dp.toPx()
+                        val paddingRight = 24.dp.toPx()
+                        val paddingTop = 16.dp.toPx()
+                        val paddingBottom = 16.dp.toPx()
+                        val chartWidth = size.width - paddingLeft - paddingRight
+                        val chartHeight = size.height - paddingTop - paddingBottom
+
+                        val stepX = chartWidth / ghostBarRatios.size
+                        val barWidth = (stepX * 0.52f).coerceAtMost(36.dp.toPx())
+
+                        drawLine(
+                            color = ghostBaselineColor,
+                            start = Offset(paddingLeft, paddingTop + chartHeight),
+                            end = Offset(size.width - paddingRight, paddingTop + chartHeight),
+                            strokeWidth = 1.dp.toPx()
+                        )
+
+                        ghostBarRatios.forEachIndexed { index, ratio ->
+                            val barHeight = chartHeight * ratio
+                            val centerX = paddingLeft + index * stepX + stepX / 2f
+                            val left = centerX - barWidth / 2f
+                            val top = paddingTop + (chartHeight - barHeight)
+
+                            drawRoundRect(
+                                color = ghostBarColor,
+                                topLeft = Offset(left, top),
+                                size = Size(barWidth, barHeight),
+                                cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx())
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        Text(
+                            text = emptyCaption,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                        )
+                    }
+                }
             } else {
                 var selectedIndex by remember(completedCycles) { mutableStateOf<Int?>(completedCycles.lastIndex) }
                 val animProgress = remember { Animatable(0f) }
@@ -169,7 +229,7 @@ fun CycleLengthChart(
                                 )
                             }
                             Text(
-                                text = "${selectedCycle.lengthDays} Days",
+                                text = "${selectedCycle.lengthDays} ${if (selectedCycle.lengthDays == 1) "Day" else "Days"}",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = PulsePink
@@ -250,13 +310,14 @@ fun CycleLengthChart(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
+                val avgDays = avgLength.roundToInt()
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Avg: ${avgLength.roundToInt()} days",
+                        text = "Avg: $avgDays ${if (avgDays == 1) "day" else "days"}",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
