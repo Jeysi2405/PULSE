@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -173,7 +174,7 @@ fun CalendarScreen(
                         },
                         label = {
                             Text(
-                                text = if (isRangeEditMode) "Done" else "Edit Periods",
+                                text = if (isRangeEditMode) "Cancel" else "Edit Periods",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -181,14 +182,14 @@ fun CalendarScreen(
                         colors = FilterChipDefaults.filterChipColors(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant,
                             labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            selectedContainerColor = PulsePink,
-                            selectedLabelColor = Color.White
+                            selectedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            selectedLabelColor = MaterialTheme.colorScheme.onSurface
                         ),
                         border = FilterChipDefaults.filterChipBorder(
                             enabled = true,
                             selected = isRangeEditMode,
                             borderColor = MaterialTheme.colorScheme.outlineVariant,
-                            selectedBorderColor = PulsePink
+                            selectedBorderColor = MaterialTheme.colorScheme.outlineVariant
                         ),
                         shape = RoundedCornerShape(50)
                     )
@@ -265,7 +266,7 @@ fun CalendarScreen(
                         LazyColumn(
                             state = listState,
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(bottom = 32.dp)
+                            contentPadding = PaddingValues(bottom = if (isRangeEditMode) 120.dp else 32.dp)
                         ) {
                             if (uiState.periodLogs.isEmpty() && uiState.dailyLogs.isEmpty()) {
                                 item {
@@ -393,10 +394,13 @@ fun CalendarScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .padding(16.dp),
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 shape = RoundedCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 8.dp
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                tonalElevation = 2.dp,
+                shadowElevation = 2.dp
             ) {
                 Row(
                     modifier = Modifier
@@ -405,13 +409,27 @@ fun CalendarScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val formattedRangeText = remember(rangeStartDate, rangeEndDate) {
+                        val dFormatterShort = DateTimeFormatter.ofPattern("MMM d")
+                        val dFormatterFull = DateTimeFormatter.ofPattern("MMM d, yyyy")
+                        when {
+                            rangeStartDate == null -> "Tap start date on calendar"
+                            rangeEndDate == null -> "Start: ${rangeStartDate?.format(dFormatterFull)}"
+                            else -> {
+                                val start = rangeStartDate!!
+                                val end = rangeEndDate!!
+                                if (start.year == end.year) {
+                                    "${start.format(dFormatterShort)} – ${end.format(dFormatterFull)}"
+                                } else {
+                                    "${start.format(dFormatterFull)} – ${end.format(dFormatterFull)}"
+                                }
+                            }
+                        }
+                    }
+
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = when {
-                                rangeStartDate == null -> "Tap start date on calendar"
-                                rangeEndDate == null -> "Start: $rangeStartDate (Tap end date)"
-                                else -> "$rangeStartDate → $rangeEndDate"
-                            },
+                            text = formattedRangeText,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -426,22 +444,43 @@ fun CalendarScreen(
                         )
                     }
 
-                    if (rangeStartDate != null) {
-                        Button(
-                            onClick = {
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                val startStr = rangeStartDate.toString()
-                                val endStr = rangeEndDate?.toString() ?: startStr
-                                onLogPeriod(startStr, endStr)
-                                rangeStartDate = null
-                                rangeEndDate = null
-                                isRangeEditMode = false
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = PulsePink),
-                            shape = RoundedCornerShape(50),
-                            modifier = Modifier.bounceClick()
-                        ) {
-                            Text("Save", color = Color.White, fontWeight = FontWeight.Bold)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (rangeStartDate != null || rangeEndDate != null) {
+                            Text(
+                                text = "Clear",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable {
+                                        rangeStartDate = null
+                                        rangeEndDate = null
+                                    }
+                                    .padding(horizontal = 8.dp, vertical = 6.dp)
+                            )
+                        }
+
+                        if (rangeStartDate != null) {
+                            Button(
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    val startStr = rangeStartDate.toString()
+                                    val endStr = rangeEndDate?.toString() ?: startStr
+                                    onLogPeriod(startStr, endStr)
+                                    rangeStartDate = null
+                                    rangeEndDate = null
+                                    isRangeEditMode = false
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = PulsePink),
+                                shape = RoundedCornerShape(50),
+                                modifier = Modifier.bounceClick()
+                            ) {
+                                Text("Save", color = Color.White, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }
