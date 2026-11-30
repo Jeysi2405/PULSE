@@ -66,9 +66,9 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 private val MenstrualColor = PulsePink
-private val FollicularColor = Color(0xFFFF8A9E)
-private val OvulationColor = Color(0xFFFFB74D)
-private val LutealColor = Color(0xFFBA68C8)
+private val FollicularColor = Color(0xFFF497AD)
+private val OvulationColor = Color(0xFFF6B089)
+private val LutealColor = Color(0xFF9C6B9E)
 
 @Composable
 fun CycleRing(
@@ -167,7 +167,7 @@ fun CycleRing(
                 val oSweep = (oDays.toFloat() / totalDays) * 360f
                 val lSweep = (lDays.toFloat() / totalDays) * 360f
 
-                val gap = 3f
+                val gap = 4f
 
                 // 1. Menstrual Phase Arc
                 drawArc(
@@ -213,8 +213,20 @@ fun CycleRing(
                     style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
                 )
 
-                // Indicator Dot
-                val dotAngleDeg = -90f + (animatedProgress * 360f)
+                // Indicator Dot - Clamped slightly inside active arc segment to avoid sitting on gap/seam
+                val rawProgressDeg = animatedProgress * 360f
+                val (segStart, segEnd) = when {
+                    rawProgressDeg < mSweep -> 0f to mSweep
+                    rawProgressDeg < mSweep + fSweep -> mSweep to (mSweep + fSweep)
+                    rawProgressDeg < mSweep + fSweep + oSweep -> (mSweep + fSweep) to (mSweep + fSweep + oSweep)
+                    else -> (mSweep + fSweep + oSweep) to 360f
+                }
+
+                val minDeg = segStart + gap / 2f + 2f
+                val maxDeg = (segEnd - gap / 2f - 2f).coerceAtLeast(minDeg)
+                val clampedProgressDeg = rawProgressDeg.coerceIn(minDeg, maxDeg)
+
+                val dotAngleDeg = -90f + clampedProgressDeg
                 val dotAngleRad = Math.toRadians(dotAngleDeg.toDouble())
                 val dotX = center.x + radius * cos(dotAngleRad).toFloat()
                 val dotY = center.y + radius * sin(dotAngleRad).toFloat()
@@ -266,15 +278,28 @@ fun CycleRing(
                     )
                 }
             } else {
-                val cycleDayText = uiState.cycleSummary.currentCycleDay?.let { "Cycle Day $it" } ?: "Cycle Day 1"
-                val phase = uiState.cycleSummary.currentPhase ?: CyclePhase.MENSTRUAL
-                val countdownText = when {
-                    uiState.cycleSummary.daysUntilNextPeriod == null -> "Prediction Ready"
-                    uiState.cycleSummary.daysUntilNextPeriod > 0 -> "Period in ${uiState.cycleSummary.daysUntilNextPeriod} days"
-                    uiState.cycleSummary.daysUntilNextPeriod == 0 -> "Period Expected Today"
-                    else -> "Period Day ${-uiState.cycleSummary.daysUntilNextPeriod + 1}"
+                val (cycleDayText, countdownText) = if (uiState.cycleSummary.isActivePeriod) {
+                    val pDay = uiState.cycleSummary.activePeriodDay ?: 1
+                    val heading = "Period Day $pDay"
+                    val rem = uiState.cycleSummary.activePeriodRemainingDays
+                    val countdown = when {
+                        rem == 1 -> "Expected to end today"
+                        rem != null && rem > 1 -> "Expected to end in $rem days"
+                        else -> "Menstrual flow active"
+                    }
+                    heading to countdown
+                } else {
+                    val heading = uiState.cycleSummary.currentCycleDay?.let { "Cycle Day $it" } ?: "Cycle Day 1"
+                    val countdown = when {
+                        uiState.cycleSummary.daysUntilNextPeriod == null -> "Prediction Ready"
+                        uiState.cycleSummary.daysUntilNextPeriod > 0 -> "Period in ${uiState.cycleSummary.daysUntilNextPeriod} days"
+                        uiState.cycleSummary.daysUntilNextPeriod == 0 -> "Period Expected Today"
+                        else -> "Period Day ${-uiState.cycleSummary.daysUntilNextPeriod + 1}"
+                    }
+                    heading to countdown
                 }
 
+                val phase = uiState.cycleSummary.currentPhase ?: CyclePhase.MENSTRUAL
                 val phaseColor = when (phase) {
                     CyclePhase.MENSTRUAL -> MenstrualColor
                     CyclePhase.FOLLICULAR -> FollicularColor

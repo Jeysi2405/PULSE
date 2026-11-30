@@ -1,5 +1,9 @@
 package com.jeysi.pulse.ui.screens
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,27 +22,21 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.EmojiEmotions
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.WaterDrop
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,23 +46,22 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jeysi.pulse.data.local.entity.DailyLogEntity
 import com.jeysi.pulse.ui.components.CycleRing
-import com.jeysi.pulse.ui.components.bounceClick
 import com.jeysi.pulse.ui.components.LogPeriodSheet
 import com.jeysi.pulse.ui.components.SexLogSheet
 import com.jeysi.pulse.ui.components.SymptomsEnergySheet
+import com.jeysi.pulse.ui.components.bounceClick
 import com.jeysi.pulse.ui.viewmodel.PulseUiState
 import com.yourpackage.pulse.ui.theme.PulsePink
 import com.yourpackage.pulse.ui.theme.SurfaceWhite
+import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
-import java.util.Locale
 
 @Composable
 fun HomeScreen(
@@ -88,13 +85,27 @@ fun HomeScreen(
         selectedDate = null
     }
 
+    val locale = LocalConfiguration.current.locales[0]
+
     val startOfCurrentWeek = remember(today) { today.with(DayOfWeek.MONDAY) }
     val currentWeekOffset = pagerState.currentPage - 1000
     val visibleWeekStart = remember(startOfCurrentWeek, currentWeekOffset) {
         startOfCurrentWeek.plusWeeks(currentWeekOffset.toLong())
     }
-    val monthYearTitle = remember(visibleWeekStart) {
-        visibleWeekStart.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()))
+    val monthYearTitle = remember(visibleWeekStart, locale) {
+        val firstDay = visibleWeekStart
+        val lastDay = visibleWeekStart.plusDays(6)
+        if (firstDay.month == lastDay.month) {
+            firstDay.format(DateTimeFormatter.ofPattern("MMMM yyyy", locale))
+        } else if (firstDay.year == lastDay.year) {
+            val m1 = firstDay.format(DateTimeFormatter.ofPattern("MMM", locale))
+            val m2 = lastDay.format(DateTimeFormatter.ofPattern("MMM yyyy", locale))
+            "$m1 – $m2"
+        } else {
+            val m1 = firstDay.format(DateTimeFormatter.ofPattern("MMM yyyy", locale))
+            val m2 = lastDay.format(DateTimeFormatter.ofPattern("MMM yyyy", locale))
+            "$m1 – $m2"
+        }
     }
 
     val dateFormatter = remember { DateTimeFormatter.ISO_LOCAL_DATE }
@@ -165,8 +176,6 @@ fun HomeScreen(
                     val weekDays = remember(pageWeekStart) {
                         (0..6).map { pageWeekStart.plusDays(it.toLong()) }
                     }
-
-                    val locale = LocalConfiguration.current.locales[0]
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -246,39 +255,30 @@ fun HomeScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(28.dp))
+                Spacer(modifier = Modifier.height(36.dp))
 
-                // Center Animated Cycle Ring Card
-                Card(
+                // Floating Center Animated Cycle Ring
+                Box(
+                    contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 8.dp)
-                        .animateContentSize(spring()),
-                    shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                        .animateContentSize(spring())
+                        .padding(vertical = 12.dp)
                 ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 24.dp)
-                    ) {
-                        CycleRing(
-                            uiState = uiState,
-                            onRingClick = {
-                                if (uiState.periodLogs.isEmpty()) {
-                                    showLogPeriodSheet = true
-                                }
+                    CycleRing(
+                        uiState = uiState,
+                        onRingClick = {
+                            if (uiState.periodLogs.isEmpty()) {
+                                showLogPeriodSheet = true
                             }
-                        )
-                    }
+                        }
+                    )
                 }
             }
 
-            Spacer(modifier = Modifier.height(40.dp))
+            Spacer(modifier = Modifier.height(36.dp))
 
-            // Quick Action Row
+            // Quick Action Row with Flat Tonal Squircles
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -291,14 +291,16 @@ fun HomeScreen(
                     label = "Sex",
                     containerColor = MaterialTheme.colorScheme.surface,
                     contentColor = MaterialTheme.colorScheme.onSurface,
+                    borderColor = MaterialTheme.colorScheme.outlineVariant,
                     onClick = { showSexSheet = true }
                 )
 
                 QuickActionButton(
-                    icon = Icons.Outlined.EmojiEmotions,
+                    icon = Icons.Outlined.AutoAwesome,
                     label = "Symptoms",
                     containerColor = MaterialTheme.colorScheme.surface,
                     contentColor = MaterialTheme.colorScheme.onSurface,
+                    borderColor = MaterialTheme.colorScheme.outlineVariant,
                     onClick = { showSymptomsSheet = true }
                 )
 
@@ -355,37 +357,40 @@ private fun QuickActionButton(
     label: String,
     containerColor: Color,
     contentColor: Color,
+    borderColor: Color? = null,
     onClick: () -> Unit
 ) {
     val haptics = LocalHapticFeedback.current
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.bounceClick {
-            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            onClick()
-        }
-    ) {
-        Surface(
-            shape = CircleShape,
-            color = containerColor,
-            shadowElevation = 6.dp,
-            modifier = Modifier.size(64.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = label,
-                    tint = contentColor,
-                    modifier = Modifier.size(28.dp)
-                )
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = containerColor,
+        border = borderColor?.let { BorderStroke(1.dp, it) },
+        shadowElevation = 0.dp,
+        modifier = Modifier
+            .bounceClick {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
             }
+            .size(width = 100.dp, height = 72.dp)
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.padding(8.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = contentColor,
+                modifier = Modifier.size(24.dp)
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = label,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = contentColor
+            )
         }
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = label,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onBackground
-        )
     }
 }

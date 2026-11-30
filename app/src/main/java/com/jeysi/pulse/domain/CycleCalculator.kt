@@ -33,7 +33,10 @@ data class CycleSummary(
     val currentPhase: CyclePhase? = null,
     val daysUntilNextPeriod: Int? = null,
     val predictedPeriods: List<PredictedPeriod> = emptyList(),
-    val phaseStats: List<PhaseStats> = emptyList()
+    val phaseStats: List<PhaseStats> = emptyList(),
+    val isActivePeriod: Boolean = false,
+    val activePeriodDay: Int? = null,
+    val activePeriodRemainingDays: Int? = null
 )
 
 object CycleCalculator {
@@ -161,6 +164,24 @@ object CycleCalculator {
             )
         }
 
+        val activeLog = parsedLogs.lastOrNull { (start, end) ->
+            !today.isBefore(start) && (end == null || !today.isAfter(end))
+        }
+
+        val isActivePeriod = activeLog != null
+        val activePeriodDay = if (activeLog != null) {
+            ChronoUnit.DAYS.between(activeLog.first, today).toInt() + 1
+        } else null
+
+        val activePeriodRemainingDays = if (activeLog != null) {
+            val end = activeLog.second
+            if (end != null) {
+                (ChronoUnit.DAYS.between(today, end).toInt() + 1).coerceAtLeast(1)
+            } else {
+                (avgPeriod - (activePeriodDay ?: 1) + 1).coerceAtLeast(1)
+            }
+        } else null
+
         return CycleSummary(
             lastPeriodStartDate = lastStart,
             averageCycleLength = avgCycle,
@@ -169,7 +190,10 @@ object CycleCalculator {
             currentPhase = currentPhase,
             daysUntilNextPeriod = daysUntilNext,
             predictedPeriods = predictions,
-            phaseStats = phaseStatsList
+            phaseStats = phaseStatsList,
+            isActivePeriod = isActivePeriod,
+            activePeriodDay = activePeriodDay,
+            activePeriodRemainingDays = activePeriodRemainingDays
         )
     }
 }
