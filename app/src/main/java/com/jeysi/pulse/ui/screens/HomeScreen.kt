@@ -5,6 +5,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,6 +46,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -63,6 +66,27 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 
+/** Energy value stored by default; treated as "not logged" unless other symptom data exists. */
+private const val DEFAULT_ENERGY_LEVEL = 3
+
+/** True when the symptoms sheet has saved something meaningful for this log. */
+private fun DailyLogEntity.hasSymptomData(): Boolean =
+    (!flowLevel.isNullOrBlank() && flowLevel != "None") ||
+        symptoms.isNotBlank() ||
+        energyLevel != DEFAULT_ENERGY_LEVEL
+
+/** True when a sex activity other than the default "None" was saved. */
+private fun DailyLogEntity.hasSexData(): Boolean =
+    !sexActivity.isNullOrBlank() && sexActivity != "None"
+
+/** Builds the pill labels that summarise a day's saved log, in display order. */
+private fun DailyLogEntity.summaryLabels(): List<String> = buildList {
+    if (!flowLevel.isNullOrBlank() && flowLevel != "None") add("$flowLevel flow")
+    symptoms.split(",").map { it.trim() }.filter { it.isNotEmpty() }.forEach { add(it) }
+    if (hasSymptomData()) add("Energy $energyLevel/5")
+    if (hasSexData()) add(sexActivity.orEmpty())
+}
+
 @Composable
 fun HomeScreen(
     uiState: PulseUiState = PulseUiState(),
@@ -80,6 +104,12 @@ fun HomeScreen(
 
     var selectedDate by remember { mutableStateOf<LocalDate?>(null) }
     val activeDate = selectedDate ?: today
+    val activeDateStr = activeDate.toString()
+    val activeLog = uiState.dailyLogs.find { it.date == activeDateStr }
+    val summaryLabels = remember(activeLog) { activeLog?.summaryLabels().orEmpty() }
+    val hasSymptomLog = activeLog?.hasSymptomData() == true
+    val hasSexLog = activeLog?.hasSexData() == true
+    val periodButtonLabel = if (uiState.cycleSummary.isActivePeriod) "Edit Period" else "Log Period"
 
     BackHandler(enabled = selectedDate != null) {
         selectedDate = null
@@ -280,6 +310,12 @@ fun HomeScreen(
                         }
                     )
                 }
+
+                // Logged summary pills for the selected date (hidden when nothing is logged)
+                if (summaryLabels.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    LoggedSummaryRow(labels = summaryLabels)
+                }
             }
 
             Spacer(modifier = Modifier.height(36.dp))
@@ -298,6 +334,7 @@ fun HomeScreen(
                     containerColor = MaterialTheme.colorScheme.surface,
                     contentColor = MaterialTheme.colorScheme.onSurface,
                     borderColor = MaterialTheme.colorScheme.outlineVariant,
+                    showBadge = hasSexLog,
                     onClick = { showSexSheet = true }
                 )
 
@@ -307,12 +344,13 @@ fun HomeScreen(
                     containerColor = MaterialTheme.colorScheme.surface,
                     contentColor = MaterialTheme.colorScheme.onSurface,
                     borderColor = MaterialTheme.colorScheme.outlineVariant,
+                    showBadge = hasSymptomLog,
                     onClick = { showSymptomsSheet = true }
                 )
 
                 QuickActionButton(
                     icon = Icons.Outlined.WaterDrop,
-                    label = "Log Period",
+                    label = periodButtonLabel,
                     containerColor = PulsePink,
                     contentColor = SurfaceWhite,
                     onClick = { showLogPeriodSheet = true }
@@ -333,8 +371,6 @@ fun HomeScreen(
     }
 
     if (showSymptomsSheet) {
-        val activeDateStr = activeDate.toString()
-        val activeLog = uiState.dailyLogs.find { it.date == activeDateStr }
         SymptomsEnergySheet(
             existingLog = activeLog,
             onDismiss = { showSymptomsSheet = false },
@@ -345,8 +381,6 @@ fun HomeScreen(
     }
 
     if (showSexSheet) {
-        val activeDateStr = activeDate.toString()
-        val activeLog = uiState.dailyLogs.find { it.date == activeDateStr }
         SexLogSheet(
             existingLog = activeLog,
             onDismiss = { showSexSheet = false },
@@ -358,12 +392,39 @@ fun HomeScreen(
 }
 
 @Composable
+private fun LoggedSummaryRow(labels: List<String>) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+    ) {
+        labels.forEach { label ->
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.surfaceVariant
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun QuickActionButton(
     icon: ImageVector,
     label: String,
     containerColor: Color,
     contentColor: Color,
     borderColor: Color? = null,
+    showBadge: Boolean = false,
     onClick: () -> Unit
 ) {
     val haptics = LocalHapticFeedback.current
@@ -379,24 +440,40 @@ private fun QuickActionButton(
             }
             .size(width = 100.dp, height = 72.dp)
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-            modifier = Modifier.padding(8.dp)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = contentColor,
-                modifier = Modifier.size(24.dp)
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = label,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = contentColor
-            )
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(8.dp)
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = contentColor,
+                    modifier = Modifier.size(24.dp)
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = label,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = contentColor
+                )
+            }
+
+            if (showBadge) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 10.dp, end = 10.dp)
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(PulsePink)
+                        .semantics { contentDescription = "$label logged" }
+                )
+            }
         }
     }
 }

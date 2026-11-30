@@ -70,6 +70,9 @@ private val FollicularColor = Color(0xFFF497AD)
 private val OvulationColor = Color(0xFFF6B089)
 private val LutealColor = Color(0xFF9C6B9E)
 
+/** Target visible gap, in degrees, between the rounded ends of two neighbouring phase arcs. */
+private const val VISIBLE_GAP_DEG = 5f
+
 @Composable
 fun CycleRing(
     uiState: PulseUiState,
@@ -150,70 +153,39 @@ fun CycleRing(
                     )
                 )
             } else {
-                // Draw Track background
-                drawArc(
-                    color = trackColor,
-                    startAngle = 0f,
-                    sweepAngle = 360f,
-                    useCenter = false,
-                    topLeft = topLeft,
-                    size = arcSize,
-                    style = Stroke(width = strokeWidth)
-                )
-
-                // Calculate Phase Angles
+                // Phase segment sizes, in degrees, measured from the 12 o'clock position.
                 val mSweep = (mDays.toFloat() / totalDays) * 360f
                 val fSweep = (fDays.toFloat() / totalDays) * 360f
                 val oSweep = (oDays.toFloat() / totalDays) * 360f
                 val lSweep = (lDays.toFloat() / totalDays) * 360f
 
-                val gap = 4f
+                // StrokeCap.Round extends each arc end by half the stroke width. Convert that
+                // overhang into degrees so the visible gap between caps matches VISIBLE_GAP_DEG.
+                val capDeg = Math.toDegrees((strokeWidth / 2f / radius).toDouble()).toFloat()
+                val halfGap = VISIBLE_GAP_DEG / 2f
+                val inset = halfGap + capDeg
 
-                // 1. Menstrual Phase Arc
-                drawArc(
-                    color = MenstrualColor,
-                    startAngle = -90f + gap / 2f,
-                    sweepAngle = (mSweep - gap).coerceAtLeast(1f),
-                    useCenter = false,
-                    topLeft = topLeft,
-                    size = arcSize,
-                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                val segments = listOf(
+                    Triple(0f, mSweep, MenstrualColor),
+                    Triple(mSweep, fSweep, FollicularColor),
+                    Triple(mSweep + fSweep, oSweep, OvulationColor),
+                    Triple(mSweep + fSweep + oSweep, lSweep, LutealColor)
                 )
 
-                // 2. Follicular Phase Arc
-                drawArc(
-                    color = FollicularColor,
-                    startAngle = -90f + mSweep + gap / 2f,
-                    sweepAngle = (fSweep - gap).coerceAtLeast(1f),
-                    useCenter = false,
-                    topLeft = topLeft,
-                    size = arcSize,
-                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                )
+                segments.forEach { (start, sweep, color) ->
+                    drawArc(
+                        color = color,
+                        startAngle = -90f + start + inset,
+                        sweepAngle = (sweep - 2f * inset).coerceAtLeast(0.5f),
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                    )
+                }
 
-                // 3. Ovulation Phase Arc
-                drawArc(
-                    color = OvulationColor,
-                    startAngle = -90f + mSweep + fSweep + gap / 2f,
-                    sweepAngle = (oSweep - gap).coerceAtLeast(1f),
-                    useCenter = false,
-                    topLeft = topLeft,
-                    size = arcSize,
-                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                )
-
-                // 4. Luteal Phase Arc
-                drawArc(
-                    color = LutealColor,
-                    startAngle = -90f + mSweep + fSweep + oSweep + gap / 2f,
-                    sweepAngle = (lSweep - gap).coerceAtLeast(1f),
-                    useCenter = false,
-                    topLeft = topLeft,
-                    size = arcSize,
-                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                )
-
-                // Indicator Dot - Clamped slightly inside active arc segment to avoid sitting on gap/seam
+                // Indicator dot: keep it inside the active arc, clear of the round start cap
+                // and the end cap so it never sits on a seam.
                 val rawProgressDeg = animatedProgress * 360f
                 val (segStart, segEnd) = when {
                     rawProgressDeg < mSweep -> 0f to mSweep
@@ -222,9 +194,14 @@ fun CycleRing(
                     else -> (mSweep + fSweep + oSweep) to 360f
                 }
 
-                val minDeg = segStart + gap / 2f + 2f
-                val maxDeg = (segEnd - gap / 2f - 2f).coerceAtLeast(minDeg)
-                val clampedProgressDeg = rawProgressDeg.coerceIn(minDeg, maxDeg)
+                val dotInsetDeg = Math.toDegrees((7.dp.toPx() / radius).toDouble()).toFloat()
+                val minDeg = segStart + inset + dotInsetDeg
+                val maxDeg = segEnd - inset - dotInsetDeg
+                val clampedProgressDeg = if (maxDeg > minDeg) {
+                    rawProgressDeg.coerceIn(minDeg, maxDeg)
+                } else {
+                    (segStart + segEnd) / 2f
+                }
 
                 val dotAngleDeg = -90f + clampedProgressDeg
                 val dotAngleRad = Math.toRadians(dotAngleDeg.toDouble())
