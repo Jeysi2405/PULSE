@@ -1,18 +1,20 @@
 # PULSE — Personal Understanding of Life, Symptoms & Energy
 
 [![Latest Release](https://img.shields.io/github/v/release/Jeysi2405/PULSE?label=Download%20APK&color=F9335D)](https://github.com/Jeysi2405/PULSE/releases/latest)
-[![Build Status](https://github.com/Jeysi2405/PULSE/actions/workflows/android-ci.yml/badge.svg)](https://github.com/Jeysi2405/PULSE/actions/workflows/android-ci.yml)
+[![Build Status](https://img.shields.io/github/actions/workflows/android-ci.yml/badge.svg)](https://github.com/Jeysi2405/PULSE/actions/workflows/android-ci.yml)
 [![License](https://img.shields.io/github/license/Jeysi2405/PULSE)](LICENSE)
 
 PULSE is an Android cycle tracker designed to help you understand your body's patterns, symptoms, and energy.
 
-## Features (v3.4)
+## Features (v4.0)
 
-- **Floating animated Cycle Ring**: Clean floating ring with cohesive phase colors and quick-log bottom sheets for fast daily logging
+- **Full Dark Mode & High-Contrast Surfaces**: Theme-aware bottom sheets, crisp Today highlight, and accessible text contrast across Light and Dark modes
+- **Upgraded Cycle Ring & Home Feed**: True phase arc gaps, inset day indicator, horizontally scrollable daily logged summary pills, active quick-log badges, and a dynamic Edit Period CTA
+- **Streamlined Quick-Log Sheets**: Single-row scrollable Flow selector, progressive 1–5 Energy bar, matched symptom iconography across logging and Insights, and cleaner Log Period sheet
 - **Floating Month Calendar**: Connected period pill bands, a single-row legend, a crisp Today ring, and a crisp Year view
-- **Interactive Insights**: Cycle Length chart, Phase Energy Wave, Top Symptoms, and formatted Cycle History
-- **Redesigned Profile**: Aligned cycle steppers, Biometric/PIN App Lock, WorkManager reminders, Light/Dark/System themes, JSON/PDF export, and a GitHub update checker
-- **Home screen & polish**: Jetpack Glance home screen widget, 3-step onboarding, Splash Screen, haptics, and accessibility support
+- **Interactive Insights**: Cycle Length chart, Phase Energy Wave, Top Symptoms with unified icons, and formatted Cycle History
+- **Profile & Reliability**: Aligned cycle steppers, Biometric/PIN App Lock, WorkManager reminders, Light/Dark/System themes, JSON/PDF export, and a GitHub update checker
+- **Home Screen & Polish**: Jetpack Glance home screen widget, 3-step onboarding, Splash Screen, haptics, and accessibility support
 
 ## Screenshots
 
