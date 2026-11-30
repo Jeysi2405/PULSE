@@ -6,9 +6,13 @@
 
 PULSE is an Android cycle tracker designed to help you understand your body's patterns, symptoms, and energy.
 
-## Features (v3.0)
+## Features (v3.1)
 
-- **Animated Interactive Cycle Ring**: Color-coded phase arcs, progress indicator, and tap-for-info phase guide
+- **Redesigned Floating Cycle Ring**: Clean floating canvas ring with cohesive phase colors, rounded arc gaps, and active period day status
+- **Flat Tonal Action Squircles**: Modern quick-action buttons with subtle borders and icon updates
+- **Upgraded Quick-Log Bottom Sheets**: Material 3 date pickers, leading symptom icons, 5-segment energy bar, and full-width tonal sex option cards
+- **No-Clip Edge-to-Edge Padding**: Full system inset and IME navigation padding across all bottom sheets
+- **Multi-Month Week Headers**: Smart header formatting when a 7-day week spans two months (e.g., Nov – Dec 2026)
 - **Guided Onboarding**: Smooth initial setup flow for last period date, cycle preferences, and reminders
 - **Plus Jakarta Sans Typography**: Modern typography powered by Google Fonts downloadable fonts with offline fallback
 - **Interactive Pure-Compose Charts**: Interactive cycle length bar chart and phase energy wave chart
