@@ -35,6 +35,7 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Restore
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -59,16 +60,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.drawable.toBitmap
 import com.jeysi.pulse.BuildConfig
-import com.jeysi.pulse.R
 import com.jeysi.pulse.data.update.AppUpdater
 import com.jeysi.pulse.data.update.UpdateInfo
 import com.jeysi.pulse.ui.components.SetPinDialog
@@ -95,6 +96,15 @@ fun ProfileScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+
+    val appIconBitmap = remember(context) {
+        try {
+            val drawable = context.packageManager.getApplicationIcon(context.packageName)
+            drawable.toBitmap().asImageBitmap()
+        } catch (_: Exception) {
+            null
+        }
+    }
 
     var showResetDialog by remember { mutableStateOf(false) }
     var showSetPinDialog by remember { mutableStateOf(false) }
@@ -169,11 +179,20 @@ fun ProfileScreen(
                         .background(PulsePink.copy(alpha = 0.15f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Image(
-                        painter = painterResource(id = R.mipmap.ic_launcher),
-                        contentDescription = "PULSE App Icon",
-                        modifier = Modifier.requiredSize(40.dp)
-                    )
+                    if (appIconBitmap != null) {
+                        Image(
+                            bitmap = appIconBitmap,
+                            contentDescription = "PULSE App Icon",
+                            modifier = Modifier.requiredSize(40.dp)
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Outlined.Settings,
+                            contentDescription = "PULSE App Icon",
+                            tint = PulsePink,
+                            modifier = Modifier.size(36.dp)
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -414,11 +433,20 @@ fun ProfileScreen(
                             .background(PulsePink.copy(alpha = 0.1f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Image(
-                            painter = painterResource(id = R.mipmap.ic_launcher),
-                            contentDescription = "PULSE Logo",
-                            modifier = Modifier.size(24.dp)
-                        )
+                        if (appIconBitmap != null) {
+                            Image(
+                                bitmap = appIconBitmap,
+                                contentDescription = "PULSE Logo",
+                                modifier = Modifier.size(24.dp)
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Outlined.Settings,
+                                contentDescription = "PULSE Logo",
+                                tint = PulsePink,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
 
                     Spacer(modifier = Modifier.width(16.dp))
@@ -468,9 +496,13 @@ fun ProfileScreen(
                     enabled = !isCheckingUpdate,
                     onClick = {
                         isCheckingUpdate = true
-                        onCheckForUpdates { info ->
+                        try {
+                            onCheckForUpdates { info ->
+                                isCheckingUpdate = false
+                                updateResult = info
+                            }
+                        } catch (_: Exception) {
                             isCheckingUpdate = false
-                            updateResult = info
                         }
                     }
                 )
@@ -587,7 +619,7 @@ fun ProfileScreen(
             confirmButton = {
                 when {
                     isDownloading -> {
-                        // Progress state - no primary confirm button
+                        // Downloading - no primary confirm button
                     }
 
                     downloadError != null -> {
@@ -963,7 +995,7 @@ private fun ActionRow(
             Text(
                 text = title,
                 fontSize = 15.sp,
-                fontWeight = FontWeight.Medium,
+                fontWeight = FontWeight.Bold,
                 color = titleColor
             )
             Text(
