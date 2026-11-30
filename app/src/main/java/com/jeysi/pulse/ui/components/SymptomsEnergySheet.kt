@@ -33,6 +33,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import com.jeysi.pulse.data.local.entity.DailyLogEntity
 import com.yourpackage.pulse.ui.theme.InkBlack
@@ -63,6 +65,8 @@ fun SymptomsEnergySheet(
 
     var energyLevel by remember(existingLog) { mutableIntStateOf(existingLog?.energyLevel ?: 3) }
 
+    val haptics = LocalHapticFeedback.current
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -88,6 +92,7 @@ fun SymptomsEnergySheet(
                     FilterChip(
                         selected = selected,
                         onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             selectedFlow = if (selected) null else flow
                         },
                         label = { Text(flow) },
@@ -112,6 +117,7 @@ fun SymptomsEnergySheet(
                     FilterChip(
                         selected = selected,
                         onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             if (selected) {
                                 selectedSymptoms.remove(symptom)
                             } else {
@@ -143,7 +149,10 @@ fun SymptomsEnergySheet(
                             .size(44.dp)
                             .clip(CircleShape)
                             .background(if (selected) PulsePink else SoftGray)
-                            .clickable { energyLevel = level }
+                            .bounceClick {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                energyLevel = level
+                            }
                     ) {
                         Text(
                             text = level.toString(),
@@ -157,6 +166,7 @@ fun SymptomsEnergySheet(
 
             Button(
                 onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     val updatedLog = (existingLog ?: DailyLogEntity(date = today)).copy(
                         date = today,
                         flowLevel = selectedFlow,
@@ -167,7 +177,9 @@ fun SymptomsEnergySheet(
                     onDismiss()
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = PulsePink),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .bounceClick()
             ) {
                 Text("Save Daily Log", color = SurfaceWhite)
             }

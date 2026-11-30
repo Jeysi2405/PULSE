@@ -1,5 +1,7 @@
 package com.jeysi.pulse.ui.screens
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -99,7 +101,9 @@ fun InsightsScreen(
             if (uiState.periodLogs.isEmpty() && uiState.dailyLogs.isEmpty()) {
                 item {
                     Card(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .animateContentSize(spring()),
                         shape = cardShape,
                         colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
                         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)

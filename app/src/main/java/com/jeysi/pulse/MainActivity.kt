@@ -11,6 +11,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -139,6 +142,10 @@ class MainActivity : FragmentActivity() {
                                 NavHost(
                                     navController = navController,
                                     startDestination = Screen.Home.route,
+                                    enterTransition = { fadeIn(animationSpec = tween(220)) },
+                                    exitTransition = { fadeOut(animationSpec = tween(220)) },
+                                    popEnterTransition = { fadeIn(animationSpec = tween(220)) },
+                                    popExitTransition = { fadeOut(animationSpec = tween(220)) },
                                     modifier = Modifier.padding(innerPadding)
                                 ) {
                                     composable(Screen.Home.route) {

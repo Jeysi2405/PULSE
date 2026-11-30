@@ -21,6 +21,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import com.jeysi.pulse.data.local.entity.DailyLogEntity
 import com.yourpackage.pulse.ui.theme.InkBlack
@@ -42,6 +44,8 @@ fun SexLogSheet(
     var selectedOption by remember(existingLog) {
         mutableStateOf(existingLog?.sexActivity ?: "None")
     }
+
+    val haptics = LocalHapticFeedback.current
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -68,7 +72,10 @@ fun SexLogSheet(
                     val selected = selectedOption == option
                     FilterChip(
                         selected = selected,
-                        onClick = { selectedOption = option },
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            selectedOption = option
+                        },
                         label = { Text(option) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = PulsePink,
@@ -82,6 +89,7 @@ fun SexLogSheet(
 
             Button(
                 onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     val updatedLog = (existingLog ?: DailyLogEntity(date = today)).copy(
                         date = today,
                         sexActivity = selectedOption
@@ -90,7 +98,9 @@ fun SexLogSheet(
                     onDismiss()
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = PulsePink),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .bounceClick()
             ) {
                 Text("Save", color = SurfaceWhite)
             }

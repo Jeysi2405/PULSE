@@ -17,6 +17,9 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,6 +39,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.capitalize
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.Locale
@@ -43,10 +48,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jeysi.pulse.data.local.entity.DailyLogEntity
-import com.jeysi.pulse.ui.components.EmptyStateView
 import com.jeysi.pulse.ui.components.DayDetailsSheet
+import com.jeysi.pulse.ui.components.EmptyStateView
 import com.jeysi.pulse.ui.components.SexLogSheet
 import com.jeysi.pulse.ui.components.SymptomsEnergySheet
+import com.jeysi.pulse.ui.components.bounceClick
 import com.jeysi.pulse.ui.viewmodel.PulseUiState
 import com.yourpackage.pulse.ui.theme.BlushBackground
 import com.yourpackage.pulse.ui.theme.InkBlack
@@ -111,63 +117,70 @@ fun CalendarScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            when (selectedView) {
-                CalendarView.MONTH -> {
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 32.dp),
-                        verticalArrangement = Arrangement.spacedBy(24.dp)
-                    ) {
-                        if (uiState.periodLogs.isEmpty() && uiState.dailyLogs.isEmpty()) {
-                            item {
-                                Card(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(16.dp),
-                                    colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-                                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                                ) {
-                                    EmptyStateView(
-                                        title = "Your Calendar is Empty",
-                                        subtitle = "Tap any date on the calendar to record periods, symptoms, or energy levels.",
-                                        buttonText = "Log Today",
-                                        onButtonClick = { selectedDateForSheet = today }
-                                    )
+            AnimatedContent(
+                targetState = selectedView,
+                label = "CalendarViewTransition"
+            ) { view ->
+                when (view) {
+                    CalendarView.MONTH -> {
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 32.dp),
+                            verticalArrangement = Arrangement.spacedBy(24.dp)
+                        ) {
+                            if (uiState.periodLogs.isEmpty() && uiState.dailyLogs.isEmpty()) {
+                                item {
+                                    Card(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .animateContentSize(spring()),
+                                        shape = RoundedCornerShape(16.dp),
+                                        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                                    ) {
+                                        EmptyStateView(
+                                            title = "Your Calendar is Empty",
+                                            subtitle = "Tap any date on the calendar to record periods, symptoms, or energy levels.",
+                                            buttonText = "Log Today",
+                                            onButtonClick = { selectedDateForSheet = today }
+                                        )
+                                    }
                                 }
                             }
-                        }
 
-                        itemsIndexed(
-                            items = monthList,
-                            key = { _, yearMonth -> yearMonth.toString() }
-                        ) { _, yearMonth ->
-                            MonthCalendarCard(
-                                yearMonth = yearMonth,
-                                today = today,
-                                uiState = uiState,
-                                onDateSelected = { date ->
-                                    selectedDateForSheet = date
-                                }
-                            )
+                            itemsIndexed(
+                                items = monthList,
+                                key = { _, yearMonth -> yearMonth.toString() }
+                            ) { _, yearMonth ->
+                                MonthCalendarCard(
+                                    yearMonth = yearMonth,
+                                    today = today,
+                                    uiState = uiState,
+                                    onDateSelected = { date ->
+                                        selectedDateForSheet = date
+                                    }
+                                )
+                            }
                         }
                     }
-                }
 
-                CalendarView.YEAR -> {
-                    YearCalendarView(
-                        currentYear = today.year,
-                        today = today,
-                        uiState = uiState,
-                        onMonthClick = { targetYearMonth ->
-                            val targetIndex = monthList.indexOf(targetYearMonth)
-                            selectedView = CalendarView.MONTH
-                            if (targetIndex >= 0) {
-                                scope.launch {
-                                    listState.scrollToItem(targetIndex)
+                    CalendarView.YEAR -> {
+                        YearCalendarView(
+                            currentYear = today.year,
+                            today = today,
+                            uiState = uiState,
+                            onMonthClick = { targetYearMonth ->
+                                val targetIndex = monthList.indexOf(targetYearMonth)
+                                selectedView = CalendarView.MONTH
+                                if (targetIndex >= 0) {
+                                    scope.launch {
+                                        listState.scrollToItem(targetIndex)
+                                    }
                                 }
                             }
-                        }
-                    )
+                        )
+                    }
                 }
             }
         }
@@ -220,6 +233,7 @@ private fun ViewToggle(
     selectedView: CalendarView,
     onViewSelected: (CalendarView) -> Unit
 ) {
+    val haptics = LocalHapticFeedback.current
     Surface(
         shape = RoundedCornerShape(50),
         color = SoftGray,
@@ -237,7 +251,10 @@ private fun ViewToggle(
                     shadowElevation = if (isSelected) 2.dp else 0.dp,
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
-                        .clickable { onViewSelected(view) }
+                        .bounceClick {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onViewSelected(view)
+                        }
                 ) {
                     Text(
                         text = view.name.lowercase().capitalize(Locale.current),

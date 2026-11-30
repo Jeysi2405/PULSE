@@ -23,6 +23,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import com.yourpackage.pulse.ui.theme.InkBlack
 import com.yourpackage.pulse.ui.theme.PulsePink
@@ -44,6 +46,8 @@ fun LogPeriodSheet(
     var endDateText by remember {
         mutableStateOf(today.plusDays((defaultPeriodLength - 1).coerceAtLeast(1).toLong()).toString())
     }
+
+    val haptics = LocalHapticFeedback.current
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -83,7 +87,10 @@ fun LogPeriodSheet(
                 )
                 Switch(
                     checked = hasEnded,
-                    onCheckedChange = { hasEnded = it },
+                    onCheckedChange = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        hasEnded = it
+                    },
                     colors = SwitchDefaults.colors(checkedThumbColor = PulsePink)
                 )
             }
@@ -103,12 +110,15 @@ fun LogPeriodSheet(
 
             Button(
                 onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     val finalEndDate = if (hasEnded && endDateText.isNotBlank()) endDateText else null
                     onSave(startDateText, finalEndDate)
                     onDismiss()
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = PulsePink),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .bounceClick()
             ) {
                 Text("Save Period Log", color = SurfaceWhite)
             }
