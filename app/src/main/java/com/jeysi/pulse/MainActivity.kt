@@ -12,6 +12,7 @@ import androidx.activity.viewModels
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +38,7 @@ import com.jeysi.pulse.ui.navigation.Screen
 import com.jeysi.pulse.ui.screens.CalendarScreen
 import com.jeysi.pulse.ui.screens.HomeScreen
 import com.jeysi.pulse.ui.screens.InsightsScreen
+import com.jeysi.pulse.ui.screens.OnboardingScreen
 import com.jeysi.pulse.ui.screens.ProfileScreen
 import com.jeysi.pulse.ui.viewmodel.PulseViewModel
 import com.yourpackage.pulse.ui.theme.PULSETheme
@@ -106,62 +108,76 @@ class MainActivity : FragmentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    if (isLocked && uiState.userSettings.appLockEnabled) {
-                        LockOverlay(
-                            hasPin = viewModel.hasPin(),
-                            onVerifyPin = viewModel::verifyPin,
-                            onTriggerBiometric = ::showBiometricPrompt,
-                            onUnlocked = { isLocked = false }
-                        )
-                    } else {
-                        Scaffold(
-                            modifier = Modifier.fillMaxSize(),
-                            containerColor = MaterialTheme.colorScheme.background,
-                            bottomBar = {
-                                PulseBottomBar(navController = navController)
-                            }
-                        ) { innerPadding ->
-                            NavHost(
-                                navController = navController,
-                                startDestination = Screen.Home.route,
-                                modifier = Modifier.padding(innerPadding)
-                            ) {
-                                composable(Screen.Home.route) {
-                                    HomeScreen(
-                                        uiState = uiState,
-                                        onLogPeriod = viewModel::logPeriod,
-                                        onSaveDailyLog = viewModel::saveDailyLog
-                                    )
+                    when {
+                        uiState.isLoading -> {
+                            Box(modifier = Modifier.fillMaxSize())
+                        }
+
+                        isLocked && uiState.userSettings.appLockEnabled -> {
+                            LockOverlay(
+                                hasPin = viewModel.hasPin(),
+                                onVerifyPin = viewModel::verifyPin,
+                                onTriggerBiometric = ::showBiometricPrompt,
+                                onUnlocked = { isLocked = false }
+                            )
+                        }
+
+                        !uiState.userSettings.hasCompletedOnboarding -> {
+                            OnboardingScreen(
+                                onComplete = viewModel::completeOnboarding
+                            )
+                        }
+
+                        else -> {
+                            Scaffold(
+                                modifier = Modifier.fillMaxSize(),
+                                containerColor = MaterialTheme.colorScheme.background,
+                                bottomBar = {
+                                    PulseBottomBar(navController = navController)
                                 }
-                                composable(Screen.Calendar.route) {
-                                    CalendarScreen(
-                                        uiState = uiState,
-                                        onSaveDailyLog = viewModel::saveDailyLog
-                                    )
-                                }
-                                composable(Screen.Insights.route) {
-                                    InsightsScreen(
-                                        uiState = uiState,
-                                        onDeletePeriod = viewModel::deletePeriod
-                                    )
-                                }
-                                composable(Screen.Profile.route) {
-                                    ProfileScreen(
-                                        uiState = uiState,
-                                        hasPin = viewModel.hasPin(),
-                                        onUpdateSettings = { cycleLength, periodLength, remindersEnabled, appLockEnabled, themeMode ->
-                                            if (remindersEnabled) {
-                                                requestNotificationPermission()
-                                            }
-                                            viewModel.updateSettings(cycleLength, periodLength, remindersEnabled, appLockEnabled, themeMode)
-                                        },
-                                        onSavePin = viewModel::savePin,
-                                        onExportBackup = { context, uri -> viewModel.exportBackup(context, uri) { _ -> } },
-                                        onImportBackup = { context, uri -> viewModel.importBackup(context, uri) { _ -> } },
-                                        onExportPdf = { context, uri -> viewModel.exportPdfReport(context, uri) { _ -> } },
-                                        onCheckForUpdates = { callback -> viewModel.checkForUpdates(callback) },
-                                        onClearData = viewModel::clearAllData
-                                    )
+                            ) { innerPadding ->
+                                NavHost(
+                                    navController = navController,
+                                    startDestination = Screen.Home.route,
+                                    modifier = Modifier.padding(innerPadding)
+                                ) {
+                                    composable(Screen.Home.route) {
+                                        HomeScreen(
+                                            uiState = uiState,
+                                            onLogPeriod = viewModel::logPeriod,
+                                            onSaveDailyLog = viewModel::saveDailyLog
+                                        )
+                                    }
+                                    composable(Screen.Calendar.route) {
+                                        CalendarScreen(
+                                            uiState = uiState,
+                                            onSaveDailyLog = viewModel::saveDailyLog
+                                        )
+                                    }
+                                    composable(Screen.Insights.route) {
+                                        InsightsScreen(
+                                            uiState = uiState,
+                                            onDeletePeriod = viewModel::deletePeriod
+                                        )
+                                    }
+                                    composable(Screen.Profile.route) {
+                                        ProfileScreen(
+                                            uiState = uiState,
+                                            hasPin = viewModel.hasPin(),
+                                            onUpdateSettings = { cycleLength, periodLength, remindersEnabled, appLockEnabled, themeMode ->
+                                                if (remindersEnabled) {
+                                                    requestNotificationPermission()
+                                                }
+                                                viewModel.updateSettings(cycleLength, periodLength, remindersEnabled, appLockEnabled, themeMode)
+                                            },
+                                            onSavePin = viewModel::savePin,
+                                            onExportBackup = { context, uri -> viewModel.exportBackup(context, uri) { _ -> } },
+                                            onImportBackup = { context, uri -> viewModel.importBackup(context, uri) { _ -> } },
+                                            onExportPdf = { context, uri -> viewModel.exportPdfReport(context, uri) { _ -> } },
+                                            onCheckForUpdates = { callback -> viewModel.checkForUpdates(callback) },
+                                            onClearData = viewModel::clearAllData
+                                        )
+                                    }
                                 }
                             }
                         }

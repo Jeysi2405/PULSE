@@ -30,6 +30,7 @@ object BackupManager {
                     put("defaultPeriodLength", userSettings.defaultPeriodLength)
                     put("remindersEnabled", userSettings.remindersEnabled)
                     put("appLockEnabled", userSettings.appLockEnabled)
+                    put("themeMode", userSettings.themeMode)
                 })
 
                 put("periodLogs", JSONArray().apply {
@@ -80,10 +81,12 @@ object BackupManager {
                     defaultCycleLength = settingsJson.optInt("defaultCycleLength", 28),
                     defaultPeriodLength = settingsJson.optInt("defaultPeriodLength", 5),
                     remindersEnabled = settingsJson.optBoolean("remindersEnabled", false),
-                    appLockEnabled = settingsJson.optBoolean("appLockEnabled", false)
+                    appLockEnabled = settingsJson.optBoolean("appLockEnabled", false),
+                    themeMode = settingsJson.optString("themeMode", "SYSTEM"),
+                    hasCompletedOnboarding = true
                 )
             } else {
-                UserSettingsEntity()
+                UserSettingsEntity(hasCompletedOnboarding = true)
             }
 
             // Parse Period Logs

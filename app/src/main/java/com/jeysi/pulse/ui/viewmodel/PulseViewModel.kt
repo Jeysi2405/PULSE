@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
 
 data class PulseUiState(
     val periodLogs: List<PeriodLogEntity> = emptyList(),
@@ -76,6 +77,47 @@ class PulseViewModel(
                 PulseWidget().updateAll(context)
             } catch (_: Exception) {
             }
+        }
+    }
+
+    fun completeOnboarding(
+        lastPeriodStart: LocalDate?,
+        cycleLength: Int,
+        periodLength: Int,
+        enableReminders: Boolean
+    ) {
+        val safeCycleLength = cycleLength.coerceIn(20, 45)
+        val safePeriodLength = periodLength.coerceIn(2, 10)
+        viewModelScope.launch {
+            if (lastPeriodStart != null) {
+                val calculatedEnd = lastPeriodStart.plusDays((safePeriodLength - 1).toLong())
+                val endDate = if (!calculatedEnd.isAfter(LocalDate.now())) {
+                    calculatedEnd.toString()
+                } else {
+                    null
+                }
+                repository.upsertPeriodLog(
+                    PeriodLogEntity(
+                        startDate = lastPeriodStart.toString(),
+                        endDate = endDate
+                    )
+                )
+            }
+            val currentSettings = repository.getUserSettingsDirect() ?: UserSettingsEntity()
+            repository.upsertUserSettings(
+                currentSettings.copy(
+                    defaultCycleLength = safeCycleLength,
+                    defaultPeriodLength = safePeriodLength,
+                    remindersEnabled = enableReminders,
+                    hasCompletedOnboarding = true
+                )
+            )
+            if (enableReminders) {
+                PeriodReminderScheduler.scheduleDailyReminder(context)
+            } else {
+                PeriodReminderScheduler.cancelReminder(context)
+            }
+            updateWidget()
         }
     }
 
