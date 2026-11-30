@@ -5,7 +5,6 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -13,13 +12,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
@@ -32,24 +29,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.PictureAsPdf
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Restore
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -58,8 +50,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,22 +61,23 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.capitalize
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jeysi.pulse.BuildConfig
 import com.jeysi.pulse.R
+import com.jeysi.pulse.data.update.AppUpdater
 import com.jeysi.pulse.data.update.UpdateInfo
 import com.jeysi.pulse.ui.components.SetPinDialog
 import com.jeysi.pulse.ui.viewmodel.PulseUiState
 import com.yourpackage.pulse.ui.theme.PulsePink
 import com.yourpackage.pulse.ui.theme.SurfaceWhite
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import java.io.File
 import java.time.LocalDate
 
 @Composable
@@ -99,11 +94,31 @@ fun ProfileScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
     var showResetDialog by remember { mutableStateOf(false) }
     var showSetPinDialog by remember { mutableStateOf(false) }
     var pendingRestoreUri by remember { mutableStateOf<Uri?>(null) }
     var isCheckingUpdate by remember { mutableStateOf(false) }
     var updateResult by remember { mutableStateOf<UpdateInfo?>(null) }
+
+    var downloadJob by remember { mutableStateOf<Job?>(null) }
+    var isDownloading by remember { mutableStateOf(false) }
+    var downloadProgress by remember { mutableFloatStateOf(0f) }
+    var downloadError by remember { mutableStateOf<String?>(null) }
+    var pendingApkFile by remember { mutableStateOf<File?>(null) }
+
+    val unknownAppSourcesLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) {
+        pendingApkFile?.let { apkFile ->
+            if (AppUpdater.canInstallApks(context)) {
+                AppUpdater.installApk(context, apkFile)
+                pendingApkFile = null
+                updateResult = null
+            }
+        }
+    }
 
     val createJsonLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -129,188 +144,214 @@ fun ProfileScreen(
     val currentAppLockEnabled = uiState.userSettings.appLockEnabled
     val currentThemeMode = uiState.userSettings.themeMode
 
-    Box(
+    Column(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+        // App Header
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
-            // Title
-            Text(
-                text = "Profile",
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    fontWeight = FontWeight.Bold
-                ),
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
-
-            // 1. Cycle Settings Card
-            FlatTonalCard {
-                Text(
-                    text = "Cycle Settings",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                StepperRow(
-                    label = "Default Cycle Length",
-                    icon = Icons.Outlined.Refresh,
-                    valueText = "$currentCycleLength days",
-                    canDecrement = currentCycleLength > 20,
-                    canIncrement = currentCycleLength < 45,
-                    onDecrement = {
-                        onUpdateSettings(currentCycleLength - 1, currentPeriodLength, currentRemindersEnabled, currentAppLockEnabled, currentThemeMode)
-                    },
-                    onIncrement = {
-                        onUpdateSettings(currentCycleLength + 1, currentPeriodLength, currentRemindersEnabled, currentAppLockEnabled, currentThemeMode)
-                    }
-                )
-
-                HorizontalDivider(
-                    modifier = Modifier.padding(vertical = 12.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant
-                )
-
-                StepperRow(
-                    label = "Default Period Length",
-                    icon = Icons.Outlined.DateRange,
-                    valueText = "$currentPeriodLength days",
-                    canDecrement = currentPeriodLength > 2,
-                    canIncrement = currentPeriodLength < 10,
-                    onDecrement = {
-                        onUpdateSettings(currentCycleLength, currentPeriodLength - 1, currentRemindersEnabled, currentAppLockEnabled, currentThemeMode)
-                    },
-                    onIncrement = {
-                        onUpdateSettings(currentCycleLength, currentPeriodLength + 1, currentRemindersEnabled, currentAppLockEnabled, currentThemeMode)
-                    }
-                )
-            }
-
-            // 2. Preferences & Security Card
-            FlatTonalCard {
-                Text(
-                    text = "Preferences & Security",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                PreferenceHeader(
-                    icon = Icons.Outlined.Notifications,
-                    title = "Period Reminders",
-                    subtitle = "Get notified before predicted period"
+            Column(
+                modifier = Modifier.padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(CircleShape)
+                        .background(PulsePink.copy(alpha = 0.15f)),
+                    contentAlignment = Alignment.Center
                 ) {
-                    PulseSwitch(
-                        checked = currentRemindersEnabled,
-                        onCheckedChange = { enabled ->
-                            onUpdateSettings(currentCycleLength, currentPeriodLength, enabled, currentAppLockEnabled, currentThemeMode)
-                        }
+                    Image(
+                        painter = painterResource(id = R.mipmap.ic_launcher),
+                        contentDescription = "PULSE App Icon",
+                        modifier = Modifier.requiredSize(40.dp)
                     )
                 }
 
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Text(
+                    text = "PULSE",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                Text(
+                    text = "Cycle & Symptom Tracker",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Cycle Defaults Section
+        SectionHeader("CYCLE DEFAULTS")
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                NumberPickerRow(
+                    label = "Average Cycle Length",
+                    valueText = "$currentCycleLength days",
+                    onDecrement = {
+                        if (currentCycleLength > 15) {
+                            onUpdateSettings(currentCycleLength - 1, currentPeriodLength, currentRemindersEnabled, currentAppLockEnabled, currentThemeMode)
+                        }
+                    },
+                    onIncrement = {
+                        if (currentCycleLength < 60) {
+                            onUpdateSettings(currentCycleLength + 1, currentPeriodLength, currentRemindersEnabled, currentAppLockEnabled, currentThemeMode)
+                        }
+                    }
+                )
+
                 HorizontalDivider(
                     modifier = Modifier.padding(vertical = 12.dp),
                     color = MaterialTheme.colorScheme.outlineVariant
                 )
 
-                PreferenceHeader(
+                NumberPickerRow(
+                    label = "Average Period Length",
+                    valueText = "$currentPeriodLength days",
+                    onDecrement = {
+                        if (currentPeriodLength > 1) {
+                            onUpdateSettings(currentCycleLength, currentPeriodLength - 1, currentRemindersEnabled, currentAppLockEnabled, currentThemeMode)
+                        }
+                    },
+                    onIncrement = {
+                        if (currentPeriodLength < 15) {
+                            onUpdateSettings(currentCycleLength, currentPeriodLength + 1, currentRemindersEnabled, currentAppLockEnabled, currentThemeMode)
+                        }
+                    }
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Preferences Section
+        SectionHeader("PREFERENCES")
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                ToggleRow(
+                    icon = Icons.Outlined.Notifications,
+                    title = "Daily Reminders",
+                    subtitle = "Get notified about upcoming periods and logs",
+                    checked = currentRemindersEnabled,
+                    onCheckedChange = { enabled ->
+                        onUpdateSettings(currentCycleLength, currentPeriodLength, enabled, currentAppLockEnabled, currentThemeMode)
+                    }
+                )
+
+                HorizontalDivider(
+                    modifier = Modifier.padding(vertical = 12.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
+
+                ToggleRow(
                     icon = Icons.Outlined.Lock,
-                    title = "App Lock",
-                    subtitle = "Require Biometric or PIN to open PULSE"
-                ) {
-                    PulseSwitch(
-                        checked = currentAppLockEnabled,
-                        onCheckedChange = { enabled ->
+                    title = "App Lock (PIN / Biometric)",
+                    subtitle = if (hasPin) "Require PIN or fingerprint to open PULSE" else "Tap to set a 4-digit PIN first",
+                    checked = currentAppLockEnabled && hasPin,
+                    onCheckedChange = { enabled ->
+                        if (enabled && !hasPin) {
+                            showSetPinDialog = true
+                        } else {
                             onUpdateSettings(currentCycleLength, currentPeriodLength, currentRemindersEnabled, enabled, currentThemeMode)
                         }
-                    )
-                }
-
-                AnimatedVisibility(visible = currentAppLockEnabled) {
-                    Column {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .clickable(role = Role.Button) { showSetPinDialog = true }
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .heightIn(min = 48.dp)
-                                    .padding(horizontal = 16.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = if (hasPin) "Change PIN" else "Set PIN",
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
                     }
-                }
+                )
 
                 HorizontalDivider(
                     modifier = Modifier.padding(vertical = 12.dp),
                     color = MaterialTheme.colorScheme.outlineVariant
                 )
 
-                PreferenceHeader(
-                    icon = Icons.Outlined.Settings,
-                    title = "Appearance Theme",
-                    subtitle = "Choose Light, Dark, or System mode"
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                ThemeSegmentedToggle(
-                    options = listOf("SYSTEM", "LIGHT", "DARK"),
-                    selected = currentThemeMode,
-                    onSelected = { mode ->
-                        onUpdateSettings(currentCycleLength, currentPeriodLength, currentRemindersEnabled, currentAppLockEnabled, mode)
-                    }
-                )
-            }
-
-            // 3. Data Management Card
-            FlatTonalCard {
+                // Theme Mode Selector
                 Text(
-                    text = "Data Management",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
+                    text = "App Theme",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-
                 Spacer(modifier = Modifier.height(8.dp))
 
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .selectableGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val themeOptions = listOf("system" to "System", "light" to "Light", "dark" to "Dark")
+                    themeOptions.forEach { (modeKey, modeLabel) ->
+                        val isSelected = currentThemeMode == modeKey
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = if (isSelected) PulsePink.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceVariant,
+                            border = BorderStroke(
+                                width = 1.dp,
+                                color = if (isSelected) PulsePink else MaterialTheme.colorScheme.outlineVariant
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .selectable(
+                                    selected = isSelected,
+                                    onClick = {
+                                        onUpdateSettings(currentCycleLength, currentPeriodLength, currentRemindersEnabled, currentAppLockEnabled, modeKey)
+                                    },
+                                    role = Role.RadioButton
+                                )
+                        ) {
+                            Text(
+                                text = modeLabel,
+                                fontSize = 13.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSelected) PulsePink else MaterialTheme.colorScheme.onSurface,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(vertical = 8.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Data & Privacy Section
+        SectionHeader("DATA & PRIVACY")
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Column {
                 ActionRow(
                     icon = Icons.Outlined.FileUpload,
                     title = "Export JSON Backup",
-                    subtitle = "Save local copy",
+                    subtitle = "Save a complete backup file to your device",
                     onClick = {
-                        createJsonLauncher.launch("pulse_backup_${LocalDate.now()}.json")
+                        val fileName = "pulse_backup_${LocalDate.now()}.json"
+                        createJsonLauncher.launch(fileName)
                     }
                 )
 
@@ -319,7 +360,7 @@ fun ProfileScreen(
                 ActionRow(
                     icon = Icons.Outlined.Restore,
                     title = "Restore JSON Backup",
-                    subtitle = "Import previous backup",
+                    subtitle = "Restore cycle history from a previously saved backup",
                     onClick = {
                         openJsonLauncher.launch(arrayOf("application/json"))
                     }
@@ -329,74 +370,76 @@ fun ProfileScreen(
 
                 ActionRow(
                     icon = Icons.Outlined.PictureAsPdf,
-                    title = "Export PDF Summary",
-                    subtitle = "Printable doctor report",
+                    title = "Export Doctor Report (PDF)",
+                    subtitle = "Generate a PDF summary of cycles, flow, and symptoms",
                     onClick = {
-                        createPdfLauncher.launch("pulse_summary_${LocalDate.now()}.pdf")
+                        val fileName = "pulse_health_report_${LocalDate.now()}.pdf"
+                        createPdfLauncher.launch(fileName)
                     }
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-                // Destructive action: subtle tonal row using the error color.
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.error.copy(alpha = 0.08f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.3f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    ActionRow(
-                        icon = Icons.Outlined.DeleteOutline,
-                        title = "Reset All Data",
-                        subtitle = "Delete all cycles, logs, and settings",
-                        accent = MaterialTheme.colorScheme.error,
-                        showChevron = false,
-                        onClick = { showResetDialog = true }
-                    )
-                }
+                ActionRow(
+                    icon = Icons.Outlined.DeleteOutline,
+                    title = "Clear All Data",
+                    subtitle = "Wipe all cycle logs, daily logs, and settings",
+                    titleColor = MaterialTheme.colorScheme.error,
+                    onClick = { showResetDialog = true }
+                )
             }
+        }
 
-            // 4. About Card
-            FlatTonalCard {
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // About & Updates Section
+        SectionHeader("ABOUT PULSE")
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Column {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colorResource(R.color.ic_launcher_background)),
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(PulsePink.copy(alpha = 0.1f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        // The adaptive foreground has a safe-zone margin, so scale it up to fill.
                         Image(
-                            painter = painterResource(R.mipmap.ic_launcher_foreground),
-                            contentDescription = "PULSE app icon",
-                            modifier = Modifier.requiredSize(66.dp)
+                            painter = painterResource(id = R.mipmap.ic_launcher),
+                            contentDescription = "PULSE Logo",
+                            modifier = Modifier.size(24.dp)
                         )
                     }
 
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(16.dp))
 
                     Column(modifier = Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = "PULSE",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
+                                text = "PULSE Tracker",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Surface(
                                 shape = RoundedCornerShape(50),
-                                color = MaterialTheme.colorScheme.surfaceVariant
+                                color = PulsePink.copy(alpha = 0.15f)
                             ) {
                                 Text(
-                                    text = "Offline & Private",
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    text = "v${BuildConfig.VERSION_NAME}",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = PulsePink,
                                     maxLines = 1,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                 )
@@ -440,47 +483,220 @@ fun ProfileScreen(
     // Update Result Dialog
     updateResult?.let { info ->
         AlertDialog(
-            onDismissRequest = { updateResult = null },
+            onDismissRequest = {
+                if (!isDownloading) {
+                    downloadJob?.cancel()
+                    isDownloading = false
+                    downloadError = null
+                    pendingApkFile = null
+                    updateResult = null
+                }
+            },
             title = {
                 Text(
-                    text = if (info.isUpdateAvailable) "Update Available!" else "PULSE is Up to Date",
+                    text = when {
+                        isDownloading -> "Downloading Update..."
+                        downloadError != null -> "Download Failed"
+                        info.isUpdateAvailable -> "Update Available!"
+                        else -> "PULSE is Up to Date"
+                    },
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
             },
             text = {
-                Text(
-                    text = if (info.isUpdateAvailable) {
-                        "A new version (v${info.latestVersion}) is available on GitHub Releases."
-                    } else {
-                        "You are currently using the latest version of PULSE (v${BuildConfig.VERSION_NAME})."
-                    },
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    when {
+                        isDownloading -> {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            if (downloadProgress >= 0f) {
+                                LinearProgressIndicator(
+                                    progress = { downloadProgress },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    color = PulsePink
+                                )
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Text(
+                                    text = "${(downloadProgress * 100).toInt()}% downloaded",
+                                    fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            } else {
+                                LinearProgressIndicator(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    color = PulsePink
+                                )
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Text(
+                                    text = "Downloading...",
+                                    fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+
+                        downloadError != null -> {
+                            Text(
+                                text = downloadError ?: "An error occurred during download.",
+                                color = MaterialTheme.colorScheme.error,
+                                fontSize = 14.sp
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "You can download the update directly from GitHub.",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = 13.sp
+                            )
+                        }
+
+                        info.isUpdateAvailable -> {
+                            Text(
+                                text = "PULSE v${info.latestVersion} is available.",
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontSize = 14.sp
+                            )
+                            if (!info.releaseNotes.isNullOrBlank()) {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = "What's New:",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = info.releaseNotes,
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 6
+                                )
+                            }
+                        }
+
+                        else -> {
+                            Text(
+                                text = "You are currently using the latest version of PULSE (v${BuildConfig.VERSION_NAME}).",
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontSize = 14.sp
+                            )
+                        }
+                    }
+                }
             },
             confirmButton = {
-                if (info.isUpdateAvailable) {
-                    Button(
-                        onClick = {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(info.releaseUrl))
-                            context.startActivity(intent)
-                            updateResult = null
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = PulsePink)
-                    ) {
-                        Text("View Release", color = SurfaceWhite)
+                when {
+                    isDownloading -> {
+                        // Progress state - no primary confirm button
                     }
-                } else {
-                    TextButton(onClick = { updateResult = null }) {
-                        Text("OK", color = MaterialTheme.colorScheme.onSurface)
+
+                    downloadError != null -> {
+                        Button(
+                            onClick = {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(info.releaseUrl))
+                                context.startActivity(intent)
+                                downloadError = null
+                                updateResult = null
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = PulsePink)
+                        ) {
+                            Text("Open GitHub", color = Color.White)
+                        }
+                    }
+
+                    info.isUpdateAvailable -> {
+                        if (info.apkDownloadUrl != null) {
+                            Button(
+                                onClick = {
+                                    downloadJob = scope.launch {
+                                        isDownloading = true
+                                        downloadProgress = 0f
+                                        downloadError = null
+
+                                        val result = AppUpdater.downloadApk(context, info.apkDownloadUrl) { progress ->
+                                            downloadProgress = progress
+                                        }
+
+                                        isDownloading = false
+                                        result.onSuccess { apkFile ->
+                                            pendingApkFile = apkFile
+                                            if (AppUpdater.canInstallApks(context)) {
+                                                AppUpdater.installApk(context, apkFile)
+                                                pendingApkFile = null
+                                                updateResult = null
+                                            } else {
+                                                unknownAppSourcesLauncher.launch(
+                                                    AppUpdater.createManageUnknownAppSourcesIntent(context)
+                                                )
+                                            }
+                                        }.onFailure { ex ->
+                                            if (ex.message != "Download cancelled") {
+                                                downloadError = ex.message ?: "Download failed"
+                                            }
+                                        }
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = PulsePink)
+                            ) {
+                                Text("Download & Install", color = Color.White)
+                            }
+                        } else {
+                            Button(
+                                onClick = {
+                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(info.releaseUrl))
+                                    context.startActivity(intent)
+                                    updateResult = null
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = PulsePink)
+                            ) {
+                                Text("View Release", color = Color.White)
+                            }
+                        }
+                    }
+
+                    else -> {
+                        TextButton(
+                            onClick = { updateResult = null }
+                        ) {
+                            Text("OK", color = MaterialTheme.colorScheme.onSurface)
+                        }
                     }
                 }
             },
             dismissButton = {
-                if (info.isUpdateAvailable) {
-                    TextButton(onClick = { updateResult = null }) {
-                        Text("Dismiss", color = MaterialTheme.colorScheme.onSurface)
+                when {
+                    isDownloading -> {
+                        TextButton(
+                            onClick = {
+                                downloadJob?.cancel()
+                                isDownloading = false
+                                downloadProgress = 0f
+                            }
+                        ) {
+                            Text("Cancel", color = MaterialTheme.colorScheme.onSurface)
+                        }
                     }
+
+                    downloadError != null -> {
+                        TextButton(
+                            onClick = {
+                                downloadError = null
+                                updateResult = null
+                            }
+                        ) {
+                            Text("Close", color = MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
+
+                    info.isUpdateAvailable -> {
+                        TextButton(
+                            onClick = { updateResult = null }
+                        ) {
+                            Text("Dismiss", color = MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
+
+                    else -> null
                 }
             },
             containerColor = MaterialTheme.colorScheme.surface
@@ -526,20 +742,26 @@ fun ProfileScreen(
             onDismiss = { showSetPinDialog = false },
             onPinSet = { pin ->
                 onSavePin(pin)
+                onUpdateSettings(currentCycleLength, currentPeriodLength, currentRemindersEnabled, true, currentThemeMode)
+                showSetPinDialog = false
             }
         )
     }
 
-    // Reset Confirmation Dialog
+    // Clear All Data Confirmation Dialog
     if (showResetDialog) {
         AlertDialog(
             onDismissRequest = { showResetDialog = false },
             title = {
-                Text(text = "Reset All Data?", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                Text(
+                    text = "Clear All Data?",
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.error
+                )
             },
             text = {
                 Text(
-                    text = "This will permanently delete all your logged period cycles, daily logs, and custom settings. This action cannot be undone.",
+                    text = "This will permanently delete all logged periods, symptoms, energy logs, and reset settings to default. This action cannot be undone.",
                     color = MaterialTheme.colorScheme.onSurface
                 )
             },
@@ -549,12 +771,9 @@ fun ProfileScreen(
                         onClearData()
                         showResetDialog = false
                     },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
-                    )
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("Reset")
+                    Text("Delete Everything", color = SurfaceWhite)
                 }
             },
             dismissButton = {
@@ -567,101 +786,113 @@ fun ProfileScreen(
     }
 }
 
-/** Flat tonal card: surface fill, 1dp outlineVariant border, no shadow. */
 @Composable
-private fun FlatTonalCard(
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            content = content
-        )
-    }
+private fun SectionHeader(title: String) {
+    Text(
+        text = title,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+    )
 }
 
-/** Clickable list row: leading icon, title, muted subtitle, optional trailing chevron. */
 @Composable
-private fun ActionRow(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    accent: Color = MaterialTheme.colorScheme.onSurface,
-    showChevron: Boolean = true,
-    enabled: Boolean = true
+private fun NumberPickerRow(
+    label: String,
+    valueText: String,
+    onDecrement: () -> Unit,
+    onIncrement: () -> Unit
 ) {
-    val subtitleColor = if (accent == MaterialTheme.colorScheme.onSurface) {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    } else {
-        accent.copy(alpha = 0.75f)
-    }
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .heightIn(min = 56.dp)
-            .padding(horizontal = 4.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = if (enabled) accent else accent.copy(alpha = 0.5f),
-            modifier = Modifier.size(22.dp)
+        Text(
+            text = label,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface
         )
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .clickable { onDecrement() }
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "–",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+
             Text(
-                text = title,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Medium,
-                color = if (enabled) accent else accent.copy(alpha = 0.5f)
+                text = valueText,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = PulsePink,
+                modifier = Modifier.padding(horizontal = 12.dp)
             )
-            Text(
-                text = subtitle,
-                fontSize = 12.sp,
-                color = subtitleColor
-            )
-        }
-        if (showChevron) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .clickable { onIncrement() }
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "+",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
         }
     }
 }
 
-/** Leading icon + title/subtitle, with an optional trailing control such as a switch. */
 @Composable
-private fun PreferenceHeader(
+private fun ToggleRow(
     icon: ImageVector,
     title: String,
     subtitle: String,
-    trailing: (@Composable () -> Unit)? = null
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(22.dp)
-        )
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(PulsePink.copy(alpha = 0.1f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = PulsePink,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+
         Spacer(modifier = Modifier.width(12.dp))
+
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
@@ -675,168 +906,78 @@ private fun PreferenceHeader(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        if (trailing != null) {
-            Spacer(modifier = Modifier.width(8.dp))
-            trailing()
-        }
-    }
-}
 
-@Composable
-private fun PulseSwitch(
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Switch(
-        checked = checked,
-        onCheckedChange = onCheckedChange,
-        colors = SwitchDefaults.colors(
-            checkedThumbColor = SurfaceWhite,
-            checkedTrackColor = PulsePink,
-            checkedBorderColor = PulsePink
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = SurfaceWhite,
+                checkedTrackColor = PulsePink,
+                uncheckedThumbColor = MaterialTheme.colorScheme.outlineVariant,
+                uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant
+            )
         )
-    )
-}
-
-/** Full-width pill segmented toggle, styled like the CalendarScreen view toggle. */
-@Composable
-private fun ThemeSegmentedToggle(
-    options: List<String>,
-    selected: String,
-    onSelected: (String) -> Unit
-) {
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .padding(4.dp)
-                .selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            options.forEach { option ->
-                val isSelected = option == selected
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = if (isSelected) MaterialTheme.colorScheme.surface else Color.Transparent,
-                    shadowElevation = if (isSelected) 2.dp else 0.dp,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(50))
-                        .selectable(
-                            selected = isSelected,
-                            role = Role.RadioButton,
-                            onClick = { onSelected(option) }
-                        )
-                ) {
-                    Box(
-                        modifier = Modifier.heightIn(min = 40.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = option.lowercase().capitalize(Locale.current),
-                            fontSize = 14.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-        }
     }
 }
 
 @Composable
-private fun StepperRow(
-    label: String,
+private fun ActionRow(
     icon: ImageVector,
-    valueText: String,
-    canDecrement: Boolean,
-    canIncrement: Boolean,
-    onDecrement: () -> Unit,
-    onIncrement: () -> Unit
+    title: String,
+    subtitle: String,
+    titleColor: Color = MaterialTheme.colorScheme.onSurface,
+    enabled: Boolean = true,
+    onClick: () -> Unit
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled) { onClick() }
+            .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Label takes remaining space so the stepper is never pushed off-screen.
-        Row(
-            modifier = Modifier.weight(1f),
-            verticalAlignment = Alignment.CenterVertically
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(
+                    if (titleColor == MaterialTheme.colorScheme.error) {
+                        MaterialTheme.colorScheme.error.copy(alpha = 0.1f)
+                    } else {
+                        PulsePink.copy(alpha = 0.1f)
+                    }
+                ),
+            contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                modifier = Modifier.size(18.dp)
+                tint = if (titleColor == MaterialTheme.colorScheme.error) MaterialTheme.colorScheme.error else PulsePink,
+                modifier = Modifier.size(20.dp)
             )
-            Spacer(modifier = Modifier.width(8.dp))
+        }
+
+        Spacer(modifier = Modifier.width(12.dp))
+
+        Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = label,
+                text = title,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f)
+                color = titleColor
             )
-        }
-
-        Spacer(modifier = Modifier.width(8.dp))
-
-        // Fixed-width stepper: 48dp touch + 64dp value + 48dp touch = 160dp.
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            StepperButton(symbol = "-", enabled = canDecrement, onClick = onDecrement)
-
             Text(
-                text = valueText,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.width(64.dp),
-                textAlign = TextAlign.Center,
-                maxLines = 1
+                text = subtitle,
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-
-            StepperButton(symbol = "+", enabled = canIncrement, onClick = onIncrement)
         }
-    }
-}
 
-@Composable
-private fun StepperButton(
-    symbol: String,
-    enabled: Boolean,
-    onClick: () -> Unit
-) {
-    IconButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier.size(48.dp)
-    ) {
-        Surface(
-            shape = CircleShape,
-            color = if (enabled) {
-                MaterialTheme.colorScheme.surfaceVariant
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-            },
-            modifier = Modifier.size(36.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Text(
-                    text = symbol,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-        }
+        Icon(
+            imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp)
+        )
     }
 }
