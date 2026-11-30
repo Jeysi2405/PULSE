@@ -6,14 +6,15 @@
 
 PULSE is an Android cycle tracker designed to help you understand your body's patterns, symptoms, and energy.
 
-## Features (v4.0)
+## Features
 
-- **Full Dark Mode & High-Contrast Surfaces**: Theme-aware bottom sheets, crisp Today highlight, and accessible text contrast across Light and Dark modes
+- **Direct In-App Updates**: Automatic GitHub Release update checks with direct in-app APK download, live progress indicator, cancellation support, and seamless installer handoff
+- **Calendar Dark Mode & Geometry**: Full Dark Mode theme parity across Month and Year views, true circular single-day highlights, clear Today ring, and Dark-safe Day Details sheet
 - **Upgraded Cycle Ring & Home Feed**: True phase arc gaps, inset day indicator, horizontally scrollable daily logged summary pills, active quick-log badges, and a dynamic Edit Period CTA
 - **Streamlined Quick-Log Sheets**: Single-row scrollable Flow selector, progressive 1–5 Energy bar, matched symptom iconography across logging and Insights, and cleaner Log Period sheet
 - **Floating Month Calendar**: Connected period pill bands, a single-row legend, a crisp Today ring, and a crisp Year view
 - **Interactive Insights**: Cycle Length chart, Phase Energy Wave, Top Symptoms with unified icons, and formatted Cycle History
-- **Profile & Reliability**: Aligned cycle steppers, Biometric/PIN App Lock, WorkManager reminders, Light/Dark/System themes, JSON/PDF export, and a GitHub update checker
+- **Profile & Reliability**: Aligned cycle steppers, Biometric/PIN App Lock, WorkManager reminders, Light/Dark/System themes, JSON/PDF export, and in-app updater
 - **Home Screen & Polish**: Jetpack Glance home screen widget, 3-step onboarding, Splash Screen, haptics, and accessibility support
 
 ## Screenshots
