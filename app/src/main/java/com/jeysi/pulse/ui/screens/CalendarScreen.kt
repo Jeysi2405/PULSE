@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +40,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -57,6 +59,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
@@ -236,10 +240,12 @@ fun CalendarScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Conditional Weekday Header (Month view only)
+            // Conditional Weekday Header & Legend (Month view only)
             if (selectedView == CalendarView.MONTH) {
                 WeekdayHeaderRow()
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(4.dp))
+                CalendarLegendRow()
+                Spacer(modifier = Modifier.height(12.dp))
             }
 
             AnimatedContent(
@@ -251,15 +257,15 @@ fun CalendarScreen(
                         LazyColumn(
                             state = listState,
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 32.dp),
-                            verticalArrangement = Arrangement.spacedBy(24.dp)
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 32.dp)
                         ) {
                             if (uiState.periodLogs.isEmpty() && uiState.dailyLogs.isEmpty()) {
                                 item {
                                     Card(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .animateContentSize(spring()),
+                                            .animateContentSize(spring())
+                                            .padding(bottom = 16.dp),
                                         shape = RoundedCornerShape(16.dp),
                                         colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
                                         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -277,35 +283,46 @@ fun CalendarScreen(
                             itemsIndexed(
                                 items = monthList,
                                 key = { _, yearMonth -> yearMonth.toString() }
-                            ) { _, yearMonth ->
-                                MonthCalendarCard(
-                                    yearMonth = yearMonth,
-                                    today = today,
-                                    uiState = uiState,
-                                    isRangeEditMode = isRangeEditMode,
-                                    rangeStartDate = rangeStartDate,
-                                    rangeEndDate = rangeEndDate,
-                                    onDateSelected = { date ->
-                                        if (isRangeEditMode) {
-                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            if (rangeStartDate == null) {
-                                                rangeStartDate = date
-                                                rangeEndDate = null
-                                            } else if (rangeEndDate == null) {
-                                                if (date.isBefore(rangeStartDate)) {
+                            ) { index, yearMonth ->
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    MonthCalendarSection(
+                                        yearMonth = yearMonth,
+                                        today = today,
+                                        uiState = uiState,
+                                        isRangeEditMode = isRangeEditMode,
+                                        rangeStartDate = rangeStartDate,
+                                        rangeEndDate = rangeEndDate,
+                                        onDateSelected = { date ->
+                                            if (isRangeEditMode) {
+                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                if (rangeStartDate == null) {
                                                     rangeStartDate = date
+                                                    rangeEndDate = null
+                                                } else if (rangeEndDate == null) {
+                                                    if (date.isBefore(rangeStartDate)) {
+                                                        rangeStartDate = date
+                                                    } else {
+                                                        rangeEndDate = date
+                                                    }
                                                 } else {
-                                                    rangeEndDate = date
+                                                    rangeStartDate = date
+                                                    rangeEndDate = null
                                                 }
                                             } else {
-                                                rangeStartDate = date
-                                                rangeEndDate = null
+                                                selectedDateForSheet = date
                                             }
-                                        } else {
-                                            selectedDateForSheet = date
                                         }
+                                    )
+
+                                    if (index < monthList.lastIndex) {
+                                        Spacer(modifier = Modifier.height(20.dp))
+                                        HorizontalDivider(
+                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                                            thickness = 1.dp
+                                        )
+                                        Spacer(modifier = Modifier.height(20.dp))
                                     }
-                                )
+                                }
                             }
                         }
                     }
@@ -530,7 +547,53 @@ private fun WeekdayHeaderRow() {
 }
 
 @Composable
-private fun MonthCalendarCard(
+private fun CalendarLegendRow() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        LegendItem(color = PulsePink, label = "Period")
+        LegendItem(color = PulsePink.copy(alpha = 0.4f), label = "Predicted")
+        LegendItem(color = Color(0xFFF6B089), label = "Ovulation")
+        LegendItem(color = InkBlack, label = "Log")
+    }
+}
+
+@Composable
+private fun LegendItem(color: Color, label: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(8.dp)
+                .clip(CircleShape)
+                .background(color)
+        )
+        Text(
+            text = label,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
+            color = MutedGray
+        )
+    }
+}
+
+private fun getBandShape(hasLeft: Boolean, hasRight: Boolean): Shape {
+    return when {
+        !hasLeft && !hasRight -> CircleShape
+        !hasLeft && hasRight -> RoundedCornerShape(topStart = 50.dp, bottomStart = 50.dp, topEnd = 0.dp, bottomEnd = 0.dp)
+        hasLeft && hasRight -> RectangleShape
+        else -> RoundedCornerShape(topStart = 0.dp, bottomStart = 0.dp, topEnd = 50.dp, bottomEnd = 50.dp)
+    }
+}
+
+@Composable
+private fun MonthCalendarSection(
     yearMonth: YearMonth,
     today: LocalDate,
     uiState: PulseUiState,
@@ -543,6 +606,9 @@ private fun MonthCalendarCard(
     val monthTitle = remember(yearMonth) {
         yearMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy"))
     }
+
+    val defaultPeriodLength = uiState.userSettings.defaultPeriodLength.coerceAtLeast(1)
+    val avgCycle = uiState.cycleSummary.averageCycleLength.coerceAtLeast(20)
 
     val firstDay = yearMonth.atDay(1)
     val leadingEmptyCells = firstDay.dayOfWeek.value - 1
@@ -559,11 +625,77 @@ private fun MonthCalendarCard(
         }
     }
 
+    val loggedPeriodDates = remember(uiState.periodLogs) {
+        val dates = mutableSetOf<LocalDate>()
+        uiState.periodLogs.forEach { log ->
+            try {
+                val start = LocalDate.parse(log.startDate, dateFormatter)
+                val end = log.endDate?.let { LocalDate.parse(it, dateFormatter) }
+                if (end != null) {
+                    var d = start
+                    while (!d.isAfter(end)) {
+                        dates.add(d)
+                        d = d.plusDays(1)
+                    }
+                } else {
+                    dates.add(start)
+                }
+            } catch (_: Exception) {}
+        }
+        dates
+    }
+
+    val expectedActiveFlowDates = remember(uiState.periodLogs, defaultPeriodLength) {
+        val dates = mutableSetOf<LocalDate>()
+        uiState.periodLogs.forEach { log ->
+            try {
+                if (log.endDate == null) {
+                    val start = LocalDate.parse(log.startDate, dateFormatter)
+                    for (i in 1 until defaultPeriodLength) {
+                        dates.add(start.plusDays(i.toLong()))
+                    }
+                }
+            } catch (_: Exception) {}
+        }
+        dates
+    }
+
+    val predictedPeriodDates = remember(uiState.cycleSummary.predictedPeriods, expectedActiveFlowDates) {
+        val dates = mutableSetOf<LocalDate>()
+        dates.addAll(expectedActiveFlowDates)
+        uiState.cycleSummary.predictedPeriods.forEach { pred ->
+            var d = pred.startDate
+            while (!d.isAfter(pred.endDate)) {
+                dates.add(d)
+                d = d.plusDays(1)
+            }
+        }
+        dates
+    }
+
+    val ovulationDates = remember(uiState.periodLogs, uiState.cycleSummary.predictedPeriods, avgCycle) {
+        val dates = mutableSetOf<LocalDate>()
+        val parsedStarts = uiState.periodLogs.mapNotNull { log ->
+            try { LocalDate.parse(log.startDate, dateFormatter) } catch (_: Exception) { null }
+        }.sorted()
+
+        for (i in 0 until parsedStarts.size - 1) {
+            val nextStart = parsedStarts[i + 1]
+            dates.add(nextStart.minusDays(14))
+        }
+        parsedStarts.lastOrNull()?.let { lastStart ->
+            dates.add(lastStart.plusDays((avgCycle - 14).toLong()))
+        }
+        uiState.cycleSummary.predictedPeriods.forEach { pred ->
+            dates.add(pred.startDate.minusDays(14))
+        }
+        dates
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(SurfaceWhite, shape = RoundedCornerShape(16.dp))
-            .padding(16.dp)
+            .padding(horizontal = 16.dp)
     ) {
         Text(
             text = monthTitle,
@@ -578,27 +710,14 @@ private fun MonthCalendarCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceAround
             ) {
-                week.forEach { date ->
+                week.forEachIndexed { colIndex, date ->
                     if (date == null) {
                         Spacer(modifier = Modifier.weight(1f))
                     } else {
                         val isToday = date == today
-                        val isPeriodDay = uiState.periodLogs.any { log ->
-                            try {
-                                val s = LocalDate.parse(log.startDate, dateFormatter)
-                                val e = log.endDate?.let { LocalDate.parse(it, dateFormatter) }
-                                if (e != null) {
-                                    !date.isBefore(s) && !date.isAfter(e)
-                                } else {
-                                    date == s
-                                }
-                            } catch (ex: Exception) {
-                                false
-                            }
-                        }
-                        val isPredictedDay = !isPeriodDay && uiState.cycleSummary.predictedPeriods.any { pred ->
-                            !date.isBefore(pred.startDate) && !date.isAfter(pred.endDate)
-                        }
+                        val isPeriodDay = loggedPeriodDates.contains(date)
+                        val isPredictedDay = !isPeriodDay && predictedPeriodDates.contains(date)
+                        val isOvulationDay = !isPeriodDay && !isPredictedDay && ovulationDates.contains(date)
 
                         val hasDailyLog = uiState.dailyLogs.any { log ->
                             log.date == date.toString() && (
@@ -610,14 +729,39 @@ private fun MonthCalendarCard(
                                 !date.isBefore(rangeStartDate) && !date.isAfter(rangeEndDate)
                         val isRangeAnchor = isRangeEditMode && (date == rangeStartDate || date == rangeEndDate)
 
-                        val cellDescription = remember(date, isToday, isPeriodDay, isPredictedDay, hasDailyLog) {
+                        val cellDescription = remember(date, isToday, isPeriodDay, isPredictedDay, isOvulationDay, hasDailyLog) {
                             buildString {
                                 append(date.format(DateTimeFormatter.ofPattern("MMMM d")))
                                 if (isToday) append(", Today")
                                 if (isPeriodDay) append(", Logged period")
                                 else if (isPredictedDay) append(", Predicted period")
+                                else if (isOvulationDay) append(", Estimated ovulation")
                                 if (hasDailyLog) append(", Daily log recorded")
                             }
+                        }
+
+                        val hasLeftPeriod = colIndex > 0 && week[colIndex - 1]?.let { loggedPeriodDates.contains(it) } == true
+                        val hasRightPeriod = colIndex < 6 && week[colIndex + 1]?.let { loggedPeriodDates.contains(it) } == true
+
+                        val hasLeftPred = colIndex > 0 && week[colIndex - 1]?.let { predictedPeriodDates.contains(it) && !loggedPeriodDates.contains(it) } == true
+                        val hasRightPred = colIndex < 6 && week[colIndex + 1]?.let { predictedPeriodDates.contains(it) && !loggedPeriodDates.contains(it) } == true
+
+                        val hasLeftRange = colIndex > 0 && week[colIndex - 1]?.let { r -> rangeStartDate != null && rangeEndDate != null && !r.isBefore(rangeStartDate) && !r.isAfter(rangeEndDate) } == true
+                        val hasRightRange = colIndex < 6 && week[colIndex + 1]?.let { r -> rangeStartDate != null && rangeEndDate != null && !r.isBefore(rangeStartDate) && !r.isAfter(rangeEndDate) } == true
+
+                        val (backgroundColor, bandShape) = when {
+                            isRangeAnchor -> PulsePink to CircleShape
+                            isInRange -> PulsePink.copy(alpha = 0.35f) to getBandShape(hasLeftRange, hasRightRange)
+                            isPeriodDay -> PulsePink to getBandShape(hasLeftPeriod, hasRightPeriod)
+                            isPredictedDay -> PulsePink.copy(alpha = 0.25f) to getBandShape(hasLeftPred, hasRightPred)
+                            isOvulationDay -> Color(0xFFF6B089).copy(alpha = 0.4f) to CircleShape
+                            isToday -> SoftGray to CircleShape
+                            else -> Color.Transparent to CircleShape
+                        }
+
+                        val textColor = when {
+                            isRangeAnchor || isPeriodDay -> SurfaceWhite
+                            else -> InkBlack
                         }
 
                         Column(
@@ -629,26 +773,21 @@ private fun MonthCalendarCard(
                                 .clickable { onDateSelected(date) }
                                 .padding(vertical = 4.dp)
                         ) {
-                            val backgroundColor = when {
-                                isRangeAnchor -> PulsePink
-                                isInRange -> PulsePink.copy(alpha = 0.35f)
-                                isPeriodDay -> PulsePink
-                                isPredictedDay -> PulsePink.copy(alpha = 0.25f)
-                                isToday -> SoftGray
-                                else -> Color.Transparent
-                            }
-
-                            val textColor = when {
-                                isRangeAnchor || isPeriodDay -> SurfaceWhite
-                                else -> InkBlack
-                            }
-
                             Box(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
-                                    .size(32.dp)
-                                    .clip(CircleShape)
-                                    .background(backgroundColor)
+                                    .fillMaxWidth()
+                                    .height(32.dp)
+                                    .background(backgroundColor, shape = bandShape)
+                                    .then(
+                                        if (isToday) {
+                                            Modifier.border(
+                                                width = 2.dp,
+                                                color = if (isPeriodDay || isRangeAnchor) SurfaceWhite else InkBlack,
+                                                shape = CircleShape
+                                            )
+                                        } else Modifier
+                                    )
                             ) {
                                 Text(
                                     text = date.dayOfMonth.toString(),
@@ -664,7 +803,11 @@ private fun MonthCalendarCard(
                                 modifier = Modifier
                                     .size(4.dp)
                                     .clip(CircleShape)
-                                    .background(if (hasDailyLog) InkBlack else Color.Transparent)
+                                    .background(
+                                        if (hasDailyLog) {
+                                            if (isPeriodDay || isRangeAnchor) SurfaceWhite else InkBlack
+                                        } else Color.Transparent
+                                    )
                             )
                         }
                     }
