@@ -771,17 +771,23 @@ private fun MonthCalendarSection(
         dates
     }
 
-    val expectedActiveFlowDates = remember(uiState.periodLogs, defaultPeriodLength) {
+    val avgPeriodLength = uiState.cycleSummary.averagePeriodLength.coerceAtLeast(1)
+
+    val expectedActiveFlowDates = remember(uiState.periodLogs, avgPeriodLength) {
         val dates = mutableSetOf<LocalDate>()
-        uiState.periodLogs.forEach { log ->
+        val latestLog = uiState.periodLogs.mapNotNull { log ->
             try {
-                if (log.endDate.isNullOrBlank()) {
-                    val start = LocalDate.parse(log.startDate, dateFormatter)
-                    for (i in 1 until defaultPeriodLength) {
-                        dates.add(start.plusDays(i.toLong()))
-                    }
-                }
-            } catch (_: Exception) {}
+                LocalDate.parse(log.startDate, dateFormatter) to log
+            } catch (_: Exception) {
+                null
+            }
+        }.maxByOrNull { it.first }
+
+        if (latestLog != null && latestLog.second.endDate.isNullOrBlank()) {
+            val start = latestLog.first
+            for (i in 1 until avgPeriodLength) {
+                dates.add(start.plusDays(i.toLong()))
+            }
         }
         dates
     }
@@ -859,9 +865,6 @@ private fun MonthCalendarSection(
                         val hasLeftPeriod = colIndex > 0 && week.getOrNull(colIndex - 1)?.let { loggedPeriodDates.contains(it) } == true
                         val hasRightPeriod = colIndex < 6 && week.getOrNull(colIndex + 1)?.let { loggedPeriodDates.contains(it) } == true
 
-                        val hasLeftPred = colIndex > 0 && week.getOrNull(colIndex - 1)?.let { predictedPeriodDates.contains(it) && !loggedPeriodDates.contains(it) } == true
-                        val hasRightPred = colIndex < 6 && week.getOrNull(colIndex + 1)?.let { predictedPeriodDates.contains(it) && !loggedPeriodDates.contains(it) } == true
-
                         val hasLeftRange = colIndex > 0 && week.getOrNull(colIndex - 1)?.let { r -> rangeStartDate != null && rangeEndDate != null && !r.isBefore(rangeStartDate) && !r.isAfter(rangeEndDate) } == true
                         val hasRightRange = colIndex < 6 && week.getOrNull(colIndex + 1)?.let { r -> rangeStartDate != null && rangeEndDate != null && !r.isBefore(rangeStartDate) && !r.isAfter(rangeEndDate) } == true
 
@@ -869,15 +872,13 @@ private fun MonthCalendarSection(
                             isRangeAnchor -> false
                             isInRange -> hasLeftRange || hasRightRange
                             isPeriodDay -> hasLeftPeriod || hasRightPeriod
-                            isPredictedDay -> hasLeftPred || hasRightPred
                             else -> false
                         }
 
                         val bandShape = when {
-                            isRangeAnchor || (!hasLeftPeriod && !hasRightPeriod && !hasLeftPred && !hasRightPred && !hasLeftRange && !hasRightRange) -> CircleShape
+                            isRangeAnchor || (!hasLeftPeriod && !hasRightPeriod && !hasLeftRange && !hasRightRange) -> CircleShape
                             isInRange -> getBandShape(hasLeftRange, hasRightRange)
                             isPeriodDay -> getBandShape(hasLeftPeriod, hasRightPeriod)
-                            isPredictedDay -> getBandShape(hasLeftPred, hasRightPred)
                             else -> CircleShape
                         }
 
@@ -927,8 +928,7 @@ private fun MonthCalendarSection(
                                         else Modifier.size(36.dp).background(PulsePink, CircleShape)
                                     }
                                     isPredictedDay -> {
-                                        if (isConnected) Modifier.fillMaxWidth().height(36.dp).dottedBorder(color = PulsePink, strokeWidth = 1.8.dp, shape = bandShape)
-                                        else Modifier.size(36.dp).dottedBorder(color = PulsePink, strokeWidth = 1.8.dp, shape = CircleShape)
+                                        Modifier.size(36.dp).dottedBorder(color = PulsePink, strokeWidth = 1.8.dp, shape = CircleShape)
                                     }
                                     isOvulationDay -> {
                                         Modifier.size(36.dp).dottedBorder(color = fertileTeal, strokeWidth = 1.8.dp, shape = CircleShape)
@@ -1062,17 +1062,23 @@ private fun MiniMonthCard(
         dates
     }
 
-    val expectedActiveFlowDates = remember(uiState.periodLogs, defaultPeriodLength) {
+    val avgPeriodLength = uiState.cycleSummary.averagePeriodLength.coerceAtLeast(1)
+
+    val expectedActiveFlowDates = remember(uiState.periodLogs, avgPeriodLength) {
         val dates = mutableSetOf<LocalDate>()
-        uiState.periodLogs.forEach { log ->
+        val latestLog = uiState.periodLogs.mapNotNull { log ->
             try {
-                if (log.endDate.isNullOrBlank()) {
-                    val start = LocalDate.parse(log.startDate, dateFormatter)
-                    for (i in 1 until defaultPeriodLength) {
-                        dates.add(start.plusDays(i.toLong()))
-                    }
-                }
-            } catch (_: Exception) {}
+                LocalDate.parse(log.startDate, dateFormatter) to log
+            } catch (_: Exception) {
+                null
+            }
+        }.maxByOrNull { it.first }
+
+        if (latestLog != null && latestLog.second.endDate.isNullOrBlank()) {
+            val start = latestLog.first
+            for (i in 1 until avgPeriodLength) {
+                dates.add(start.plusDays(i.toLong()))
+            }
         }
         dates
     }

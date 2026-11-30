@@ -118,46 +118,64 @@ object CycleCalculator {
         val nextPeriodStart = lastStart.plusDays(avgCycle.toLong())
         val daysUntilNext = ChronoUnit.DAYS.between(today, nextPeriodStart).toInt()
 
-        // Predict next 3 periods
+        val loggedPeriodDates = mutableSetOf<LocalDate>()
+        val completedTrailingDates = mutableSetOf<LocalDate>()
+        parsedLogs.forEach { (start, end) ->
+            if (end != null && !end.isBefore(start)) {
+                var d = start
+                while (!d.isAfter(end)) {
+                    loggedPeriodDates.add(d)
+                    d = d.plusDays(1)
+                }
+                completedTrailingDates.add(end.plusDays(1))
+            } else {
+                loggedPeriodDates.add(start)
+            }
+        }
+
+        // Predict next 3 periods starting strictly from lastStart + avgCycle
         val predictions = mutableListOf<PredictedPeriod>()
         var predStart = nextPeriodStart
         for (i in 0 until 3) {
-            val predEnd = predStart.plusDays((avgPeriod - 1).toLong())
-            predictions.add(PredictedPeriod(predStart, predEnd))
+            val candidateDates = (0 until avgPeriod).map { offset ->
+                predStart.plusDays(offset.toLong())
+            }
+            val validDates = candidateDates.filter { date ->
+                date !in loggedPeriodDates && date !in completedTrailingDates
+            }
+            if (validDates.isNotEmpty()) {
+                predictions.add(PredictedPeriod(validDates.first(), validDates.last()))
+            }
             predStart = predStart.plusDays(avgCycle.toLong())
         }
 
-        // Calculate Ovulation and Fertile Window Dates
+        // Calculate Ovulation and Fertile Window Dates strictly from single cycle start dates
         val ovulationSet = mutableSetOf<LocalDate>()
         val fertileSet = mutableSetOf<LocalDate>()
 
         // Past cycles
         for (i in 0 until parsedLogs.size - 1) {
             val nextStart = parsedLogs[i + 1].first
-            val ovDate = nextStart.minusDays(14)
-            ovulationSet.add(ovDate)
+            ovulationSet.add(nextStart.minusDays(14))
         }
 
-        // Current cycle
-        val currentOvDate = lastStart.plusDays((avgCycle - 14).toLong())
-        ovulationSet.add(currentOvDate)
-
-        // Predicted future cycles
-        predictions.forEach { pred ->
-            val ovDate = pred.startDate.minusDays(14)
-            ovulationSet.add(ovDate)
+        // Upcoming predicted cycles (current cycle ovulation + next 2 predicted cycles)
+        for (i in 0 until 3) {
+            val cycleStart = nextPeriodStart.plusDays((i * avgCycle).toLong())
+            ovulationSet.add(cycleStart.minusDays(14))
         }
 
-        // Compute fertile window (5 days before through 1 day after ovulation date, excluding ovulation date itself)
+        // Compute fertile window (5 days before through 1 day after each ovulation date,
+        // excluding ovulation dates themselves and any logged period dates)
         ovulationSet.forEach { ovDate ->
             for (d in 5 downTo 1) {
                 val fertileDay = ovDate.minusDays(d.toLong())
-                if (fertileDay !in ovulationSet) {
+                if (fertileDay !in ovulationSet && fertileDay !in loggedPeriodDates) {
                     fertileSet.add(fertileDay)
                 }
             }
             val dayAfter = ovDate.plusDays(1)
-            if (dayAfter !in ovulationSet) {
+            if (dayAfter !in ovulationSet && dayAfter !in loggedPeriodDates) {
                 fertileSet.add(dayAfter)
             }
         }
