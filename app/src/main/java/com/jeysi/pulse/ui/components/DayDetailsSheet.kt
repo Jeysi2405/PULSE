@@ -45,7 +45,7 @@ fun DayDetailsSheet(
     date: LocalDate,
     uiState: PulseUiState,
     onDismiss: () -> Unit,
-    onLogPeriodStart: (String) -> Unit,
+    onTogglePeriodDate: (LocalDate) -> Unit,
     onEditSymptoms: () -> Unit,
     onEditSex: () -> Unit
 ) {
@@ -242,9 +242,7 @@ fun DayDetailsSheet(
                     // Period Pill
                     Surface(
                         onClick = {
-                            if (!isPeriodDay) {
-                                onLogPeriodStart(dateString)
-                            }
+                            onTogglePeriodDate(date)
                             onDismiss()
                         },
                         shape = RoundedCornerShape(50),
@@ -265,7 +263,7 @@ fun DayDetailsSheet(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = if (isPeriodDay) "Period" else "+ Period",
+                                text = if (isPeriodDay) "Remove Period" else "+ Period",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = PulsePink

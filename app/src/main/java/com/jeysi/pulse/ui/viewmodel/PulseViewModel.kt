@@ -236,6 +236,33 @@ class PulseViewModel(
         }
     }
 
+    fun togglePeriodDate(date: LocalDate) {
+        val today = LocalDate.now()
+        if (date.isAfter(today)) return
+
+        val oldSummary = uiState.value.cycleSummary
+
+        viewModelScope.launch {
+            repository.togglePeriodDate(date, today)
+
+            val newPeriods = repository.getAllPeriodLogsDirect()
+            val newDaily = repository.getAllDailyLogsDirect()
+            val newSummary = CycleCalculator.calculateSummary(
+                periodLogs = newPeriods,
+                dailyLogs = newDaily,
+                today = today
+            )
+
+            checkAndEmitAccuracyImprovement(oldSummary, newSummary)
+
+            val settings = repository.getUserSettingsDirect()
+            if (settings?.remindersEnabled == true) {
+                PeriodReminderScheduler.scheduleDailyReminder(context)
+            }
+            updateWidget()
+        }
+    }
+
     fun deletePeriod(id: Long) {
         viewModelScope.launch {
             repository.deletePeriodLogById(id)

@@ -122,6 +122,7 @@ fun Modifier.dottedBorder(
 fun CalendarScreen(
     uiState: PulseUiState = PulseUiState(),
     onLogPeriod: (String, String?) -> Unit = { _, _ -> },
+    onTogglePeriodDate: (LocalDate) -> Unit = {},
     onSaveDailyLog: (DailyLogEntity) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -524,8 +525,8 @@ fun CalendarScreen(
             date = date,
             uiState = uiState,
             onDismiss = { selectedDateForSheet = null },
-            onLogPeriodStart = { startDate ->
-                onLogPeriod(startDate, null)
+            onTogglePeriodDate = { targetDate ->
+                onTogglePeriodDate(targetDate)
             },
             onEditSymptoms = {
                 showSymptomsSheetForDate = date

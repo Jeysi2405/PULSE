@@ -192,6 +192,7 @@ class MainActivity : FragmentActivity() {
                                         HomeScreen(
                                             uiState = uiState,
                                             onLogPeriod = viewModel::logPeriod,
+                                            onTogglePeriodDate = viewModel::togglePeriodDate,
                                             onSaveDailyLog = viewModel::saveDailyLog
                                         )
                                     }
@@ -199,6 +200,7 @@ class MainActivity : FragmentActivity() {
                                         CalendarScreen(
                                             uiState = uiState,
                                             onLogPeriod = viewModel::logPeriod,
+                                            onTogglePeriodDate = viewModel::togglePeriodDate,
                                             onSaveDailyLog = viewModel::saveDailyLog
                                         )
                                     }

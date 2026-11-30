@@ -58,6 +58,66 @@ class PulseRepository(private val pulseDao: PulseDao) {
         pulseDao.clearAllPeriodLogs()
     }
 
+    private fun buildMergedRangesFromDates(dates: Set<java.time.LocalDate>): List<PeriodLogEntity> {
+        if (dates.isEmpty()) return emptyList()
+        val sorted = dates.sorted()
+        val ranges = mutableListOf<PeriodLogEntity>()
+
+        var rangeStart = sorted.first()
+        var rangeEnd = sorted.first()
+
+        for (i in 1 until sorted.size) {
+            val cur = sorted[i]
+            if (cur == rangeEnd.plusDays(1)) {
+                rangeEnd = cur
+            } else {
+                ranges.add(PeriodLogEntity(startDate = rangeStart.toString(), endDate = rangeEnd.toString()))
+                rangeStart = cur
+                rangeEnd = cur
+            }
+        }
+        ranges.add(PeriodLogEntity(startDate = rangeStart.toString(), endDate = rangeEnd.toString()))
+        return ranges
+    }
+
+    suspend fun togglePeriodDate(date: java.time.LocalDate, today: java.time.LocalDate = java.time.LocalDate.now()) {
+        if (date.isAfter(today)) return
+
+        val existingLogs = pulseDao.getAllPeriodLogsDirect()
+        val loggedDates = mutableSetOf<java.time.LocalDate>()
+
+        existingLogs.forEach { log ->
+            try {
+                val s = java.time.LocalDate.parse(log.startDate)
+                val endStr = log.endDate?.takeIf { it.isNotBlank() }
+                if (endStr != null) {
+                    val e = java.time.LocalDate.parse(endStr)
+                    var cur = s
+                    while (!cur.isAfter(e)) {
+                        loggedDates.add(cur)
+                        cur = cur.plusDays(1)
+                    }
+                } else {
+                    loggedDates.add(s)
+                }
+            } catch (_: Exception) {
+            }
+        }
+
+        if (date in loggedDates) {
+            loggedDates.remove(date)
+        } else {
+            loggedDates.add(date)
+        }
+
+        val newRanges = buildMergedRangesFromDates(loggedDates)
+
+        pulseDao.clearAllPeriodLogs()
+        newRanges.forEach { range ->
+            pulseDao.upsertPeriodLog(range)
+        }
+    }
+
     /**
      * Cleans up accidental future-dated period logs where startDate > today (deleting them)
      * and clamps any endDate > today to null. Also cleans up any future daily logs,

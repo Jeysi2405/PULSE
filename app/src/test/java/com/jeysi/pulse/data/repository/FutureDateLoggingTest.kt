@@ -201,6 +201,44 @@ class FutureDateLoggingTest {
     }
 
     @Test
+    fun `togglePeriodDate logs Today, past dates, removes logged day, and blocks future dates`() = runBlocking {
+        // 1. Toggle Today (2026-03-03)
+        repository.togglePeriodDate(today, today = today)
+        val periodsAfterToday = fakeDao.getAllPeriodLogsDirect()
+        assertEquals(1, periodsAfterToday.size)
+        assertEquals("2026-03-03", periodsAfterToday[0].startDate)
+        assertEquals("2026-03-03", periodsAfterToday[0].endDate)
+
+        val summaryAfterToday = CycleCalculator.calculateSummary(periodsAfterToday, today = today)
+        assertTrue(summaryAfterToday.isActivePeriod)
+
+        // 2. Toggle past dates (2026-02-10 and 2026-02-11)
+        val feb10 = LocalDate.of(2026, 2, 10)
+        val feb11 = LocalDate.of(2026, 2, 11)
+        repository.togglePeriodDate(feb10, today = today)
+        repository.togglePeriodDate(feb11, today = today)
+
+        val periodsAfterFeb = fakeDao.getAllPeriodLogsDirect()
+        assertEquals(2, periodsAfterFeb.size)
+        assertEquals("2026-02-10", periodsAfterFeb[0].startDate)
+        assertEquals("2026-02-11", periodsAfterFeb[0].endDate)
+
+        // 3. Toggle Feb 10 again -> removes Feb 10 cleanly, leaving only Feb 11
+        repository.togglePeriodDate(feb10, today = today)
+        val periodsAfterRemove = fakeDao.getAllPeriodLogsDirect()
+        assertEquals(2, periodsAfterRemove.size)
+        assertEquals("2026-02-11", periodsAfterRemove[0].startDate)
+        assertEquals("2026-02-11", periodsAfterRemove[0].endDate)
+
+        // 4. Try toggling future date (2026-03-04) -> blocked
+        val futureDate = LocalDate.of(2026, 3, 4)
+        repository.togglePeriodDate(futureDate, today = today)
+        val periodsAfterFuture = fakeDao.getAllPeriodLogsDirect()
+        assertEquals(2, periodsAfterFuture.size)
+        assertTrue(periodsAfterFuture.none { it.startDate == "2026-03-04" })
+    }
+
+    @Test
     fun `existing future-dated period logs are removed by cleanup and normal 28-day predictions resume`() = runBlocking {
         // Directly insert accidental future period logs into DAO
         fakeDao.upsertPeriodLog(PeriodLogEntity(id = 101, startDate = "2026-04-01", endDate = "2026-04-05"))

@@ -92,6 +92,7 @@ private fun DailyLogEntity.summaryLabels(): List<String> = buildList {
 fun HomeScreen(
     uiState: PulseUiState = PulseUiState(),
     onLogPeriod: (String, String?) -> Unit = { _, _ -> },
+    onTogglePeriodDate: (LocalDate) -> Unit = {},
     onSaveDailyLog: (DailyLogEntity) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
