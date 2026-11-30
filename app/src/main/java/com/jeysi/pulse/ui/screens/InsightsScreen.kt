@@ -8,9 +8,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.jeysi.pulse.ui.viewmodel.PulseUiState
 
 @Composable
-fun InsightsScreen(modifier: Modifier = Modifier) {
+fun InsightsScreen(
+    uiState: PulseUiState = PulseUiState(),
+    modifier: Modifier = Modifier
+) {
     Box(
         modifier = modifier
             .fillMaxSize()

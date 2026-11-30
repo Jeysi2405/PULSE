@@ -8,9 +8,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.jeysi.pulse.data.local.entity.DailyLogEntity
+import com.jeysi.pulse.ui.viewmodel.PulseUiState
 
 @Composable
-fun HomeScreen(modifier: Modifier = Modifier) {
+fun HomeScreen(
+    uiState: PulseUiState = PulseUiState(),
+    onLogPeriod: (String, String?) -> Unit = { _, _ -> },
+    onSaveDailyLog: (DailyLogEntity) -> Unit = {},
+    modifier: Modifier = Modifier
+) {
     Box(
         modifier = modifier
             .fillMaxSize()

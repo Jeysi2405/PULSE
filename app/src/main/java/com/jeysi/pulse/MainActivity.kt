@@ -4,30 +4,45 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.jeysi.pulse.data.local.PulseDatabase
+import com.jeysi.pulse.data.repository.PulseRepository
 import com.jeysi.pulse.ui.navigation.PulseBottomBar
 import com.jeysi.pulse.ui.navigation.Screen
 import com.jeysi.pulse.ui.screens.CalendarScreen
 import com.jeysi.pulse.ui.screens.HomeScreen
 import com.jeysi.pulse.ui.screens.InsightsScreen
 import com.jeysi.pulse.ui.screens.ProfileScreen
+import com.jeysi.pulse.ui.viewmodel.PulseViewModel
 import com.yourpackage.pulse.ui.theme.PULSETheme
 
 class MainActivity : ComponentActivity() {
+
+    private val viewModel: PulseViewModel by viewModels {
+        val database = PulseDatabase.getDatabase(applicationContext)
+        val repository = PulseRepository(database.pulseDao())
+        PulseViewModel.Factory(repository)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            val navController = rememberNavController()
+
             PULSETheme {
-                val navController = rememberNavController()
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -45,16 +60,29 @@ class MainActivity : ComponentActivity() {
                             modifier = Modifier.padding(innerPadding)
                         ) {
                             composable(Screen.Home.route) {
-                                HomeScreen()
+                                HomeScreen(
+                                    uiState = uiState,
+                                    onLogPeriod = viewModel::logPeriod,
+                                    onSaveDailyLog = viewModel::saveDailyLog
+                                )
                             }
                             composable(Screen.Calendar.route) {
-                                CalendarScreen()
+                                CalendarScreen(
+                                    uiState = uiState,
+                                    onSaveDailyLog = viewModel::saveDailyLog
+                                )
                             }
                             composable(Screen.Insights.route) {
-                                InsightsScreen()
+                                InsightsScreen(
+                                    uiState = uiState
+                                )
                             }
                             composable(Screen.Profile.route) {
-                                ProfileScreen()
+                                ProfileScreen(
+                                    uiState = uiState,
+                                    onUpdateSettings = viewModel::updateSettings,
+                                    onClearData = viewModel::clearAllData
+                                )
                             }
                         }
                     }
