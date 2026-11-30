@@ -146,7 +146,7 @@ fun CalendarScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Top Bar
@@ -246,14 +246,14 @@ fun CalendarScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             // Conditional Weekday Header & Legend (Month view only)
             if (selectedView == CalendarView.MONTH) {
                 WeekdayHeaderRow()
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(2.dp))
                 CalendarLegendRow()
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(8.dp))
             }
 
             AnimatedContent(
@@ -273,7 +273,7 @@ fun CalendarScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .animateContentSize(spring())
-                                            .padding(bottom = 16.dp),
+                                            .padding(bottom = 12.dp),
                                         shape = RoundedCornerShape(16.dp),
                                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                                         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -323,12 +323,12 @@ fun CalendarScreen(
                                     )
 
                                     if (index < monthList.lastIndex) {
-                                        Spacer(modifier = Modifier.height(20.dp))
+                                        Spacer(modifier = Modifier.height(12.dp))
                                         HorizontalDivider(
                                             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
                                             thickness = 1.dp
                                         )
-                                        Spacer(modifier = Modifier.height(20.dp))
+                                        Spacer(modifier = Modifier.height(12.dp))
                                     }
                                 }
                             }
@@ -567,7 +567,7 @@ private fun CalendarLegendRow() {
         LegendItem(color = PulsePink, label = "Period")
         LegendItem(color = PulsePink.copy(alpha = 0.28f), label = "Predicted")
         LegendItem(color = Color(0xFFF6B089), label = "Ovulation")
-        LegendItem(color = MaterialTheme.colorScheme.onSurface, label = "Log")
+        LegendItem(color = MaterialTheme.colorScheme.onBackground, label = "Log")
     }
 }
 
@@ -714,7 +714,7 @@ private fun MonthCalendarSection(
             text = monthTitle,
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(bottom = 12.dp)
+            modifier = Modifier.padding(bottom = 6.dp)
         )
 
         val rows = gridItems.chunked(7)
@@ -762,13 +762,20 @@ private fun MonthCalendarSection(
                         val hasLeftRange = colIndex > 0 && week.getOrNull(colIndex - 1)?.let { r -> rangeStartDate != null && rangeEndDate != null && !r.isBefore(rangeStartDate) && !r.isAfter(rangeEndDate) } == true
                         val hasRightRange = colIndex < 6 && week.getOrNull(colIndex + 1)?.let { r -> rangeStartDate != null && rangeEndDate != null && !r.isBefore(rangeStartDate) && !r.isAfter(rangeEndDate) } == true
 
+                        val isConnected = when {
+                            isRangeAnchor -> false
+                            isInRange -> hasLeftRange || hasRightRange
+                            isPeriodDay -> hasLeftPeriod || hasRightPeriod
+                            isPredictedDay -> hasLeftPred || hasRightPred
+                            else -> false
+                        }
+
                         val (backgroundColor, bandShape) = when {
                             isRangeAnchor -> PulsePink to CircleShape
                             isInRange -> PulsePink.copy(alpha = 0.35f) to getBandShape(hasLeftRange, hasRightRange)
                             isPeriodDay -> PulsePink to getBandShape(hasLeftPeriod, hasRightPeriod)
                             isPredictedDay -> PulsePink.copy(alpha = 0.28f) to getBandShape(hasLeftPred, hasRightPred)
-                            isOvulationDay -> Color(0xFFF6B089).copy(alpha = 0.4f) to CircleShape
-                            isToday -> MaterialTheme.colorScheme.surfaceVariant to CircleShape
+                            isOvulationDay -> Color(0xFFF6B089).copy(alpha = 0.35f) to CircleShape
                             else -> Color.Transparent to CircleShape
                         }
 
@@ -781,33 +788,55 @@ private fun MonthCalendarSection(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier
                                 .weight(1f)
-                                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                .sizeIn(minWidth = 40.dp)
                                 .semantics { contentDescription = cellDescription }
                                 .clickable { onDateSelected(date) }
-                                .padding(vertical = 4.dp)
+                                .padding(vertical = 2.dp)
                         ) {
                             Box(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(32.dp)
-                                    .background(backgroundColor, shape = bandShape)
-                                    .then(
-                                        if (isToday) {
-                                            Modifier.border(
-                                                width = 2.dp,
-                                                color = if (isPeriodDay || isRangeAnchor) Color.White else MaterialTheme.colorScheme.onSurface,
-                                                shape = CircleShape
-                                            )
-                                        } else Modifier
-                                    )
+                                    .height(44.dp)
                             ) {
-                                Text(
-                                    text = date.dayOfMonth.toString(),
-                                    fontSize = 13.sp,
-                                    fontWeight = if (isToday || isPeriodDay) FontWeight.Bold else FontWeight.Normal,
-                                    color = textColor
-                                )
+                                // Crisp 2.dp contrast ring around Today's date on period / range anchor
+                                if (isToday && (isPeriodDay || isRangeAnchor)) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(44.dp)
+                                            .border(width = 2.dp, color = MaterialTheme.colorScheme.onBackground, shape = CircleShape)
+                                    )
+                                }
+
+                                val highlightModifier = if (isConnected) {
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(36.dp)
+                                        .background(backgroundColor, shape = bandShape)
+                                } else {
+                                    Modifier
+                                        .size(36.dp)
+                                        .background(backgroundColor, shape = bandShape)
+                                        .then(
+                                            if (isOvulationDay) {
+                                                Modifier.border(width = 1.dp, color = Color(0xFFF6B089), shape = CircleShape)
+                                            } else if (isToday && !isPeriodDay && !isRangeAnchor) {
+                                                Modifier.border(width = 2.dp, color = PulsePink, shape = CircleShape)
+                                            } else Modifier
+                                        )
+                                }
+
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = highlightModifier
+                                ) {
+                                    Text(
+                                        text = date.dayOfMonth.toString(),
+                                        fontSize = 13.sp,
+                                        fontWeight = if (isToday || isPeriodDay) FontWeight.Bold else FontWeight.Normal,
+                                        color = textColor
+                                    )
+                                }
                             }
 
                             Spacer(modifier = Modifier.height(2.dp))
@@ -817,9 +846,7 @@ private fun MonthCalendarSection(
                                     .size(4.dp)
                                     .clip(CircleShape)
                                     .background(
-                                        if (hasDailyLog) {
-                                            if (isPeriodDay || isRangeAnchor) Color.White else MaterialTheme.colorScheme.onSurface
-                                        } else Color.Transparent
+                                        if (hasDailyLog) MaterialTheme.colorScheme.onBackground else Color.Transparent
                                     )
                             )
                         }
