@@ -9,6 +9,10 @@ val InkBlack = Color(0xFF111111)
 val MutedGray = Color(0xFF6E6E73)
 val SoftGray = Color(0xFFE5E5EA)
 
+// Fertile / Ovulation Palette
+val FertileTealLight = Color(0xFF16A394)
+val FertileTealDark = Color(0xFF4DD0C4)
+
 // Dark Mode Palette
 val DarkBackground = Color(0xFF141214)
 val DarkSurface = Color(0xFF1F1B1E)

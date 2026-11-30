@@ -2,16 +2,12 @@ package com.jeysi.pulse.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +22,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -35,8 +32,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -51,7 +50,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -61,9 +59,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
@@ -74,6 +77,7 @@ import androidx.compose.ui.text.capitalize
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jeysi.pulse.data.local.entity.DailyLogEntity
@@ -83,6 +87,8 @@ import com.jeysi.pulse.ui.components.SexLogSheet
 import com.jeysi.pulse.ui.components.SymptomsEnergySheet
 import com.jeysi.pulse.ui.components.bounceClick
 import com.jeysi.pulse.ui.viewmodel.PulseUiState
+import com.yourpackage.pulse.ui.theme.FertileTealDark
+import com.yourpackage.pulse.ui.theme.FertileTealLight
 import com.yourpackage.pulse.ui.theme.PulsePink
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -92,6 +98,23 @@ import java.time.temporal.ChronoUnit
 
 enum class CalendarView {
     MONTH, YEAR
+}
+
+fun Modifier.dottedBorder(
+    color: Color,
+    strokeWidth: Dp = 1.8.dp,
+    dashLength: Dp = 6.dp,
+    gapLength: Dp = 6.dp,
+    shape: Shape = CircleShape
+): Modifier = this.drawWithContent {
+    drawContent()
+    val strokePx = strokeWidth.toPx()
+    val dashPx = dashLength.toPx()
+    val gapPx = gapLength.toPx()
+    val pathEffect = PathEffect.dashPathEffect(floatArrayOf(dashPx, gapPx), 0f)
+    val stroke = Stroke(width = strokePx, pathEffect = pathEffect)
+    val outline = shape.createOutline(size, layoutDirection, this)
+    drawOutline(outline = outline, color = color, style = stroke)
 }
 
 @Composable
@@ -107,6 +130,9 @@ fun CalendarScreen(
 
     var selectedYear by remember { mutableIntStateOf(today.year) }
 
+    val isDarkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val fertileTeal = if (isDarkTheme) FertileTealDark else FertileTealLight
+
     val monthList = remember(currentYearMonth) {
         (-18..18).map { currentYearMonth.plusMonths(it.toLong()) }
     }
@@ -117,10 +143,6 @@ fun CalendarScreen(
 
     LaunchedEffect(Unit) {
         listState.scrollToItem(currentMonthIndex)
-    }
-
-    val isCurrentMonthVisible = remember {
-        derivedStateOf { listState.firstVisibleItemIndex == currentMonthIndex }
     }
 
     var selectedDateForSheet by remember { mutableStateOf<LocalDate?>(null) }
@@ -253,7 +275,7 @@ fun CalendarScreen(
             if (selectedView == CalendarView.MONTH) {
                 WeekdayHeaderRow()
                 Spacer(modifier = Modifier.height(2.dp))
-                CalendarLegendRow()
+                CalendarLegendRow(fertileTeal = fertileTeal)
                 Spacer(modifier = Modifier.height(8.dp))
             }
 
@@ -266,7 +288,7 @@ fun CalendarScreen(
                         LazyColumn(
                             state = listState,
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(bottom = if (isRangeEditMode) 120.dp else 32.dp)
+                            contentPadding = PaddingValues(bottom = if (isRangeEditMode) 130.dp else 70.dp)
                         ) {
                             if (uiState.periodLogs.isEmpty() && uiState.dailyLogs.isEmpty()) {
                                 item {
@@ -301,6 +323,7 @@ fun CalendarScreen(
                                         isRangeEditMode = isRangeEditMode,
                                         rangeStartDate = rangeStartDate,
                                         rangeEndDate = rangeEndDate,
+                                        fertileTeal = fertileTeal,
                                         onDateSelected = { date ->
                                             if (isRangeEditMode) {
                                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -341,6 +364,7 @@ fun CalendarScreen(
                             currentYear = selectedYear,
                             today = today,
                             uiState = uiState,
+                            fertileTeal = fertileTeal,
                             onMonthClick = { targetYearMonth ->
                                 val targetIndex = monthList.indexOf(targetYearMonth)
                                 selectedView = CalendarView.MONTH
@@ -356,39 +380,43 @@ fun CalendarScreen(
             }
         }
 
-        // Animated Floating "Today" Pill Chip in Month View
-        AnimatedVisibility(
-            visible = selectedView == CalendarView.MONTH && !isCurrentMonthVisible.value && !isRangeEditMode,
-            enter = fadeIn() + slideInVertically(initialOffsetY = { it }),
-            exit = fadeOut() + slideOutVertically(targetOffsetY = { it }),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 16.dp)
-        ) {
-            FilterChip(
-                selected = true,
+        // Floating "Edit period dates" Pill Button in Month View
+        if (selectedView == CalendarView.MONTH && !isRangeEditMode) {
+            Surface(
                 onClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    scope.launch {
-                        listState.animateScrollToItem(currentMonthIndex)
-                    }
+                    isRangeEditMode = true
                 },
-                label = {
-                    Text(
-                        text = "Today",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp
+                shape = RoundedCornerShape(50),
+                color = PulsePink,
+                shadowElevation = 6.dp,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 16.dp)
+                    .bounceClick()
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Edit,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp)
                     )
-                },
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = PulsePink,
-                    selectedLabelColor = Color.White
-                ),
-                shape = RoundedCornerShape(50)
-            )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Edit period dates",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
+            }
         }
 
-        // Floating Range Edit Bar
+        // Floating Range Edit Bar (docked when editing)
         if (isRangeEditMode) {
             Surface(
                 modifier = Modifier
@@ -595,34 +623,79 @@ private fun WeekdayHeaderRow() {
 }
 
 @Composable
-private fun CalendarLegendRow() {
+private fun CalendarLegendRow(fertileTeal: Color) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        LegendItem(color = PulsePink, label = "Period")
-        LegendItem(color = PulsePink.copy(alpha = 0.28f), label = "Predicted")
-        LegendItem(color = Color(0xFFF6B089), label = "Ovulation")
-        LegendItem(color = Color(0xFFF6B089).copy(alpha = 0.18f), label = "Fertile")
-        LegendItem(color = MaterialTheme.colorScheme.onBackground, label = "Log")
+        // Period
+        LegendItem(
+            indicator = {
+                Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(PulsePink))
+            },
+            label = "Period"
+        )
+
+        // Predicted
+        LegendItem(
+            indicator = {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .dottedBorder(color = PulsePink, strokeWidth = 1.2.dp, dashLength = 2.dp, gapLength = 2.dp)
+                )
+            },
+            label = "Predicted"
+        )
+
+        // Fertile
+        LegendItem(
+            indicator = {
+                Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(fertileTeal))
+            },
+            label = "Fertile"
+        )
+
+        // Ovulation
+        LegendItem(
+            indicator = {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .dottedBorder(color = fertileTeal, strokeWidth = 1.2.dp, dashLength = 2.dp, gapLength = 2.dp)
+                )
+            },
+            label = "Ovulation"
+        )
+
+        // Sex
+        LegendItem(
+            indicator = {
+                Icon(
+                    imageVector = Icons.Filled.Favorite,
+                    contentDescription = null,
+                    tint = PulsePink,
+                    modifier = Modifier.size(10.dp)
+                )
+            },
+            label = "Sex"
+        )
     }
 }
 
 @Composable
-private fun LegendItem(color: Color, label: String) {
+private fun LegendItem(
+    indicator: @Composable () -> Unit,
+    label: String
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .size(8.dp)
-                .clip(CircleShape)
-                .background(color)
-        )
+        indicator()
         Text(
             text = label,
             fontSize = 11.sp,
@@ -649,6 +722,7 @@ private fun MonthCalendarSection(
     isRangeEditMode: Boolean,
     rangeStartDate: LocalDate?,
     rangeEndDate: LocalDate?,
+    fertileTeal: Color,
     onDateSelected: (LocalDate) -> Unit
 ) {
     val dateFormatter = remember { DateTimeFormatter.ISO_LOCAL_DATE }
@@ -761,17 +835,15 @@ private fun MonthCalendarSection(
                         val isOvulationDay = !isPeriodDay && !isPredictedDay && ovulationDates.contains(date)
                         val isFertileDay = !isPeriodDay && !isPredictedDay && !isOvulationDay && fertileWindowDates.contains(date)
 
-                        val hasDailyLog = uiState.dailyLogs.any { log ->
-                            log.date == date.toString() && (
-                                log.flowLevel != null || log.symptoms.isNotBlank() || log.sexActivity != null
-                            )
-                        }
+                        val dailyLog = uiState.dailyLogs.find { it.date == date.toString() }
+                        val hasSex = dailyLog?.sexActivity != null && dailyLog.sexActivity.isNotBlank()
+                        val hasSymptomsOrEnergy = dailyLog != null && (dailyLog.symptoms.isNotBlank() || dailyLog.energyLevel != 0 || dailyLog.flowLevel != null)
 
                         val isInRange = isRangeEditMode && rangeStartDate != null && rangeEndDate != null &&
                                 !date.isBefore(rangeStartDate) && !date.isAfter(rangeEndDate)
                         val isRangeAnchor = isRangeEditMode && (date == rangeStartDate || date == rangeEndDate)
 
-                        val cellDescription = remember(date, isToday, isPeriodDay, isPredictedDay, isOvulationDay, isFertileDay, hasDailyLog) {
+                        val cellDescription = remember(date, isToday, isPeriodDay, isPredictedDay, isOvulationDay, isFertileDay, hasSex, hasSymptomsOrEnergy) {
                             buildString {
                                 append(date.format(DateTimeFormatter.ofPattern("MMMM d")))
                                 if (isToday) append(", Today")
@@ -779,7 +851,8 @@ private fun MonthCalendarSection(
                                 else if (isPredictedDay) append(", Predicted period")
                                 else if (isOvulationDay) append(", Peak ovulation")
                                 else if (isFertileDay) append(", Fertile window")
-                                if (hasDailyLog) append(", Daily log recorded")
+                                if (hasSex) append(", Sexual activity recorded")
+                                if (hasSymptomsOrEnergy) append(", Daily log recorded")
                             }
                         }
 
@@ -800,18 +873,18 @@ private fun MonthCalendarSection(
                             else -> false
                         }
 
-                        val (backgroundColor, bandShape) = when {
-                            isRangeAnchor -> PulsePink to CircleShape
-                            isInRange -> PulsePink.copy(alpha = 0.35f) to getBandShape(hasLeftRange, hasRightRange)
-                            isPeriodDay -> PulsePink to getBandShape(hasLeftPeriod, hasRightPeriod)
-                            isPredictedDay -> PulsePink.copy(alpha = 0.28f) to getBandShape(hasLeftPred, hasRightPred)
-                            isOvulationDay -> Color(0xFFF6B089).copy(alpha = 0.35f) to CircleShape
-                            isFertileDay -> Color(0xFFF6B089).copy(alpha = 0.18f) to CircleShape
-                            else -> Color.Transparent to CircleShape
+                        val bandShape = when {
+                            isRangeAnchor || (!hasLeftPeriod && !hasRightPeriod && !hasLeftPred && !hasRightPred && !hasLeftRange && !hasRightRange) -> CircleShape
+                            isInRange -> getBandShape(hasLeftRange, hasRightRange)
+                            isPeriodDay -> getBandShape(hasLeftPeriod, hasRightPeriod)
+                            isPredictedDay -> getBandShape(hasLeftPred, hasRightPred)
+                            else -> CircleShape
                         }
 
                         val textColor = when {
                             isRangeAnchor || isPeriodDay -> Color.White
+                            isPredictedDay -> PulsePink
+                            isOvulationDay || isFertileDay -> fertileTeal
                             else -> MaterialTheme.colorScheme.onSurface
                         }
 
@@ -824,37 +897,43 @@ private fun MonthCalendarSection(
                                 .clickable { onDateSelected(date) }
                                 .padding(vertical = 2.dp)
                         ) {
+                            // Tiny bold "TODAY" label directly above today's number
+                            if (isToday) {
+                                Text(
+                                    text = "TODAY",
+                                    fontSize = 8.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    lineHeight = 10.sp
+                                )
+                            } else {
+                                Spacer(modifier = Modifier.height(10.dp))
+                            }
+
                             Box(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(44.dp)
+                                    .height(38.dp)
                             ) {
-                                // Crisp 2.dp contrast ring around Today's date on period / range anchor
-                                if (isToday && (isPeriodDay || isRangeAnchor)) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(44.dp)
-                                            .border(width = 2.dp, color = MaterialTheme.colorScheme.onBackground, shape = CircleShape)
-                                    )
-                                }
-
-                                val highlightModifier = if (isConnected) {
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .height(36.dp)
-                                        .background(backgroundColor, shape = bandShape)
-                                } else {
-                                    Modifier
-                                        .size(36.dp)
-                                        .background(backgroundColor, shape = bandShape)
-                                        .then(
-                                            if (isOvulationDay) {
-                                                Modifier.border(width = 1.dp, color = Color(0xFFF6B089), shape = CircleShape)
-                                            } else if (isToday && !isPeriodDay && !isRangeAnchor) {
-                                                Modifier.border(width = 2.dp, color = PulsePink, shape = CircleShape)
-                                            } else Modifier
-                                        )
+                                val highlightModifier = when {
+                                    isRangeAnchor -> Modifier.size(36.dp).background(PulsePink, CircleShape)
+                                    isInRange -> {
+                                        if (isConnected) Modifier.fillMaxWidth().height(36.dp).background(PulsePink.copy(alpha = 0.35f), bandShape)
+                                        else Modifier.size(36.dp).background(PulsePink.copy(alpha = 0.35f), CircleShape)
+                                    }
+                                    isPeriodDay -> {
+                                        if (isConnected) Modifier.fillMaxWidth().height(36.dp).background(PulsePink, bandShape)
+                                        else Modifier.size(36.dp).background(PulsePink, CircleShape)
+                                    }
+                                    isPredictedDay -> {
+                                        if (isConnected) Modifier.fillMaxWidth().height(36.dp).dottedBorder(color = PulsePink, strokeWidth = 1.8.dp, shape = bandShape)
+                                        else Modifier.size(36.dp).dottedBorder(color = PulsePink, strokeWidth = 1.8.dp, shape = CircleShape)
+                                    }
+                                    isOvulationDay -> {
+                                        Modifier.size(36.dp).dottedBorder(color = fertileTeal, strokeWidth = 1.8.dp, shape = CircleShape)
+                                    }
+                                    else -> Modifier.size(36.dp)
                                 }
 
                                 Box(
@@ -864,7 +943,7 @@ private fun MonthCalendarSection(
                                     Text(
                                         text = date.dayOfMonth.toString(),
                                         fontSize = 13.sp,
-                                        fontWeight = if (isToday || isPeriodDay) FontWeight.Bold else FontWeight.Normal,
+                                        fontWeight = if (isToday || isPeriodDay || isPredictedDay || isOvulationDay || isFertileDay) FontWeight.Bold else FontWeight.Normal,
                                         color = textColor
                                     )
                                 }
@@ -872,14 +951,29 @@ private fun MonthCalendarSection(
 
                             Spacer(modifier = Modifier.height(2.dp))
 
-                            Box(
-                                modifier = Modifier
-                                    .size(4.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (hasDailyLog) MaterialTheme.colorScheme.onBackground else Color.Transparent
+                            // Indicators under number
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                modifier = Modifier.height(12.dp)
+                            ) {
+                                if (hasSex) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Favorite,
+                                        contentDescription = "Sexual Activity",
+                                        tint = PulsePink,
+                                        modifier = Modifier.size(10.dp)
                                     )
-                            )
+                                }
+                                if (hasSymptomsOrEnergy) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(4.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.onBackground)
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -898,6 +992,7 @@ private fun YearCalendarView(
     currentYear: Int,
     today: LocalDate,
     uiState: PulseUiState,
+    fertileTeal: Color,
     onMonthClick: (YearMonth) -> Unit
 ) {
     val months = remember(currentYear) {
@@ -919,6 +1014,7 @@ private fun YearCalendarView(
                 yearMonth = yearMonth,
                 today = today,
                 uiState = uiState,
+                fertileTeal = fertileTeal,
                 onClick = { onMonthClick(yearMonth) }
             )
         }
@@ -930,6 +1026,7 @@ private fun MiniMonthCard(
     yearMonth: YearMonth,
     today: LocalDate,
     uiState: PulseUiState,
+    fertileTeal: Color,
     onClick: () -> Unit
 ) {
     val dateFormatter = remember { DateTimeFormatter.ISO_LOCAL_DATE }
@@ -993,6 +1090,10 @@ private fun MiniMonthCard(
         dates
     }
 
+    val ovulationDates = remember(uiState.cycleSummary.ovulationDates) {
+        uiState.cycleSummary.ovulationDates
+    }
+
     val gridItems = remember(totalCells, yearMonth) {
         (0 until totalCells).map { index ->
             if (index < leadingEmptyCells) null else yearMonth.atDay(index - leadingEmptyCells + 1)
@@ -1042,22 +1143,25 @@ private fun MiniMonthCard(
                         } else {
                             val isPeriodDay = loggedPeriodDates.contains(date)
                             val isPredictedDay = !isPeriodDay && predictedPeriodDates.contains(date)
+                            val isOvulationDay = !isPeriodDay && !isPredictedDay && ovulationDates.contains(date)
                             val isToday = date == today
 
                             val cellBgColor = when {
                                 isPeriodDay -> PulsePink
                                 isPredictedDay -> PulsePink.copy(alpha = 0.28f)
+                                isOvulationDay -> fertileTeal.copy(alpha = 0.35f)
                                 else -> Color.Transparent
                             }
 
                             val cellShape = when {
-                                isPeriodDay -> CircleShape
+                                isPeriodDay || isOvulationDay -> CircleShape
                                 isPredictedDay -> RoundedCornerShape(4.dp)
                                 else -> CircleShape
                             }
 
                             val textColor = when {
                                 isPeriodDay -> Color.White
+                                isOvulationDay -> fertileTeal
                                 isToday || isPredictedDay -> MaterialTheme.colorScheme.onSurface
                                 else -> MaterialTheme.colorScheme.onSurfaceVariant
                             }
@@ -1065,7 +1169,7 @@ private fun MiniMonthCard(
                             val miniDateStyle = TextStyle(
                                 fontSize = 9.sp,
                                 lineHeight = 11.sp,
-                                fontWeight = if (isToday || isPeriodDay) FontWeight.Bold else FontWeight.Normal,
+                                fontWeight = if (isToday || isPeriodDay || isOvulationDay) FontWeight.Bold else FontWeight.Normal,
                                 platformStyle = PlatformTextStyle(includeFontPadding = false),
                                 textAlign = TextAlign.Center
                             )
