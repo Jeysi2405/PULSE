@@ -1,5 +1,7 @@
 package com.jeysi.pulse.ui.viewmodel
 
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -9,6 +11,7 @@ import com.jeysi.pulse.data.local.entity.UserSettingsEntity
 import com.jeysi.pulse.data.repository.PulseRepository
 import com.jeysi.pulse.domain.CycleCalculator
 import com.jeysi.pulse.domain.CycleSummary
+import com.jeysi.pulse.worker.PeriodReminderScheduler
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -23,7 +26,12 @@ data class PulseUiState(
     val isLoading: Boolean = false
 )
 
-class PulseViewModel(private val repository: PulseRepository) : ViewModel() {
+class PulseViewModel(
+    application: Application,
+    private val repository: PulseRepository
+) : AndroidViewModel(application) {
+
+    private val context get() = getApplication<Application>().applicationContext
 
     val uiState: StateFlow<PulseUiState> = combine(
         repository.allPeriodLogs,
@@ -57,12 +65,20 @@ class PulseViewModel(private val repository: PulseRepository) : ViewModel() {
                     endDate = endDate
                 )
             )
+            val settings = repository.getUserSettingsDirect()
+            if (settings?.remindersEnabled == true) {
+                PeriodReminderScheduler.scheduleDailyReminder(context)
+            }
         }
     }
 
     fun deletePeriod(id: Long) {
         viewModelScope.launch {
             repository.deletePeriodLogById(id)
+            val settings = repository.getUserSettingsDirect()
+            if (settings?.remindersEnabled == true) {
+                PeriodReminderScheduler.scheduleDailyReminder(context)
+            }
         }
     }
 
@@ -82,22 +98,31 @@ class PulseViewModel(private val repository: PulseRepository) : ViewModel() {
                     remindersEnabled = remindersEnabled
                 )
             )
+            if (remindersEnabled) {
+                PeriodReminderScheduler.scheduleDailyReminder(context)
+            } else {
+                PeriodReminderScheduler.cancelReminder(context)
+            }
         }
     }
 
     fun clearAllData() {
         viewModelScope.launch {
+            PeriodReminderScheduler.cancelReminder(context)
             repository.clearAllPeriodLogs()
             repository.clearAllDailyLogs()
             repository.clearUserSettings()
         }
     }
 
-    class Factory(private val repository: PulseRepository) : ViewModelProvider.Factory {
+    class Factory(
+        private val application: Application,
+        private val repository: PulseRepository
+    ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             if (modelClass.isAssignableFrom(PulseViewModel::class.java)) {
-                return PulseViewModel(repository) as T
+                return PulseViewModel(application, repository) as T
             }
             throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
         }

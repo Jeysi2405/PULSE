@@ -1,11 +1,14 @@
 package com.jeysi.pulse
 
+import android.Manifest
 import android.graphics.Color as AndroidColor
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -31,10 +34,19 @@ import com.yourpackage.pulse.ui.theme.PULSETheme
 
 class MainActivity : ComponentActivity() {
 
+    private val requestNotificationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ -> }
+
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            requestNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
     private val viewModel: PulseViewModel by viewModels {
         val database = PulseDatabase.getDatabase(applicationContext)
         val repository = PulseRepository(database.pulseDao())
-        PulseViewModel.Factory(repository)
+        PulseViewModel.Factory(application, repository)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -92,7 +104,12 @@ class MainActivity : ComponentActivity() {
                             composable(Screen.Profile.route) {
                                 ProfileScreen(
                                     uiState = uiState,
-                                    onUpdateSettings = viewModel::updateSettings,
+                                    onUpdateSettings = { cycleLength, periodLength, remindersEnabled ->
+                                        if (remindersEnabled) {
+                                            requestNotificationPermission()
+                                        }
+                                        viewModel.updateSettings(cycleLength, periodLength, remindersEnabled)
+                                    },
                                     onClearData = viewModel::clearAllData
                                 )
                             }
