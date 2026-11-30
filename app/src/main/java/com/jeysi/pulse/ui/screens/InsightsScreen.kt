@@ -303,11 +303,13 @@ fun InsightsScreen(
                             )
                         } else {
                             uiState.periodLogs.forEach { log ->
-                                HistoryItem(
-                                    log = log,
-                                    onDelete = { onDeletePeriod(log.id) }
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
+                                androidx.compose.runtime.key(log.id) {
+                                    HistoryItem(
+                                        log = log,
+                                        onDelete = { onDeletePeriod(log.id) }
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                }
                             }
                         }
                     }

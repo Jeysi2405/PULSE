@@ -118,7 +118,10 @@ fun CalendarScreen(
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 32.dp),
                         verticalArrangement = Arrangement.spacedBy(24.dp)
                     ) {
-                        itemsIndexed(monthList) { _, yearMonth ->
+                        itemsIndexed(
+                            items = monthList,
+                            key = { _, yearMonth -> yearMonth.toString() }
+                        ) { _, yearMonth ->
                             MonthCalendarCard(
                                 yearMonth = yearMonth,
                                 today = today,
@@ -397,7 +400,10 @@ private fun YearCalendarView(
         contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 32.dp),
         modifier = Modifier.fillMaxSize()
     ) {
-        items(months) { yearMonth ->
+        items(
+            items = months,
+            key = { it.toString() }
+        ) { yearMonth ->
             MiniMonthCard(
                 yearMonth = yearMonth,
                 today = today,
