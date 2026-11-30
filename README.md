@@ -6,17 +6,22 @@
 
 PULSE is an Android cycle tracker designed to help you understand your body's patterns, symptoms, and energy.
 
-## Features (v2.0)
+## Features (v3.0)
 
-- Cycle tracking, month and year calendar views, and next-period predictions
-- Daily symptom, flow, sex, and energy logging
-- Cycle phase detection (Menstrual, Follicular, Ovulation, Luteal) and phase insights
-- WorkManager period reminder notifications
-- Biometric and PIN app lock
-- Local JSON backup and restore, and PDF cycle summary export
-- Jetpack Glance home screen countdown widget
-- Light and Dark Mode themes
-- Manual GitHub Releases update checker
+- **Animated Interactive Cycle Ring**: Color-coded phase arcs, progress indicator, and tap-for-info phase guide
+- **Guided Onboarding**: Smooth initial setup flow for last period date, cycle preferences, and reminders
+- **Plus Jakarta Sans Typography**: Modern typography powered by Google Fonts downloadable fonts with offline fallback
+- **Interactive Pure-Compose Charts**: Interactive cycle length bar chart and phase energy wave chart
+- **Android SplashScreen API**: Seamless system splash screen matching theme palette
+- **Motion, Spring Animations & Haptics**: Spring scale interactions, tab transitions, and haptic feedback
+- **Swipeable Week Strip**: Horizontal pager week navigation with a "Today" quick-return chip
+- **Tap-to-Range Period Logging**: Direct calendar grid range selection for fast period logging
+- **Undo Support**: Instant restoration for deleted cycle records via snackbar actions
+- **Predictive Back & Accessibility**: Full Android Predictive Back support and WCAG AA contrast compliance
+- **Cycle & Health Tracking**: Month/year calendar views, daily symptom/flow/sex/energy logging, and predictions
+- **Reminders & Security**: WorkManager notifications, biometric and PIN app lock
+- **Data Mobility**: Local JSON backup/restore and PDF cycle report exporter
+- **Widget & System Themes**: Jetpack Glance home screen widget and Light/Dark mode themes
 
 ## Screenshots
 
@@ -32,6 +37,7 @@ PULSE is an Android cycle tracker designed to help you understand your body's pa
 - Room
 - WorkManager
 - Glance
+- Core SplashScreen & Google Fonts
 
 ## Getting Started
 
