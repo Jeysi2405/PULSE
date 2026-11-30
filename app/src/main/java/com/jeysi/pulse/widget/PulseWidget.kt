@@ -35,19 +35,23 @@ import kotlinx.coroutines.flow.firstOrNull
 class PulseWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val database = PulseDatabase.getDatabase(context)
-        val dao = database.pulseDao()
+        val summary = try {
+            val database = PulseDatabase.getDatabase(context)
+            val dao = database.pulseDao()
 
-        val periodLogs = dao.getAllPeriodLogs().firstOrNull() ?: emptyList()
-        val dailyLogs = dao.getAllDailyLogs().firstOrNull() ?: emptyList()
-        val settings = dao.getUserSettingsDirect() ?: UserSettingsEntity()
+            val periodLogs = dao.getAllPeriodLogs().firstOrNull() ?: emptyList()
+            val dailyLogs = dao.getAllDailyLogs().firstOrNull() ?: emptyList()
+            val settings = dao.getUserSettingsDirect() ?: UserSettingsEntity()
 
-        val summary = CycleCalculator.calculateSummary(
-            periodLogs = periodLogs,
-            dailyLogs = dailyLogs,
-            defaultCycleLength = settings.defaultCycleLength,
-            defaultPeriodLength = settings.defaultPeriodLength
-        )
+            CycleCalculator.calculateSummary(
+                periodLogs = periodLogs,
+                dailyLogs = dailyLogs,
+                defaultCycleLength = settings.defaultCycleLength,
+                defaultPeriodLength = settings.defaultPeriodLength
+            )
+        } catch (_: Exception) {
+            CycleSummary()
+        }
 
         provideContent {
             GlanceTheme {

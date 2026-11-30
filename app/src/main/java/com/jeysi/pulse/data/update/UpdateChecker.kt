@@ -77,10 +77,15 @@ object UpdateChecker {
         }
     }
 
-    private fun isVersionNewer(latest: String, current: String): Boolean {
-        if (latest.isBlank() || current.isBlank()) return false
-        val latestParts = latest.split(".").mapNotNull { it.toIntOrNull() }
-        val currentParts = current.split(".").mapNotNull { it.toIntOrNull() }
+    internal fun isVersionNewer(latest: String, current: String): Boolean {
+        val cleanLatest = latest.trim().removePrefix("v").removePrefix("V")
+            .substringBefore("-").substringBefore("+")
+        val cleanCurrent = current.trim().removePrefix("v").removePrefix("V")
+            .substringBefore("-").substringBefore("+")
+        if (cleanLatest.isBlank() || cleanCurrent.isBlank()) return false
+        val latestParts = cleanLatest.split(".").mapNotNull { it.toIntOrNull() }
+        val currentParts = cleanCurrent.split(".").mapNotNull { it.toIntOrNull() }
+        if (latestParts.isEmpty() || currentParts.isEmpty()) return false
 
         val length = maxOf(latestParts.size, currentParts.size)
         for (i in 0 until length) {

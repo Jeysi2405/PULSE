@@ -67,7 +67,8 @@ object CycleCalculator {
         val parsedLogs = periodLogs.mapNotNull { log ->
             try {
                 val start = LocalDate.parse(log.startDate, dateFormatter)
-                val end = log.endDate?.let { LocalDate.parse(it, dateFormatter) }
+                val rawEnd = log.endDate?.takeIf { it.isNotBlank() }?.let { LocalDate.parse(it, dateFormatter) }
+                val end = if (rawEnd != null && !rawEnd.isBefore(start)) rawEnd else null
                 start to end
             } catch (_: Exception) {
                 null
@@ -197,8 +198,9 @@ object CycleCalculator {
                 }
             }
 
-            val avgEnergy = if (logsInPhase.isNotEmpty()) {
-                logsInPhase.map { it.energyLevel }.average()
+            val ratedLogs = logsInPhase.filter { it.energyLevel > 0 }
+            val avgEnergy = if (ratedLogs.isNotEmpty()) {
+                ratedLogs.map { it.energyLevel }.average()
             } else {
                 0.0
             }

@@ -72,17 +72,20 @@ object BackupManager {
             } ?: return false
 
             val rootJson = JSONObject(jsonString)
+            if (!rootJson.has("userSettings") && !rootJson.has("periodLogs") && !rootJson.has("dailyLogs")) {
+                return false
+            }
 
             // Parse User Settings
             val settingsJson = rootJson.optJSONObject("userSettings")
             val settings = if (settingsJson != null) {
                 UserSettingsEntity(
                     id = 1,
-                    defaultCycleLength = settingsJson.optInt("defaultCycleLength", 28),
-                    defaultPeriodLength = settingsJson.optInt("defaultPeriodLength", 5),
+                    defaultCycleLength = settingsJson.optInt("defaultCycleLength", 28).coerceIn(20, 45),
+                    defaultPeriodLength = settingsJson.optInt("defaultPeriodLength", 5).coerceIn(2, 10),
                     remindersEnabled = settingsJson.optBoolean("remindersEnabled", false),
                     appLockEnabled = settingsJson.optBoolean("appLockEnabled", false),
-                    themeMode = settingsJson.optString("themeMode", "SYSTEM"),
+                    themeMode = settingsJson.optString("themeMode", "SYSTEM").uppercase(),
                     hasCompletedOnboarding = true
                 )
             } else {
@@ -95,11 +98,17 @@ object BackupManager {
             if (periodLogsJson != null) {
                 for (i in 0 until periodLogsJson.length()) {
                     val item = periodLogsJson.getJSONObject(i)
+                    val startDateStr = item.getString("startDate")
+                    LocalDate.parse(startDateStr)
+                    val endDateStr = if (item.isNull("endDate")) null else item.optString("endDate").takeIf { it.isNotBlank() }
+                    if (endDateStr != null) {
+                        LocalDate.parse(endDateStr)
+                    }
                     periodLogs.add(
                         PeriodLogEntity(
                             id = item.optLong("id", 0),
-                            startDate = item.getString("startDate"),
-                            endDate = if (item.isNull("endDate")) null else item.optString("endDate")
+                            startDate = startDateStr,
+                            endDate = endDateStr
                         )
                     )
                 }
@@ -111,9 +120,11 @@ object BackupManager {
             if (dailyLogsJson != null) {
                 for (i in 0 until dailyLogsJson.length()) {
                     val item = dailyLogsJson.getJSONObject(i)
+                    val dateStr = item.getString("date")
+                    LocalDate.parse(dateStr)
                     dailyLogs.add(
                         DailyLogEntity(
-                            date = item.getString("date"),
+                            date = dateStr,
                             flowLevel = if (item.isNull("flowLevel")) null else item.optString("flowLevel"),
                             symptoms = item.optString("symptoms", ""),
                             energyLevel = item.optInt("energyLevel", 3),

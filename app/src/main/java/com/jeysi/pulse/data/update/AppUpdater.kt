@@ -5,10 +5,13 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -84,6 +87,9 @@ object AppUpdater {
             } else {
                 Result.failure(Exception("Downloaded APK is empty"))
             }
+        } catch (e: CancellationException) {
+            if (apkFile.exists()) apkFile.delete()
+            throw e
         } catch (e: Exception) {
             if (apkFile.exists()) apkFile.delete()
             Result.failure(e)
@@ -226,7 +232,7 @@ object AppUpdater {
         }
 
         val status = conn.responseCode
-        if (status != HttpURLConnection.HTTP_PARTIAL && status != HttpURLConnection.HTTP_OK) {
+        if (status != HttpURLConnection.HTTP_PARTIAL) {
             conn.disconnect()
             throw IllegalStateException("Chunk download failed with status $status")
         }
@@ -321,6 +327,7 @@ object AppUpdater {
                     val buffer = ByteArray(64 * 1024)
                     var bytesRead: Int
                     while (input.read(buffer).also { bytesRead = it } != -1) {
+                        currentCoroutineContext().ensureActive()
                         output.write(buffer, 0, bytesRead)
                         totalDownloaded.addAndGet(bytesRead.toLong())
                     }

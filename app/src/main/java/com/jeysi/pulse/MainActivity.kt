@@ -99,6 +99,12 @@ class MainActivity : FragmentActivity() {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             val navController = rememberNavController()
 
+            LaunchedEffect(uiState.isLoading) {
+                if (!uiState.isLoading && uiState.userSettings.appLockEnabled) {
+                    isLocked = true
+                }
+            }
+
             val isSystemDark = isSystemInDarkTheme()
             val isDarkTheme = when (uiState.userSettings.themeMode.uppercase()) {
                 "LIGHT" -> false
@@ -263,6 +269,13 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun showBiometricPrompt() {
+        val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or
+            BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        val canAuthenticate = BiometricManager.from(this).canAuthenticate(authenticators)
+        if (canAuthenticate != BiometricManager.BIOMETRIC_SUCCESS) {
+            return
+        }
+
         val executor = ContextCompat.getMainExecutor(this)
         val biometricPrompt = BiometricPrompt(
             this,

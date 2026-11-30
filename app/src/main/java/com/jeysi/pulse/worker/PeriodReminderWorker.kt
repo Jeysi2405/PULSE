@@ -3,6 +3,7 @@ package com.jeysi.pulse.worker
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -12,6 +13,7 @@ import com.jeysi.pulse.R
 import com.jeysi.pulse.data.local.PulseDatabase
 import com.jeysi.pulse.domain.CycleCalculator
 import kotlinx.coroutines.flow.firstOrNull
+import java.time.LocalDate
 
 class PeriodReminderWorker(
     private val context: Context,
@@ -35,12 +37,29 @@ class PeriodReminderWorker(
 
                 val daysUntil = summary.daysUntilNextPeriod
                 if (daysUntil != null && (daysUntil == 2 || daysUntil == 3)) {
-                    sendNotification(daysUntil)
+                    val prefs = context.getSharedPreferences("pulse_reminder_prefs", Context.MODE_PRIVATE)
+                    val todayStr = LocalDate.now().toString()
+                    val lastNotified = prefs.getString("last_notified_date", null)
+                    if (lastNotified != todayStr && canSendNotification()) {
+                        sendNotification(daysUntil)
+                        prefs.edit().putString("last_notified_date", todayStr).apply()
+                    }
                 }
             }
             Result.success()
         } catch (_: Exception) {
             Result.failure()
+        }
+    }
+
+    private fun canSendNotification(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+        } else {
+            true
         }
     }
 

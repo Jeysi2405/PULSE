@@ -1,8 +1,10 @@
 package com.jeysi.pulse.domain
 
+import com.jeysi.pulse.data.local.entity.DailyLogEntity
 import com.jeysi.pulse.data.local.entity.PeriodLogEntity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
@@ -84,5 +86,58 @@ class CycleCalculatorTest {
         assertTrue(predictedDates.none { it in loggedDates })
         assertFalse(trailingDay in predictedDates)
         assertEquals(LocalDate.of(2026, 1, 29), summary.predictedPeriods.first().startDate)
+    }
+
+    @Test
+    fun `empty state returns defaults and null cycle day`() {
+        val summary = CycleCalculator.calculateSummary(
+            periodLogs = emptyList(),
+            defaultCycleLength = 30,
+            defaultPeriodLength = 4
+        )
+        assertNull(summary.lastPeriodStartDate)
+        assertNull(summary.currentCycleDay)
+        assertEquals(30, summary.averageCycleLength)
+        assertEquals(4, summary.averagePeriodLength)
+        assertTrue(summary.predictedPeriods.isEmpty())
+        assertTrue(summary.ovulationDates.isEmpty())
+        assertTrue(summary.fertileWindowDates.isEmpty())
+    }
+
+    @Test
+    fun `unsorted logs, leap year, and invalid endDate before startDate are handled safely`() {
+        val periodLogs = listOf(
+            PeriodLogEntity(id = 2, startDate = "2024-02-29", endDate = "2024-02-20"), // invalid end < start
+            PeriodLogEntity(id = 1, startDate = "2024-02-01", endDate = "2024-02-05")
+        )
+        val summary = CycleCalculator.calculateSummary(
+            periodLogs = periodLogs,
+            defaultCycleLength = 28,
+            defaultPeriodLength = 5,
+            today = LocalDate.of(2024, 3, 2)
+        )
+        assertEquals(LocalDate.of(2024, 2, 29), summary.lastPeriodStartDate)
+        assertEquals(28, summary.averageCycleLength)
+        assertEquals(3, summary.currentCycleDay)
+        assertTrue(summary.isActivePeriod)
+    }
+
+    @Test
+    fun `unrated daily logs with energyLevel 0 do not lower phase average`() {
+        val periodLogs = listOf(
+            PeriodLogEntity(id = 1, startDate = "2026-01-01", endDate = "2026-01-05")
+        )
+        val dailyLogs = listOf(
+            DailyLogEntity(date = "2026-01-01", energyLevel = 4),
+            DailyLogEntity(date = "2026-01-02", energyLevel = 0, symptoms = "Cramps")
+        )
+        val summary = CycleCalculator.calculateSummary(
+            periodLogs = periodLogs,
+            dailyLogs = dailyLogs,
+            today = LocalDate.of(2026, 1, 3)
+        )
+        val menstrualStats = summary.phaseStats.first { it.phase == CyclePhase.MENSTRUAL }
+        assertEquals(4.0, menstrualStats.averageEnergy, 0.001)
+        assertEquals("Cramps", menstrualStats.topSymptom)
     }
 }

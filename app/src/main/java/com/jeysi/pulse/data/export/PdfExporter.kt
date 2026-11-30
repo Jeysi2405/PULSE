@@ -14,8 +14,8 @@ import java.util.Locale
 object PdfExporter {
 
     fun generatePdfReport(context: Context, uri: Uri, uiState: PulseUiState): Boolean {
+        val pdfDocument = PdfDocument()
         return try {
-            val pdfDocument = PdfDocument()
             val pageInfo = PdfDocument.PageInfo.Builder(595, 842, 1).create()
             val page = pdfDocument.startPage(pageInfo)
             val canvas = page.canvas
@@ -119,7 +119,7 @@ object PdfExporter {
                     val duration = try {
                         val s = LocalDate.parse(log.startDate)
                         val e = log.endDate?.let { LocalDate.parse(it) }
-                        if (e != null) "${ChronoUnit.DAYS.between(s, e) + 1} days" else "Ongoing"
+                        if (e != null && !e.isBefore(s)) "${ChronoUnit.DAYS.between(s, e) + 1} days" else "Ongoing"
                     } catch (_: Exception) {
                         "N/A"
                     }
@@ -139,11 +139,12 @@ object PdfExporter {
 
             context.contentResolver.openOutputStream(uri)?.use { outputStream ->
                 pdfDocument.writeTo(outputStream)
-            }
-            pdfDocument.close()
+            } ?: return false
             true
         } catch (_: Exception) {
             false
+        } finally {
+            pdfDocument.close()
         }
     }
 }
