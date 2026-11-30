@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -47,7 +48,6 @@ import com.yourpackage.pulse.ui.theme.SoftGray
 import com.yourpackage.pulse.ui.theme.SurfaceWhite
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
-import java.util.Locale
 
 @Composable
 fun InsightsScreen(
@@ -55,6 +55,7 @@ fun InsightsScreen(
     onDeletePeriodLog: (PeriodLogEntity) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val locale = LocalConfiguration.current.locales[0]
     val cardShape = RoundedCornerShape(20.dp)
 
     val totalDailyLogs = uiState.dailyLogs.size
@@ -208,7 +209,7 @@ fun InsightsScreen(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
-                                    text = String.format(Locale.getDefault(), "%.1f / 5.0", avgEnergy),
+                                    text = String.format(locale, "%.1f / 5.0", avgEnergy),
                                     fontSize = 24.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = PulsePink
@@ -355,7 +356,7 @@ fun InsightsScreen(
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
                                         Text(
-                                            text = "Avg Energy: ${if (stats.averageEnergy > 0) String.format(Locale.getDefault(), "%.1f / 5.0", stats.averageEnergy) else "No data"}",
+                                            text = "Avg Energy: ${if (stats.averageEnergy > 0) String.format(locale, "%.1f / 5.0", stats.averageEnergy) else "No data"}",
                                             fontSize = 13.sp,
                                             color = InkBlack
                                         )

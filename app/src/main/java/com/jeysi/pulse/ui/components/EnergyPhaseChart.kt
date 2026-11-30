@@ -37,6 +37,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -58,7 +61,9 @@ fun EnergyPhaseChart(
     }
 
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics { contentDescription = "Phase energy wave chart across menstrual, follicular, ovulation, and luteal phases." },
         shape = cardShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -102,6 +107,8 @@ fun EnergyPhaseChart(
 
                 val currentStat = phaseStats.find { it.phase == phases.getOrNull(selectedPhaseIndex) }
 
+                val locale = LocalConfiguration.current.locales[0]
+
                 // Selected Phase Details Tooltip
                 if (currentStat != null) {
                     Surface(
@@ -135,7 +142,7 @@ fun EnergyPhaseChart(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
                                     text = if (currentStat.averageEnergy > 0) {
-                                        String.format(Locale.getDefault(), "%.1f / 5.0", currentStat.averageEnergy)
+                                        String.format(locale, "%.1f / 5.0", currentStat.averageEnergy)
                                     } else "No logs",
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold,

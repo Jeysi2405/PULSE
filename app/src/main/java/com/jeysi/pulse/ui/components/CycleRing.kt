@@ -48,6 +48,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
@@ -101,10 +103,19 @@ fun CycleRing(
 
     val trackColor = MaterialTheme.colorScheme.surfaceVariant
 
+    val ringDescription = if (uiState.periodLogs.isEmpty()) {
+        "Interactive cycle ring: No period logs recorded yet. Tap to record your cycle."
+    } else {
+        val cycleDayText = uiState.cycleSummary.currentCycleDay?.let { "Cycle day $it" } ?: "Cycle day 1"
+        val phaseName = uiState.cycleSummary.currentPhase?.displayName ?: "Menstrual Phase"
+        "Interactive cycle ring: $cycleDayText, $phaseName. Tap for phase explanation."
+    }
+
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .size(240.dp)
+            .semantics { contentDescription = ringDescription }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null

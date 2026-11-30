@@ -29,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
@@ -44,6 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -81,6 +83,10 @@ fun HomeScreen(
 
     var selectedDate by remember { mutableStateOf<LocalDate?>(null) }
     val activeDate = selectedDate ?: today
+
+    BackHandler(enabled = selectedDate != null) {
+        selectedDate = null
+    }
 
     val startOfCurrentWeek = remember(today) { today.with(DayOfWeek.MONDAY) }
     val currentWeekOffset = pagerState.currentPage - 1000
@@ -160,6 +166,8 @@ fun HomeScreen(
                         (0..6).map { pageWeekStart.plusDays(it.toLong()) }
                     }
 
+                    val locale = LocalConfiguration.current.locales[0]
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -168,7 +176,7 @@ fun HomeScreen(
                         weekDays.forEach { day ->
                             val isToday = day == today
                             val isSelectedDay = day == activeDate
-                            val dayLetter = day.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault())
+                            val dayLetter = day.dayOfWeek.getDisplayName(TextStyle.NARROW, locale)
 
                             val isPeriodDay = uiState.periodLogs.any { log ->
                                 try {

@@ -17,9 +17,11 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,6 +47,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.capitalize
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.Locale
@@ -104,6 +108,12 @@ fun CalendarScreen(
     var isRangeEditMode by remember { mutableStateOf(false) }
     var rangeStartDate by remember { mutableStateOf<LocalDate?>(null) }
     var rangeEndDate by remember { mutableStateOf<LocalDate?>(null) }
+
+    BackHandler(enabled = isRangeEditMode) {
+        isRangeEditMode = false
+        rangeStartDate = null
+        rangeEndDate = null
+    }
 
     val haptics = LocalHapticFeedback.current
 
@@ -492,10 +502,22 @@ private fun MonthCalendarCard(
                                 !date.isBefore(rangeStartDate) && !date.isAfter(rangeEndDate)
                         val isRangeAnchor = isRangeEditMode && (date == rangeStartDate || date == rangeEndDate)
 
+                        val cellDescription = remember(date, isToday, isPeriodDay, isPredictedDay, hasDailyLog) {
+                            buildString {
+                                append(date.format(DateTimeFormatter.ofPattern("MMMM d")))
+                                if (isToday) append(", Today")
+                                if (isPeriodDay) append(", Logged period")
+                                else if (isPredictedDay) append(", Predicted period")
+                                if (hasDailyLog) append(", Daily log recorded")
+                            }
+                        }
+
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier
                                 .weight(1f)
+                                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                .semantics { contentDescription = cellDescription }
                                 .clickable { onDateSelected(date) }
                                 .padding(vertical = 4.dp)
                         ) {

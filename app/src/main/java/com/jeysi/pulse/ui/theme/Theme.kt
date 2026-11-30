@@ -26,7 +26,7 @@ private val PulseDarkColorScheme = darkColorScheme(
     surface = DarkSurface,
     onSurface = OffWhite,
     surfaceVariant = DarkSurfaceVariant,
-    onSurfaceVariant = MutedGray,
+    onSurfaceVariant = DarkMutedGray,
 )
 
 @Composable
