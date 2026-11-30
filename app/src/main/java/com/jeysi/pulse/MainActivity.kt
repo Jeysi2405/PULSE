@@ -11,11 +11,13 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -59,16 +61,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.light(
-                AndroidColor.TRANSPARENT,
-                AndroidColor.TRANSPARENT
-            ),
-            navigationBarStyle = SystemBarStyle.light(
-                AndroidColor.TRANSPARENT,
-                AndroidColor.TRANSPARENT
-            )
-        )
+        enableEdgeToEdge()
 
         if (viewModel.uiState.value.userSettings.appLockEnabled) {
             isLocked = true
@@ -78,7 +71,30 @@ class MainActivity : FragmentActivity() {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             val navController = rememberNavController()
 
-            PULSETheme {
+            val isSystemDark = isSystemInDarkTheme()
+            val isDarkTheme = when (uiState.userSettings.themeMode) {
+                "LIGHT" -> false
+                "DARK" -> true
+                else -> isSystemDark
+            }
+
+            DisposableEffect(isDarkTheme) {
+                enableEdgeToEdge(
+                    statusBarStyle = if (isDarkTheme) {
+                        SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                    },
+                    navigationBarStyle = if (isDarkTheme) {
+                        SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                    }
+                )
+                onDispose { }
+            }
+
+            PULSETheme(darkTheme = isDarkTheme) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -126,11 +142,11 @@ class MainActivity : FragmentActivity() {
                                     ProfileScreen(
                                         uiState = uiState,
                                         hasPin = viewModel.hasPin(),
-                                        onUpdateSettings = { cycleLength, periodLength, remindersEnabled, appLockEnabled ->
+                                        onUpdateSettings = { cycleLength, periodLength, remindersEnabled, appLockEnabled, themeMode ->
                                             if (remindersEnabled) {
                                                 requestNotificationPermission()
                                             }
-                                            viewModel.updateSettings(cycleLength, periodLength, remindersEnabled, appLockEnabled)
+                                            viewModel.updateSettings(cycleLength, periodLength, remindersEnabled, appLockEnabled, themeMode)
                                         },
                                         onSavePin = viewModel::savePin,
                                         onExportBackup = { context, uri -> viewModel.exportBackup(context, uri) { _ -> } },

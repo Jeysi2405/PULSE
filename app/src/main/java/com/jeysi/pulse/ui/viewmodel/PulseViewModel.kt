@@ -115,7 +115,8 @@ class PulseViewModel(
         cycleLength: Int,
         periodLength: Int,
         remindersEnabled: Boolean,
-        appLockEnabled: Boolean = uiState.value.userSettings.appLockEnabled
+        appLockEnabled: Boolean = uiState.value.userSettings.appLockEnabled,
+        themeMode: String = uiState.value.userSettings.themeMode
     ) {
         viewModelScope.launch {
             val currentSettings = repository.getUserSettingsDirect() ?: UserSettingsEntity()
@@ -124,7 +125,8 @@ class PulseViewModel(
                     defaultCycleLength = cycleLength,
                     defaultPeriodLength = periodLength,
                     remindersEnabled = remindersEnabled,
-                    appLockEnabled = appLockEnabled
+                    appLockEnabled = appLockEnabled,
+                    themeMode = themeMode
                 )
             )
             if (remindersEnabled) {

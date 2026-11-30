@@ -45,11 +45,7 @@ import com.jeysi.pulse.ui.components.LogPeriodSheet
 import com.jeysi.pulse.ui.components.SexLogSheet
 import com.jeysi.pulse.ui.components.SymptomsEnergySheet
 import com.jeysi.pulse.ui.viewmodel.PulseUiState
-import com.yourpackage.pulse.ui.theme.BlushBackground
-import com.yourpackage.pulse.ui.theme.InkBlack
-import com.yourpackage.pulse.ui.theme.MutedGray
 import com.yourpackage.pulse.ui.theme.PulsePink
-import com.yourpackage.pulse.ui.theme.SoftGray
 import com.yourpackage.pulse.ui.theme.SurfaceWhite
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -81,7 +77,7 @@ fun HomeScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(BlushBackground)
+            .background(MaterialTheme.colorScheme.background)
     ) {
         Column(
             modifier = Modifier
@@ -98,7 +94,7 @@ fun HomeScreen(
                     style = MaterialTheme.typography.headlineMedium.copy(
                         fontWeight = FontWeight.Bold
                     ),
-                    color = InkBlack,
+                    color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -123,7 +119,7 @@ fun HomeScreen(
                                 } else {
                                     day == s
                                 }
-                            } catch (ex: Exception) {
+                            } catch (_: Exception) {
                                 false
                             }
                         }
@@ -136,7 +132,7 @@ fun HomeScreen(
                                 text = if (isToday) "TODAY" else dayLetter,
                                 fontSize = 11.sp,
                                 fontWeight = if (isToday) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isToday) InkBlack else MutedGray
+                                color = if (isToday) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant
                             )
 
                             Spacer(modifier = Modifier.height(6.dp))
@@ -146,13 +142,13 @@ fun HomeScreen(
                                 modifier = Modifier
                                     .size(36.dp)
                                     .clip(CircleShape)
-                                    .background(if (isToday) SoftGray else Color.Transparent)
+                                    .background(if (isToday) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
                             ) {
                                 Text(
                                     text = day.dayOfMonth.toString(),
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = InkBlack
+                                    color = MaterialTheme.colorScheme.onBackground
                                 )
                             }
 
@@ -176,7 +172,7 @@ fun HomeScreen(
                         .fillMaxWidth()
                         .padding(horizontal = 8.dp),
                     shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
                 ) {
                     Column(
@@ -192,14 +188,14 @@ fun HomeScreen(
                                 style = MaterialTheme.typography.titleLarge.copy(
                                     fontWeight = FontWeight.Bold
                                 ),
-                                color = InkBlack,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 textAlign = TextAlign.Center
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = "Tap the button below to record your cycle.",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MutedGray,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
                             )
                         } else {
@@ -217,7 +213,7 @@ fun HomeScreen(
                                 style = MaterialTheme.typography.headlineLarge.copy(
                                     fontWeight = FontWeight.Bold
                                 ),
-                                color = InkBlack,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 textAlign = TextAlign.Center
                             )
 
@@ -225,13 +221,13 @@ fun HomeScreen(
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Surface(
                                     shape = RoundedCornerShape(50),
-                                    color = SoftGray.copy(alpha = 0.6f)
+                                    color = MaterialTheme.colorScheme.surfaceVariant
                                 ) {
                                     Text(
                                         text = phaseText,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = InkBlack,
+                                        color = MaterialTheme.colorScheme.onSurface,
                                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                                     )
                                 }
@@ -264,16 +260,16 @@ fun HomeScreen(
                 QuickActionButton(
                     icon = Icons.Outlined.FavoriteBorder,
                     label = "Sex",
-                    containerColor = SurfaceWhite,
-                    contentColor = InkBlack,
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
                     onClick = { showSexSheet = true }
                 )
 
                 QuickActionButton(
                     icon = Icons.Outlined.EmojiEmotions,
                     label = "Symptoms",
-                    containerColor = SurfaceWhite,
-                    contentColor = InkBlack,
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
                     onClick = { showSymptomsSheet = true }
                 )
 
@@ -356,7 +352,7 @@ private fun QuickActionButton(
             text = label,
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
-            color = InkBlack
+            color = MaterialTheme.colorScheme.onBackground
         )
     }
 }

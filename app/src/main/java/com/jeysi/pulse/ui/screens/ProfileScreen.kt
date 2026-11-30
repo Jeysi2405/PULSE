@@ -25,6 +25,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,17 +44,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.capitalize
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jeysi.pulse.ui.components.SetPinDialog
 import com.jeysi.pulse.ui.viewmodel.PulseUiState
-import com.yourpackage.pulse.ui.theme.BlushBackground
-import com.yourpackage.pulse.ui.theme.InkBlack
-import com.yourpackage.pulse.ui.theme.MutedGray
 import com.yourpackage.pulse.ui.theme.PulsePink
-import com.yourpackage.pulse.ui.theme.SoftGray
 import com.yourpackage.pulse.ui.theme.SurfaceWhite
 import java.time.LocalDate
 
@@ -60,7 +60,7 @@ import java.time.LocalDate
 fun ProfileScreen(
     uiState: PulseUiState = PulseUiState(),
     hasPin: Boolean = false,
-    onUpdateSettings: (cycleLength: Int, periodLength: Int, remindersEnabled: Boolean, appLockEnabled: Boolean) -> Unit = { _, _, _, _ -> },
+    onUpdateSettings: (cycleLength: Int, periodLength: Int, remindersEnabled: Boolean, appLockEnabled: Boolean, themeMode: String) -> Unit = { _, _, _, _, _ -> },
     onSavePin: (String) -> Unit = {},
     onExportBackup: (Context, Uri) -> Unit = { _, _ -> },
     onImportBackup: (Context, Uri) -> Unit = { _, _ -> },
@@ -96,11 +96,12 @@ fun ProfileScreen(
     val currentPeriodLength = uiState.userSettings.defaultPeriodLength
     val currentRemindersEnabled = uiState.userSettings.remindersEnabled
     val currentAppLockEnabled = uiState.userSettings.appLockEnabled
+    val currentThemeMode = uiState.userSettings.themeMode
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(BlushBackground)
+            .background(MaterialTheme.colorScheme.background)
     ) {
         Column(
             modifier = Modifier
@@ -115,7 +116,7 @@ fun ProfileScreen(
                 style = MaterialTheme.typography.headlineMedium.copy(
                     fontWeight = FontWeight.Bold
                 ),
-                color = InkBlack,
+                color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(bottom = 8.dp)
             )
 
@@ -123,7 +124,7 @@ fun ProfileScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = cardShape,
-                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
@@ -131,7 +132,7 @@ fun ProfileScreen(
                         text = "Cycle Settings",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = InkBlack
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     Spacer(modifier = Modifier.height(16.dp))
@@ -142,16 +143,16 @@ fun ProfileScreen(
                         canDecrement = currentCycleLength > 20,
                         canIncrement = currentCycleLength < 45,
                         onDecrement = {
-                            onUpdateSettings(currentCycleLength - 1, currentPeriodLength, currentRemindersEnabled, currentAppLockEnabled)
+                            onUpdateSettings(currentCycleLength - 1, currentPeriodLength, currentRemindersEnabled, currentAppLockEnabled, currentThemeMode)
                         },
                         onIncrement = {
-                            onUpdateSettings(currentCycleLength + 1, currentPeriodLength, currentRemindersEnabled, currentAppLockEnabled)
+                            onUpdateSettings(currentCycleLength + 1, currentPeriodLength, currentRemindersEnabled, currentAppLockEnabled, currentThemeMode)
                         }
                     )
 
                     HorizontalDivider(
                         modifier = Modifier.padding(vertical = 12.dp),
-                        color = SoftGray.copy(alpha = 0.5f)
+                        color = MaterialTheme.colorScheme.surfaceVariant
                     )
 
                     StepperRow(
@@ -160,10 +161,10 @@ fun ProfileScreen(
                         canDecrement = currentPeriodLength > 2,
                         canIncrement = currentPeriodLength < 10,
                         onDecrement = {
-                            onUpdateSettings(currentCycleLength, currentPeriodLength - 1, currentRemindersEnabled, currentAppLockEnabled)
+                            onUpdateSettings(currentCycleLength, currentPeriodLength - 1, currentRemindersEnabled, currentAppLockEnabled, currentThemeMode)
                         },
                         onIncrement = {
-                            onUpdateSettings(currentCycleLength, currentPeriodLength + 1, currentRemindersEnabled, currentAppLockEnabled)
+                            onUpdateSettings(currentCycleLength, currentPeriodLength + 1, currentRemindersEnabled, currentAppLockEnabled, currentThemeMode)
                         }
                     )
                 }
@@ -173,7 +174,7 @@ fun ProfileScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = cardShape,
-                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
@@ -181,7 +182,7 @@ fun ProfileScreen(
                         text = "Preferences & Security",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = InkBlack
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -196,19 +197,19 @@ fun ProfileScreen(
                                 text = "Period Reminders",
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = InkBlack
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
                                 text = "Get notified before predicted period",
                                 fontSize = 12.sp,
-                                color = MutedGray
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
 
                         Switch(
                             checked = currentRemindersEnabled,
                             onCheckedChange = { enabled ->
-                                onUpdateSettings(currentCycleLength, currentPeriodLength, enabled, currentAppLockEnabled)
+                                onUpdateSettings(currentCycleLength, currentPeriodLength, enabled, currentAppLockEnabled, currentThemeMode)
                             },
                             colors = SwitchDefaults.colors(checkedThumbColor = PulsePink)
                         )
@@ -216,7 +217,7 @@ fun ProfileScreen(
 
                     HorizontalDivider(
                         modifier = Modifier.padding(vertical = 12.dp),
-                        color = SoftGray.copy(alpha = 0.5f)
+                        color = MaterialTheme.colorScheme.surfaceVariant
                     )
 
                     Row(
@@ -229,19 +230,19 @@ fun ProfileScreen(
                                 text = "App Lock",
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = InkBlack
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
                                 text = "Require Biometric or PIN to open PULSE",
                                 fontSize = 12.sp,
-                                color = MutedGray
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
 
                         Switch(
                             checked = currentAppLockEnabled,
                             onCheckedChange = { enabled ->
-                                onUpdateSettings(currentCycleLength, currentPeriodLength, currentRemindersEnabled, enabled)
+                                onUpdateSettings(currentCycleLength, currentPeriodLength, currentRemindersEnabled, enabled, currentThemeMode)
                             },
                             colors = SwitchDefaults.colors(checkedThumbColor = PulsePink)
                         )
@@ -260,6 +261,50 @@ fun ProfileScreen(
                             )
                         }
                     }
+
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 12.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant
+                    )
+
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = "Appearance Theme",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Choose Light, Dark, or System mode",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        val modes = listOf("SYSTEM", "LIGHT", "DARK")
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            modes.forEach { mode ->
+                                val selected = currentThemeMode == mode
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = {
+                                        onUpdateSettings(currentCycleLength, currentPeriodLength, currentRemindersEnabled, currentAppLockEnabled, mode)
+                                    },
+                                    label = {
+                                        Text(
+                                            text = mode.lowercase().capitalize(Locale.current),
+                                            fontSize = 12.sp
+                                        )
+                                    },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = PulsePink,
+                                        selectedLabelColor = SurfaceWhite
+                                    )
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -267,7 +312,7 @@ fun ProfileScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = cardShape,
-                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
@@ -275,7 +320,7 @@ fun ProfileScreen(
                         text = "Data Management",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = InkBlack
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     Spacer(modifier = Modifier.height(16.dp))
@@ -286,7 +331,7 @@ fun ProfileScreen(
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Export JSON Backup", color = InkBlack, fontWeight = FontWeight.SemiBold)
+                        Text("Export JSON Backup", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -297,7 +342,7 @@ fun ProfileScreen(
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Restore JSON Backup", color = InkBlack, fontWeight = FontWeight.SemiBold)
+                        Text("Restore JSON Backup", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -308,7 +353,7 @@ fun ProfileScreen(
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Export PDF Summary", color = InkBlack, fontWeight = FontWeight.SemiBold)
+                        Text("Export PDF Summary", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
@@ -327,7 +372,7 @@ fun ProfileScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = cardShape,
-                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
@@ -335,7 +380,7 @@ fun ProfileScreen(
                         text = "About",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = InkBlack
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -344,7 +389,7 @@ fun ProfileScreen(
                         text = "PULSE — Personal Understanding of Life, Symptoms & Energy",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
-                        color = InkBlack
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     Spacer(modifier = Modifier.height(4.dp))
@@ -352,7 +397,7 @@ fun ProfileScreen(
                     Text(
                         text = "Version 1.0",
                         fontSize = 12.sp,
-                        color = MutedGray
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -366,12 +411,12 @@ fun ProfileScreen(
         AlertDialog(
             onDismissRequest = { pendingRestoreUri = null },
             title = {
-                Text(text = "Restore JSON Backup?", fontWeight = FontWeight.Bold, color = InkBlack)
+                Text(text = "Restore JSON Backup?", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             },
             text = {
                 Text(
                     text = "Restoring this backup will replace your current cycle history, daily logs, and settings. Continue?",
-                    color = InkBlack
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             },
             confirmButton = {
@@ -387,10 +432,10 @@ fun ProfileScreen(
             },
             dismissButton = {
                 TextButton(onClick = { pendingRestoreUri = null }) {
-                    Text("Cancel", color = InkBlack)
+                    Text("Cancel", color = MaterialTheme.colorScheme.onSurface)
                 }
             },
-            containerColor = SurfaceWhite
+            containerColor = MaterialTheme.colorScheme.surface
         )
     }
 
@@ -409,12 +454,12 @@ fun ProfileScreen(
         AlertDialog(
             onDismissRequest = { showResetDialog = false },
             title = {
-                Text(text = "Reset All Data?", fontWeight = FontWeight.Bold, color = InkBlack)
+                Text(text = "Reset All Data?", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             },
             text = {
                 Text(
                     text = "This will permanently delete all your logged period cycles, daily logs, and custom settings. This action cannot be undone.",
-                    color = InkBlack
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             },
             confirmButton = {
@@ -430,10 +475,10 @@ fun ProfileScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showResetDialog = false }) {
-                    Text("Cancel", color = InkBlack)
+                    Text("Cancel", color = MaterialTheme.colorScheme.onSurface)
                 }
             },
-            containerColor = SurfaceWhite
+            containerColor = MaterialTheme.colorScheme.surface
         )
     }
 }
@@ -456,7 +501,7 @@ private fun StepperRow(
             text = label,
             fontSize = 15.sp,
             fontWeight = FontWeight.Medium,
-            color = InkBlack
+            color = MaterialTheme.colorScheme.onSurface
         )
 
         Row(
@@ -469,11 +514,11 @@ private fun StepperRow(
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = if (canDecrement) SoftGray else SoftGray.copy(alpha = 0.4f),
+                    color = if (canDecrement) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
                     modifier = Modifier.size(32.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Text("-", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = InkBlack)
+                        Text("-", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                     }
                 }
             }
@@ -482,7 +527,7 @@ private fun StepperRow(
                 text = valueText,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = InkBlack,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.width(60.dp),
                 textAlign = TextAlign.Center
             )
@@ -493,11 +538,11 @@ private fun StepperRow(
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = if (canIncrement) SoftGray else SoftGray.copy(alpha = 0.4f),
+                    color = if (canIncrement) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
                     modifier = Modifier.size(32.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Text("+", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = InkBlack)
+                        Text("+", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                     }
                 }
             }

@@ -10,5 +10,6 @@ data class UserSettingsEntity(
     val defaultCycleLength: Int = 28,
     val defaultPeriodLength: Int = 5,
     val remindersEnabled: Boolean = false,
-    val appLockEnabled: Boolean = false
+    val appLockEnabled: Boolean = false,
+    val themeMode: String = "SYSTEM"
 )

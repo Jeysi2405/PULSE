@@ -2,6 +2,7 @@ package com.jeysi.pulse.ui.navigation
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -15,9 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
-import com.yourpackage.pulse.ui.theme.InkBlack
-import com.yourpackage.pulse.ui.theme.MutedGray
-import com.yourpackage.pulse.ui.theme.SurfaceWhite
+import com.yourpackage.pulse.ui.theme.PulsePink
 
 @Composable
 fun PulseBottomBar(
@@ -35,7 +34,7 @@ fun PulseBottomBar(
 
     Surface(
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        color = SurfaceWhite,
+        color = MaterialTheme.colorScheme.surface,
         shadowElevation = 8.dp,
         modifier = modifier
     ) {
@@ -68,10 +67,10 @@ fun PulseBottomBar(
                         Text(text = screen.title)
                     },
                     colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = InkBlack,
-                        selectedTextColor = InkBlack,
-                        unselectedIconColor = MutedGray,
-                        unselectedTextColor = MutedGray,
+                        selectedIconColor = PulsePink,
+                        selectedTextColor = PulsePink,
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         indicatorColor = Color.Transparent
                     )
                 )
