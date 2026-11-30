@@ -21,14 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Psychology
-import androidx.compose.material.icons.outlined.SentimentDissatisfied
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -43,7 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,6 +50,7 @@ import com.jeysi.pulse.domain.PhaseStats
 import com.jeysi.pulse.ui.components.CycleLengthChart
 import com.jeysi.pulse.ui.components.EmptyStateView
 import com.jeysi.pulse.ui.components.EnergyPhaseChart
+import com.jeysi.pulse.ui.components.symptomIcon
 import com.jeysi.pulse.ui.viewmodel.PulseUiState
 import com.yourpackage.pulse.ui.theme.PULSETheme
 import com.yourpackage.pulse.ui.theme.PulsePink
@@ -96,16 +89,6 @@ internal fun formatPeriodDateRange(
     } catch (_: Exception) {
         if (endDateStr != null) "$startDateStr – $endDateStr" else "$startDateStr – Present"
     }
-}
-
-private fun symptomIcon(symptom: String): ImageVector = when (symptom) {
-    "Cramps" -> Icons.Outlined.WaterDrop
-    "Headache" -> Icons.Outlined.Psychology
-    "Bloating" -> Icons.Outlined.Shield
-    "Mood Swings" -> Icons.Outlined.SentimentDissatisfied
-    "Fatigue" -> Icons.Outlined.Bedtime
-    "Acne" -> Icons.Outlined.AutoAwesome
-    else -> Icons.Outlined.Info
 }
 
 internal fun hasLoggedCycleLengths(periodLogs: List<PeriodLogEntity>): Boolean {

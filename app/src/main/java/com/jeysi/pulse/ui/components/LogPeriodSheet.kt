@@ -73,9 +73,6 @@ fun LogPeriodSheet(
     var showEndDatePicker by remember { mutableStateOf(false) }
 
     val locale = LocalConfiguration.current.locales[0]
-    val formattedHeaderDate = remember(startDate, locale) {
-        startDate.format(DateTimeFormatter.ofPattern("EEE, MMM d, yyyy", locale))
-    }
 
     val haptics = LocalHapticFeedback.current
 
@@ -102,17 +99,11 @@ fun LogPeriodSheet(
                 .imePadding()
                 .padding(horizontal = 24.dp, vertical = 16.dp)
         ) {
-            // Header Block
+            // Header Block (the formatted date is shown by the Start Date card below)
             Text(
                 text = "Log Period",
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 color = onSurface
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = formattedHeaderDate,
-                style = MaterialTheme.typography.bodyMedium,
-                color = onSurfaceVariant
             )
 
             Spacer(modifier = Modifier.height(20.dp))

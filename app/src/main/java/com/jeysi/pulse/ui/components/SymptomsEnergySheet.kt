@@ -1,6 +1,7 @@
 package com.jeysi.pulse.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,14 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Bedtime
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Psychology
-import androidx.compose.material.icons.outlined.SentimentDissatisfied
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -80,14 +73,6 @@ fun SymptomsEnergySheet(
     var selectedFlow by remember(existingLog) { mutableStateOf(existingLog?.flowLevel ?: "None") }
 
     val allSymptoms = listOf("Cramps", "Headache", "Bloating", "Mood Swings", "Fatigue", "Acne")
-    val symptomIcons = mapOf(
-        "Cramps" to Icons.Outlined.WaterDrop,
-        "Headache" to Icons.Outlined.Psychology,
-        "Bloating" to Icons.Outlined.Shield,
-        "Mood Swings" to Icons.Outlined.SentimentDissatisfied,
-        "Fatigue" to Icons.Outlined.Bedtime,
-        "Acne" to Icons.Outlined.AutoAwesome
-    )
 
     val initialSymptoms = remember(existingLog) {
         existingLog?.symptoms?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
@@ -101,8 +86,9 @@ fun SymptomsEnergySheet(
     val onSurface = MaterialTheme.colorScheme.onSurface
     val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
     val onPrimary = MaterialTheme.colorScheme.onPrimary
+    val surfaceVariant = MaterialTheme.colorScheme.surfaceVariant
     val chipColors = FilterChipDefaults.filterChipColors(
-        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+        containerColor = surfaceVariant,
         labelColor = onSurface,
         iconColor = onSurfaceVariant,
         selectedContainerColor = PulsePink,
@@ -145,16 +131,19 @@ fun SymptomsEnergySheet(
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
             ) {
-                // Flow Level Section
+                // Flow Level Section: single horizontally scrollable row so no chip wraps alone
                 Text(
                     text = "Flow Level",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                FlowRow(
+                Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
                 ) {
                     flows.forEach { flow ->
                         val selected = selectedFlow == flow
@@ -164,7 +153,7 @@ fun SymptomsEnergySheet(
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 selectedFlow = flow
                             },
-                            label = { Text(flow) },
+                            label = { Text(flow, maxLines = 1, softWrap = false) },
                             colors = chipColors,
                             border = FilterChipDefaults.filterChipBorder(
                                 enabled = true,
@@ -191,7 +180,6 @@ fun SymptomsEnergySheet(
                 ) {
                     allSymptoms.forEach { symptom ->
                         val selected = selectedSymptoms.contains(symptom)
-                        val icon = symptomIcons[symptom] ?: Icons.Outlined.Info
                         FilterChip(
                             selected = selected,
                             onClick = {
@@ -205,7 +193,7 @@ fun SymptomsEnergySheet(
                             label = { Text(symptom) },
                             leadingIcon = {
                                 Icon(
-                                    imageVector = icon,
+                                    imageVector = symptomIcon(symptom),
                                     contentDescription = symptom,
                                     modifier = Modifier.size(16.dp)
                                 )
@@ -223,7 +211,7 @@ fun SymptomsEnergySheet(
 
                 Spacer(modifier = Modifier.height(18.dp))
 
-                // Compact 5-segment Energy Level Bar
+                // 5-segment Energy Level Bar with progressive pink fill up to the selected level
                 Text(
                     text = "Energy Level (1 - 5)",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
@@ -234,28 +222,32 @@ fun SymptomsEnergySheet(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            .height(48.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         (1..5).forEach { level ->
                             val isSelected = energyLevel == level
                             val isFilled = level <= energyLevel
+                            // Tint ramps from 30% to 70% across the filled segments below the selection.
+                            val tintAlpha = 0.30f + 0.40f * ((level - 1) / 4f)
+                            val segmentColor = when {
+                                isSelected -> PulsePink
+                                isFilled -> PulsePink.copy(alpha = tintAlpha)
+                                else -> surfaceVariant
+                            }
+                            val textColor = when {
+                                isSelected -> Color.White
+                                isFilled -> onSurface
+                                else -> onSurfaceVariant
+                            }
                             Box(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxHeight()
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(
-                                        when {
-                                            isSelected -> PulsePink
-                                            isFilled -> PulsePink.copy(alpha = 0.35f)
-                                            else -> Color.Transparent
-                                        }
-                                    )
+                                    .background(surfaceVariant)
+                                    .background(segmentColor)
                                     .bounceClick {
                                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         energyLevel = level
@@ -266,7 +258,7 @@ fun SymptomsEnergySheet(
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                                     ),
-                                    color = if (isSelected) onPrimary else onSurface
+                                    color = textColor
                                 )
                             }
                         }
