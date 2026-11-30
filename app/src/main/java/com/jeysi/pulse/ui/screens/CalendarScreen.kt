@@ -619,13 +619,17 @@ private fun MonthCalendarSection(
     val totalCells = leadingEmptyCells + daysInMonth
 
     val gridItems = remember(totalCells, yearMonth) {
-        (0 until totalCells).map { index ->
+        val list = (0 until totalCells).map { index ->
             if (index < leadingEmptyCells) {
                 null
             } else {
                 yearMonth.atDay(index - leadingEmptyCells + 1)
             }
+        }.toMutableList()
+        while (list.size % 7 != 0) {
+            list.add(null)
         }
+        list
     }
 
     val loggedPeriodDates = remember(uiState.periodLogs) {
@@ -743,14 +747,14 @@ private fun MonthCalendarSection(
                             }
                         }
 
-                        val hasLeftPeriod = colIndex > 0 && week[colIndex - 1]?.let { loggedPeriodDates.contains(it) } == true
-                        val hasRightPeriod = colIndex < 6 && week[colIndex + 1]?.let { loggedPeriodDates.contains(it) } == true
+                        val hasLeftPeriod = colIndex > 0 && week.getOrNull(colIndex - 1)?.let { loggedPeriodDates.contains(it) } == true
+                        val hasRightPeriod = colIndex < 6 && week.getOrNull(colIndex + 1)?.let { loggedPeriodDates.contains(it) } == true
 
-                        val hasLeftPred = colIndex > 0 && week[colIndex - 1]?.let { predictedPeriodDates.contains(it) && !loggedPeriodDates.contains(it) } == true
-                        val hasRightPred = colIndex < 6 && week[colIndex + 1]?.let { predictedPeriodDates.contains(it) && !loggedPeriodDates.contains(it) } == true
+                        val hasLeftPred = colIndex > 0 && week.getOrNull(colIndex - 1)?.let { predictedPeriodDates.contains(it) && !loggedPeriodDates.contains(it) } == true
+                        val hasRightPred = colIndex < 6 && week.getOrNull(colIndex + 1)?.let { predictedPeriodDates.contains(it) && !loggedPeriodDates.contains(it) } == true
 
-                        val hasLeftRange = colIndex > 0 && week[colIndex - 1]?.let { r -> rangeStartDate != null && rangeEndDate != null && !r.isBefore(rangeStartDate) && !r.isAfter(rangeEndDate) } == true
-                        val hasRightRange = colIndex < 6 && week[colIndex + 1]?.let { r -> rangeStartDate != null && rangeEndDate != null && !r.isBefore(rangeStartDate) && !r.isAfter(rangeEndDate) } == true
+                        val hasLeftRange = colIndex > 0 && week.getOrNull(colIndex - 1)?.let { r -> rangeStartDate != null && rangeEndDate != null && !r.isBefore(rangeStartDate) && !r.isAfter(rangeEndDate) } == true
+                        val hasRightRange = colIndex < 6 && week.getOrNull(colIndex + 1)?.let { r -> rangeStartDate != null && rangeEndDate != null && !r.isBefore(rangeStartDate) && !r.isAfter(rangeEndDate) } == true
 
                         val (backgroundColor, bandShape) = when {
                             isRangeAnchor -> PulsePink to CircleShape
