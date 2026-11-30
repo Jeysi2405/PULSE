@@ -1,6 +1,7 @@
 package com.jeysi.pulse
 
 import android.Manifest
+import android.content.Intent
 import android.graphics.Color as AndroidColor
 import android.os.Build
 import android.os.Bundle
@@ -25,13 +26,13 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import kotlinx.coroutines.launch
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
@@ -50,11 +51,14 @@ import com.jeysi.pulse.ui.screens.InsightsScreen
 import com.jeysi.pulse.ui.screens.OnboardingScreen
 import com.jeysi.pulse.ui.screens.ProfileScreen
 import com.jeysi.pulse.ui.viewmodel.PulseViewModel
+import com.jeysi.pulse.worker.UpdateCheckScheduler
 import com.yourpackage.pulse.ui.theme.PULSETheme
+import kotlinx.coroutines.launch
 
 class MainActivity : FragmentActivity() {
 
     private var isLocked by mutableStateOf(false)
+    private var shouldAutoCheckUpdate by mutableStateOf(false)
 
     private val requestNotificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ -> }
@@ -74,6 +78,12 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+
+        checkUpdateIntent(intent)
+
+        if (UpdateCheckScheduler.isAutoUpdateNotifyEnabled(this)) {
+            UpdateCheckScheduler.schedule(this)
+        }
 
         splashScreen.setKeepOnScreenCondition {
             viewModel.uiState.value.isLoading
@@ -141,6 +151,14 @@ class MainActivity : FragmentActivity() {
                             val snackbarHostState = remember { SnackbarHostState() }
                             val scope = rememberCoroutineScope()
 
+                            LaunchedEffect(shouldAutoCheckUpdate) {
+                                if (shouldAutoCheckUpdate) {
+                                    navController.navigate(Screen.Profile.route) {
+                                        launchSingleTop = true
+                                    }
+                                }
+                            }
+
                             Scaffold(
                                 modifier = Modifier.fillMaxSize(),
                                 containerColor = MaterialTheme.colorScheme.background,
@@ -190,9 +208,17 @@ class MainActivity : FragmentActivity() {
                                         )
                                     }
                                     composable(Screen.Profile.route) {
+                                        val triggerCheck = shouldAutoCheckUpdate
+                                        LaunchedEffect(triggerCheck) {
+                                            if (triggerCheck) {
+                                                shouldAutoCheckUpdate = false
+                                            }
+                                        }
                                         ProfileScreen(
                                             uiState = uiState,
                                             hasPin = viewModel.hasPin(),
+                                            autoTriggerUpdateCheck = triggerCheck,
+                                            onRequireNotificationPermission = ::requestNotificationPermission,
                                             onUpdateSettings = { cycleLength, periodLength, remindersEnabled, appLockEnabled, themeMode ->
                                                 if (remindersEnabled) {
                                                     requestNotificationPermission()
@@ -213,6 +239,18 @@ class MainActivity : FragmentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        checkUpdateIntent(intent)
+    }
+
+    private fun checkUpdateIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra("open_update_dialog", false) == true) {
+            shouldAutoCheckUpdate = true
         }
     }
 

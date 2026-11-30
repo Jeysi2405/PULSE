@@ -50,6 +50,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -74,6 +75,7 @@ import com.jeysi.pulse.data.update.AppUpdater
 import com.jeysi.pulse.data.update.UpdateInfo
 import com.jeysi.pulse.ui.components.SetPinDialog
 import com.jeysi.pulse.ui.viewmodel.PulseUiState
+import com.jeysi.pulse.worker.UpdateCheckScheduler
 import com.yourpackage.pulse.ui.theme.PulsePink
 import com.yourpackage.pulse.ui.theme.SurfaceWhite
 import kotlinx.coroutines.Job
@@ -85,6 +87,8 @@ import java.time.LocalDate
 fun ProfileScreen(
     uiState: PulseUiState = PulseUiState(),
     hasPin: Boolean = false,
+    autoTriggerUpdateCheck: Boolean = false,
+    onRequireNotificationPermission: () -> Unit = {},
     onUpdateSettings: (cycleLength: Int, periodLength: Int, remindersEnabled: Boolean, appLockEnabled: Boolean, themeMode: String) -> Unit = { _, _, _, _, _ -> },
     onSavePin: (String) -> Unit = {},
     onExportBackup: (Context, Uri) -> Unit = { _, _ -> },
@@ -112,11 +116,29 @@ fun ProfileScreen(
     var isCheckingUpdate by remember { mutableStateOf(false) }
     var updateResult by remember { mutableStateOf<UpdateInfo?>(null) }
 
+    var updateNotifyEnabled by remember {
+        mutableStateOf(UpdateCheckScheduler.isAutoUpdateNotifyEnabled(context))
+    }
+
     var downloadJob by remember { mutableStateOf<Job?>(null) }
     var isDownloading by remember { mutableStateOf(false) }
     var downloadProgress by remember { mutableFloatStateOf(0f) }
     var downloadError by remember { mutableStateOf<String?>(null) }
     var pendingApkFile by remember { mutableStateOf<File?>(null) }
+
+    LaunchedEffect(autoTriggerUpdateCheck) {
+        if (autoTriggerUpdateCheck && !isCheckingUpdate) {
+            isCheckingUpdate = true
+            try {
+                onCheckForUpdates { info ->
+                    isCheckingUpdate = false
+                    updateResult = info
+                }
+            } catch (_: Exception) {
+                isCheckingUpdate = false
+            }
+        }
+    }
 
     val unknownAppSourcesLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -277,6 +299,25 @@ fun ProfileScreen(
                     checked = currentRemindersEnabled,
                     onCheckedChange = { enabled ->
                         onUpdateSettings(currentCycleLength, currentPeriodLength, enabled, currentAppLockEnabled, currentThemeMode)
+                    }
+                )
+
+                HorizontalDivider(
+                    modifier = Modifier.padding(vertical = 12.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
+
+                ToggleRow(
+                    icon = Icons.Outlined.SystemUpdate,
+                    title = "Update Notifications",
+                    subtitle = "Get notified when a new PULSE update is ready",
+                    checked = updateNotifyEnabled,
+                    onCheckedChange = { enabled ->
+                        updateNotifyEnabled = enabled
+                        if (enabled) {
+                            onRequireNotificationPermission()
+                        }
+                        UpdateCheckScheduler.setAutoUpdateNotifyEnabled(context, enabled)
                     }
                 )
 
