@@ -1,5 +1,6 @@
 package com.jeysi.pulse.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,6 +20,7 @@ import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -45,10 +47,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.yourpackage.pulse.ui.theme.InkBlack
-import com.yourpackage.pulse.ui.theme.MutedGray
 import com.yourpackage.pulse.ui.theme.PulsePink
-import com.yourpackage.pulse.ui.theme.SurfaceWhite
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -80,10 +79,21 @@ fun LogPeriodSheet(
 
     val haptics = LocalHapticFeedback.current
 
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
+    val onPrimary = MaterialTheme.colorScheme.onPrimary
+    val chipColors = FilterChipDefaults.filterChipColors(
+        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+        labelColor = onSurface,
+        selectedContainerColor = PulsePink,
+        selectedLabelColor = onPrimary
+    )
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = SurfaceWhite
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = onSurface
     ) {
         Column(
             modifier = Modifier
@@ -96,13 +106,13 @@ fun LogPeriodSheet(
             Text(
                 text = "Log Period",
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                color = InkBlack
+                color = onSurface
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = formattedHeaderDate,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MutedGray
+                color = onSurfaceVariant
             )
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -117,35 +127,43 @@ fun LogPeriodSheet(
                 Text(
                     text = "Quick Date Selection",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = MutedGray
+                    color = onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(8.dp))
 
                 // Quick Date Chips
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val todaySelected = startDate == today
                     FilterChip(
-                        selected = startDate == today,
+                        selected = todaySelected,
                         onClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             startDate = today
                         },
                         label = { Text("Today") },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = PulsePink,
-                            selectedLabelColor = SurfaceWhite
+                        colors = chipColors,
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = todaySelected,
+                            borderColor = MaterialTheme.colorScheme.outlineVariant,
+                            selectedBorderColor = PulsePink
                         )
                     )
 
+                    val yesterdaySelected = startDate == today.minusDays(1)
                     FilterChip(
-                        selected = startDate == today.minusDays(1),
+                        selected = yesterdaySelected,
                         onClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             startDate = today.minusDays(1)
                         },
                         label = { Text("Yesterday") },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = PulsePink,
-                            selectedLabelColor = SurfaceWhite
+                        colors = chipColors,
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = yesterdaySelected,
+                            borderColor = MaterialTheme.colorScheme.outlineVariant,
+                            selectedBorderColor = PulsePink
                         )
                     )
 
@@ -156,9 +174,12 @@ fun LogPeriodSheet(
                             showStartDatePicker = true
                         },
                         label = { Text("Pick Date") },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = PulsePink,
-                            selectedLabelColor = SurfaceWhite
+                        colors = chipColors,
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = showStartDatePicker,
+                            borderColor = MaterialTheme.colorScheme.outlineVariant,
+                            selectedBorderColor = PulsePink
                         )
                     )
                 }
@@ -169,6 +190,7 @@ fun LogPeriodSheet(
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier
                         .fillMaxWidth()
                         .bounceClick {
@@ -191,13 +213,13 @@ fun LogPeriodSheet(
                             Text(
                                 text = "Start Date",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MutedGray
+                                color = onSurfaceVariant
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = startDate.format(DateTimeFormatter.ofPattern("EEE, MMM d, yyyy", locale)),
                                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                                color = InkBlack
+                                color = onSurface
                             )
                         }
                     }
@@ -213,7 +235,7 @@ fun LogPeriodSheet(
                     Text(
                         text = "Period has ended?",
                         style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                        color = InkBlack,
+                        color = onSurface,
                         modifier = Modifier.weight(1f)
                     )
                     Switch(
@@ -222,7 +244,10 @@ fun LogPeriodSheet(
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             hasEnded = it
                         },
-                        colors = SwitchDefaults.colors(checkedThumbColor = PulsePink)
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = onPrimary,
+                            checkedTrackColor = PulsePink
+                        )
                     )
                 }
 
@@ -233,6 +258,7 @@ fun LogPeriodSheet(
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier
                             .fillMaxWidth()
                             .bounceClick {
@@ -255,13 +281,13 @@ fun LogPeriodSheet(
                                 Text(
                                     text = "End Date",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MutedGray
+                                    color = onSurfaceVariant
                                 )
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = endDate.format(DateTimeFormatter.ofPattern("EEE, MMM d, yyyy", locale)),
                                     style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                                    color = InkBlack
+                                    color = onSurface
                                 )
                             }
                         }
@@ -279,7 +305,10 @@ fun LogPeriodSheet(
                     onSave(startDate.toString(), finalEndDate)
                     onDismiss()
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = PulsePink),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = PulsePink,
+                    contentColor = onPrimary
+                ),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -288,7 +317,7 @@ fun LogPeriodSheet(
             ) {
                 Text(
                     text = "Save Log",
-                    color = SurfaceWhite,
+                    color = onPrimary,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
             }
@@ -302,6 +331,7 @@ fun LogPeriodSheet(
         )
         DatePickerDialog(
             onDismissRequest = { showStartDatePicker = false },
+            colors = DatePickerDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -316,11 +346,20 @@ fun LogPeriodSheet(
             },
             dismissButton = {
                 TextButton(onClick = { showStartDatePicker = false }) {
-                    Text("Cancel", color = MutedGray)
+                    Text("Cancel", color = onSurfaceVariant)
                 }
             }
         ) {
-            DatePicker(state = startPickerState)
+            DatePicker(
+                state = startPickerState,
+                colors = DatePickerDefaults.colors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    selectedDayContainerColor = PulsePink,
+                    selectedDayContentColor = onPrimary,
+                    todayContentColor = PulsePink,
+                    todayDateBorderColor = PulsePink
+                )
+            )
         }
     }
 
@@ -331,6 +370,7 @@ fun LogPeriodSheet(
         )
         DatePickerDialog(
             onDismissRequest = { showEndDatePicker = false },
+            colors = DatePickerDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -345,11 +385,20 @@ fun LogPeriodSheet(
             },
             dismissButton = {
                 TextButton(onClick = { showEndDatePicker = false }) {
-                    Text("Cancel", color = MutedGray)
+                    Text("Cancel", color = onSurfaceVariant)
                 }
             }
         ) {
-            DatePicker(state = endPickerState)
+            DatePicker(
+                state = endPickerState,
+                colors = DatePickerDefaults.colors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    selectedDayContainerColor = PulsePink,
+                    selectedDayContentColor = onPrimary,
+                    todayContentColor = PulsePink,
+                    todayDateBorderColor = PulsePink
+                )
+            )
         }
     }
 }

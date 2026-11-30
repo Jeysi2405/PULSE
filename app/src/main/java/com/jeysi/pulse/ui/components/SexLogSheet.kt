@@ -41,10 +41,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.jeysi.pulse.data.local.entity.DailyLogEntity
-import com.yourpackage.pulse.ui.theme.InkBlack
-import com.yourpackage.pulse.ui.theme.MutedGray
 import com.yourpackage.pulse.ui.theme.PulsePink
-import com.yourpackage.pulse.ui.theme.SurfaceWhite
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -82,7 +79,8 @@ fun SexLogSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = SurfaceWhite
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface
     ) {
         Column(
             modifier = Modifier
@@ -95,13 +93,13 @@ fun SexLogSheet(
             Text(
                 text = "Sex",
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                color = InkBlack
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = formattedDate,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MutedGray
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -117,8 +115,12 @@ fun SexLogSheet(
                     val isSelected = selectedOption == option
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = if (isSelected) PulsePink.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant,
-                        border = if (isSelected) BorderStroke(1.dp, PulsePink) else null,
+                        color = if (isSelected) PulsePink.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceVariant,
+                        border = if (isSelected) {
+                            BorderStroke(1.dp, PulsePink)
+                        } else {
+                            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        },
                         modifier = Modifier
                             .fillMaxWidth()
                             .bounceClick {
@@ -133,7 +135,7 @@ fun SexLogSheet(
                             Icon(
                                 imageVector = icon,
                                 contentDescription = option,
-                                tint = if (isSelected) PulsePink else MutedGray,
+                                tint = if (isSelected) PulsePink else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(24.dp)
                             )
                             Spacer(modifier = Modifier.width(16.dp))
@@ -141,13 +143,13 @@ fun SexLogSheet(
                                 Text(
                                     text = option,
                                     style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                                    color = InkBlack
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = description,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MutedGray
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             if (isSelected) {
@@ -177,7 +179,10 @@ fun SexLogSheet(
                     onSave(updatedLog)
                     onDismiss()
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = PulsePink),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = PulsePink,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -186,7 +191,7 @@ fun SexLogSheet(
             ) {
                 Text(
                     text = "Save Log",
-                    color = SurfaceWhite,
+                    color = MaterialTheme.colorScheme.onPrimary,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
             }

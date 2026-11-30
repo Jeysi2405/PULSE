@@ -156,7 +156,7 @@ fun HomeScreen(
                             },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = PulsePink,
-                                selectedLabelColor = SurfaceWhite
+                                selectedLabelColor = Color.White
                             )
                         )
                     }
@@ -185,6 +185,7 @@ fun HomeScreen(
                         weekDays.forEach { day ->
                             val isToday = day == today
                             val isSelectedDay = day == activeDate
+                            val isTodaySelected = isToday && isSelectedDay
                             val dayLetter = day.dayOfWeek.getDisplayName(TextStyle.NARROW, locale)
 
                             val isPeriodDay = uiState.periodLogs.any { log ->
@@ -228,6 +229,7 @@ fun HomeScreen(
                                         .clip(CircleShape)
                                         .background(
                                             when {
+                                                isTodaySelected -> PulsePink
                                                 isSelectedDay -> PulsePink.copy(alpha = 0.2f)
                                                 isToday -> MaterialTheme.colorScheme.surfaceVariant
                                                 else -> Color.Transparent
@@ -238,7 +240,11 @@ fun HomeScreen(
                                         text = day.dayOfMonth.toString(),
                                         fontSize = 15.sp,
                                         fontWeight = if (isToday || isSelectedDay) FontWeight.Bold else FontWeight.SemiBold,
-                                        color = if (isSelectedDay) PulsePink else MaterialTheme.colorScheme.onBackground
+                                        color = when {
+                                            isTodaySelected -> Color.White
+                                            isSelectedDay -> PulsePink
+                                            else -> MaterialTheme.colorScheme.onBackground
+                                        }
                                     )
                                 }
 

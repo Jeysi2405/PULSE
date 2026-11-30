@@ -53,11 +53,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.jeysi.pulse.data.local.entity.DailyLogEntity
-import com.yourpackage.pulse.ui.theme.InkBlack
-import com.yourpackage.pulse.ui.theme.MutedGray
 import com.yourpackage.pulse.ui.theme.PulsePink
-import com.yourpackage.pulse.ui.theme.SoftGray
-import com.yourpackage.pulse.ui.theme.SurfaceWhite
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -102,10 +98,23 @@ fun SymptomsEnergySheet(
 
     val haptics = LocalHapticFeedback.current
 
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
+    val onPrimary = MaterialTheme.colorScheme.onPrimary
+    val chipColors = FilterChipDefaults.filterChipColors(
+        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+        labelColor = onSurface,
+        iconColor = onSurfaceVariant,
+        selectedContainerColor = PulsePink,
+        selectedLabelColor = onPrimary,
+        selectedLeadingIconColor = onPrimary
+    )
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = SurfaceWhite
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = onSurface
     ) {
         Column(
             modifier = Modifier
@@ -118,13 +127,13 @@ fun SymptomsEnergySheet(
             Text(
                 text = "Log Symptoms & Energy",
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                color = InkBlack
+                color = onSurface
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = formattedDate,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MutedGray
+                color = onSurfaceVariant
             )
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -140,7 +149,7 @@ fun SymptomsEnergySheet(
                 Text(
                     text = "Flow Level",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = MutedGray
+                    color = onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 FlowRow(
@@ -156,9 +165,12 @@ fun SymptomsEnergySheet(
                                 selectedFlow = flow
                             },
                             label = { Text(flow) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = PulsePink,
-                                selectedLabelColor = SurfaceWhite
+                            colors = chipColors,
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = selected,
+                                borderColor = MaterialTheme.colorScheme.outlineVariant,
+                                selectedBorderColor = PulsePink
                             )
                         )
                     }
@@ -170,7 +182,7 @@ fun SymptomsEnergySheet(
                 Text(
                     text = "Symptoms",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = MutedGray
+                    color = onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 FlowRow(
@@ -198,10 +210,12 @@ fun SymptomsEnergySheet(
                                     modifier = Modifier.size(16.dp)
                                 )
                             },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = PulsePink,
-                                selectedLabelColor = SurfaceWhite,
-                                selectedLeadingIconColor = SurfaceWhite
+                            colors = chipColors,
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = selected,
+                                borderColor = MaterialTheme.colorScheme.outlineVariant,
+                                selectedBorderColor = PulsePink
                             )
                         )
                     }
@@ -213,7 +227,7 @@ fun SymptomsEnergySheet(
                 Text(
                     text = "Energy Level (1 - 5)",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = MutedGray
+                    color = onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Column(modifier = Modifier.fillMaxWidth()) {
@@ -222,7 +236,7 @@ fun SymptomsEnergySheet(
                             .fillMaxWidth()
                             .height(48.dp)
                             .clip(RoundedCornerShape(16.dp))
-                            .background(SoftGray)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
                             .padding(4.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
@@ -252,7 +266,7 @@ fun SymptomsEnergySheet(
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                                     ),
-                                    color = if (isSelected) SurfaceWhite else InkBlack
+                                    color = if (isSelected) onPrimary else onSurface
                                 )
                             }
                         }
@@ -262,8 +276,8 @@ fun SymptomsEnergySheet(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Low", style = MaterialTheme.typography.labelSmall, color = MutedGray)
-                        Text("High", style = MaterialTheme.typography.labelSmall, color = MutedGray)
+                        Text("Low", style = MaterialTheme.typography.labelSmall, color = onSurfaceVariant)
+                        Text("High", style = MaterialTheme.typography.labelSmall, color = onSurfaceVariant)
                     }
                 }
             }
@@ -283,7 +297,10 @@ fun SymptomsEnergySheet(
                     onSave(updatedLog)
                     onDismiss()
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = PulsePink),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = PulsePink,
+                    contentColor = onPrimary
+                ),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -292,7 +309,7 @@ fun SymptomsEnergySheet(
             ) {
                 Text(
                     text = "Save Log",
-                    color = SurfaceWhite,
+                    color = onPrimary,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
             }
