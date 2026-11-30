@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -31,10 +33,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -44,7 +51,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -61,6 +67,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.capitalize
 import androidx.compose.ui.text.font.FontWeight
@@ -68,6 +76,8 @@ import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jeysi.pulse.BuildConfig
+import com.jeysi.pulse.R
 import com.jeysi.pulse.data.update.UpdateInfo
 import com.jeysi.pulse.ui.components.SetPinDialog
 import com.jeysi.pulse.ui.viewmodel.PulseUiState
@@ -293,95 +303,134 @@ fun ProfileScreen(
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
-                OutlinedButton(
+                ActionRow(
+                    icon = Icons.Outlined.FileUpload,
+                    title = "Export JSON Backup",
+                    subtitle = "Save local copy",
                     onClick = {
                         createJsonLauncher.launch("pulse_backup_${LocalDate.now()}.json")
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Export JSON Backup", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-                }
+                    }
+                )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-                OutlinedButton(
+                ActionRow(
+                    icon = Icons.Outlined.Restore,
+                    title = "Restore JSON Backup",
+                    subtitle = "Import previous backup",
                     onClick = {
                         openJsonLauncher.launch(arrayOf("application/json"))
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Restore JSON Backup", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-                }
+                    }
+                )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-                OutlinedButton(
+                ActionRow(
+                    icon = Icons.Outlined.PictureAsPdf,
+                    title = "Export PDF Summary",
+                    subtitle = "Printable doctor report",
                     onClick = {
                         createPdfLauncher.launch("pulse_summary_${LocalDate.now()}.pdf")
-                    },
+                    }
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Destructive action: subtle tonal row using the error color.
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.error.copy(alpha = 0.08f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.3f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Export PDF Summary", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Button(
-                    onClick = { showResetDialog = true },
-                    colors = ButtonDefaults.buttonColors(containerColor = PulsePink),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Reset All Data", color = SurfaceWhite, fontWeight = FontWeight.Bold)
+                    ActionRow(
+                        icon = Icons.Outlined.DeleteOutline,
+                        title = "Reset All Data",
+                        subtitle = "Delete all cycles, logs, and settings",
+                        accent = MaterialTheme.colorScheme.error,
+                        showChevron = false,
+                        onClick = { showResetDialog = true }
+                    )
                 }
             }
 
             // 4. About Card
             FlatTonalCard {
-                Text(
-                    text = "About",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colorResource(R.color.ic_launcher_background)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        // The adaptive foreground has a safe-zone margin, so scale it up to fill.
+                        Image(
+                            painter = painterResource(R.mipmap.ic_launcher_foreground),
+                            contentDescription = "PULSE app icon",
+                            modifier = Modifier.requiredSize(66.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "PULSE",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = MaterialTheme.colorScheme.surfaceVariant
+                            ) {
+                                Text(
+                                    text = "Offline & Private",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
+                        Text(
+                            text = "Personal Understanding of Life, Symptoms & Energy",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                Text(
-                    text = "PULSE — Personal Understanding of Life, Symptoms & Energy",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Text(
-                    text = "Version 1.0",
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                OutlinedButton(
+                ActionRow(
+                    icon = Icons.Outlined.SystemUpdate,
+                    title = "Check for Updates",
+                    subtitle = if (isCheckingUpdate) {
+                        "Checking for updates..."
+                    } else {
+                        "Version ${BuildConfig.VERSION_NAME}"
+                    },
+                    enabled = !isCheckingUpdate,
                     onClick = {
                         isCheckingUpdate = true
                         onCheckForUpdates { info ->
                             isCheckingUpdate = false
                             updateResult = info
                         }
-                    },
-                    enabled = !isCheckingUpdate,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    if (isCheckingUpdate) {
-                        Text("Checking for Updates...", color = MaterialTheme.colorScheme.onSurface)
-                    } else {
-                        Text("Check for Updates", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                     }
-                }
+                )
             }
 
             Spacer(modifier = Modifier.height(32.dp))
@@ -404,7 +453,7 @@ fun ProfileScreen(
                     text = if (info.isUpdateAvailable) {
                         "A new version (v${info.latestVersion}) is available on GitHub Releases."
                     } else {
-                        "You are currently using the latest version of PULSE (v1.0)."
+                        "You are currently using the latest version of PULSE (v${BuildConfig.VERSION_NAME})."
                     },
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -500,9 +549,12 @@ fun ProfileScreen(
                         onClearData()
                         showResetDialog = false
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = PulsePink)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    )
                 ) {
-                    Text("Reset", color = SurfaceWhite)
+                    Text("Reset")
                 }
             },
             dismissButton = {
@@ -532,6 +584,62 @@ private fun FlatTonalCard(
             modifier = Modifier.padding(20.dp),
             content = content
         )
+    }
+}
+
+/** Clickable list row: leading icon, title, muted subtitle, optional trailing chevron. */
+@Composable
+private fun ActionRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    accent: Color = MaterialTheme.colorScheme.onSurface,
+    showChevron: Boolean = true,
+    enabled: Boolean = true
+) {
+    val subtitleColor = if (accent == MaterialTheme.colorScheme.onSurface) {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    } else {
+        accent.copy(alpha = 0.75f)
+    }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 4.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (enabled) accent else accent.copy(alpha = 0.5f),
+            modifier = Modifier.size(22.dp)
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
+                color = if (enabled) accent else accent.copy(alpha = 0.5f)
+            )
+            Text(
+                text = subtitle,
+                fontSize = 12.sp,
+                color = subtitleColor
+            )
+        }
+        if (showChevron) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 
