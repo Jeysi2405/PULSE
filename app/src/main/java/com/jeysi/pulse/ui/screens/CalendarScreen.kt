@@ -16,6 +16,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -81,12 +82,7 @@ import com.jeysi.pulse.ui.components.SexLogSheet
 import com.jeysi.pulse.ui.components.SymptomsEnergySheet
 import com.jeysi.pulse.ui.components.bounceClick
 import com.jeysi.pulse.ui.viewmodel.PulseUiState
-import com.yourpackage.pulse.ui.theme.BlushBackground
-import com.yourpackage.pulse.ui.theme.InkBlack
-import com.yourpackage.pulse.ui.theme.MutedGray
 import com.yourpackage.pulse.ui.theme.PulsePink
-import com.yourpackage.pulse.ui.theme.SoftGray
-import com.yourpackage.pulse.ui.theme.SurfaceWhite
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
@@ -145,7 +141,7 @@ fun CalendarScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(BlushBackground)
+            .background(MaterialTheme.colorScheme.background)
     ) {
         Column(
             modifier = Modifier
@@ -183,8 +179,16 @@ fun CalendarScreen(
                             )
                         },
                         colors = FilterChipDefaults.filterChipColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             selectedContainerColor = PulsePink,
-                            selectedLabelColor = SurfaceWhite
+                            selectedLabelColor = Color.White
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = isRangeEditMode,
+                            borderColor = MaterialTheme.colorScheme.outlineVariant,
+                            selectedBorderColor = PulsePink
                         ),
                         shape = RoundedCornerShape(50)
                     )
@@ -192,7 +196,8 @@ fun CalendarScreen(
                     // Compact Year Switcher in Year View: < 2026 >
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = SoftGray,
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier.padding(vertical = 4.dp)
                     ) {
                         Row(
@@ -210,7 +215,7 @@ fun CalendarScreen(
                                 Icon(
                                     imageVector = Icons.Outlined.ChevronLeft,
                                     contentDescription = "Previous Year",
-                                    tint = InkBlack,
+                                    tint = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -219,7 +224,7 @@ fun CalendarScreen(
                                 text = selectedYear.toString(),
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = InkBlack
+                                color = MaterialTheme.colorScheme.onSurface
                             )
 
                             IconButton(
@@ -232,7 +237,7 @@ fun CalendarScreen(
                                 Icon(
                                     imageVector = Icons.Outlined.ChevronRight,
                                     contentDescription = "Next Year",
-                                    tint = InkBlack,
+                                    tint = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -260,7 +265,7 @@ fun CalendarScreen(
                         LazyColumn(
                             state = listState,
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 32.dp)
+                            contentPadding = PaddingValues(bottom = 32.dp)
                         ) {
                             if (uiState.periodLogs.isEmpty() && uiState.dailyLogs.isEmpty()) {
                                 item {
@@ -270,7 +275,7 @@ fun CalendarScreen(
                                             .animateContentSize(spring())
                                             .padding(bottom = 16.dp),
                                         shape = RoundedCornerShape(16.dp),
-                                        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                                         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                                     ) {
                                         EmptyStateView(
@@ -376,7 +381,7 @@ fun CalendarScreen(
                 },
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = PulsePink,
-                    selectedLabelColor = SurfaceWhite
+                    selectedLabelColor = Color.White
                 ),
                 shape = RoundedCornerShape(50)
             )
@@ -390,7 +395,7 @@ fun CalendarScreen(
                     .fillMaxWidth()
                     .padding(16.dp),
                 shape = RoundedCornerShape(20.dp),
-                color = SurfaceWhite,
+                color = MaterialTheme.colorScheme.surface,
                 shadowElevation = 8.dp
             ) {
                 Row(
@@ -409,7 +414,7 @@ fun CalendarScreen(
                             },
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
-                            color = InkBlack
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = if (rangeStartDate != null && rangeEndDate != null) {
@@ -417,7 +422,7 @@ fun CalendarScreen(
                                 "$days days selected"
                             } else "Tap dates to select range",
                             fontSize = 11.sp,
-                            color = MutedGray
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
 
@@ -436,7 +441,7 @@ fun CalendarScreen(
                             shape = RoundedCornerShape(50),
                             modifier = Modifier.bounceClick()
                         ) {
-                            Text("Save", color = SurfaceWhite, fontWeight = FontWeight.Bold)
+                            Text("Save", color = Color.White, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -494,7 +499,8 @@ private fun ViewToggle(
     val haptics = LocalHapticFeedback.current
     Surface(
         shape = RoundedCornerShape(50),
-        color = SoftGray,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.padding(vertical = 4.dp)
     ) {
         Row(
@@ -505,7 +511,7 @@ private fun ViewToggle(
                 val isSelected = selectedView == view
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = if (isSelected) SurfaceWhite else Color.Transparent,
+                    color = if (isSelected) MaterialTheme.colorScheme.surface else Color.Transparent,
                     shadowElevation = if (isSelected) 2.dp else 0.dp,
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
@@ -518,7 +524,7 @@ private fun ViewToggle(
                         text = view.name.lowercase().capitalize(Locale.current),
                         fontSize = 14.sp,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        color = InkBlack,
+                        color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
                     )
                 }
@@ -541,7 +547,7 @@ private fun WeekdayHeaderRow() {
                 text = day,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
-                color = MutedGray,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f)
             )
@@ -559,9 +565,9 @@ private fun CalendarLegendRow() {
         verticalAlignment = Alignment.CenterVertically
     ) {
         LegendItem(color = PulsePink, label = "Period")
-        LegendItem(color = PulsePink.copy(alpha = 0.4f), label = "Predicted")
+        LegendItem(color = PulsePink.copy(alpha = 0.28f), label = "Predicted")
         LegendItem(color = Color(0xFFF6B089), label = "Ovulation")
-        LegendItem(color = InkBlack, label = "Log")
+        LegendItem(color = MaterialTheme.colorScheme.onSurface, label = "Log")
     }
 }
 
@@ -581,7 +587,7 @@ private fun LegendItem(color: Color, label: String) {
             text = label,
             fontSize = 11.sp,
             fontWeight = FontWeight.Medium,
-            color = MutedGray
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -637,7 +643,7 @@ private fun MonthCalendarSection(
         uiState.periodLogs.forEach { log ->
             try {
                 val start = LocalDate.parse(log.startDate, dateFormatter)
-                val end = log.endDate?.let { LocalDate.parse(it, dateFormatter) }
+                val end = log.endDate?.takeIf { it.isNotBlank() }?.let { LocalDate.parse(it, dateFormatter) }
                 if (end != null) {
                     var d = start
                     while (!d.isAfter(end)) {
@@ -656,7 +662,7 @@ private fun MonthCalendarSection(
         val dates = mutableSetOf<LocalDate>()
         uiState.periodLogs.forEach { log ->
             try {
-                if (log.endDate == null) {
+                if (log.endDate.isNullOrBlank()) {
                     val start = LocalDate.parse(log.startDate, dateFormatter)
                     for (i in 1 until defaultPeriodLength) {
                         dates.add(start.plusDays(i.toLong()))
@@ -707,7 +713,7 @@ private fun MonthCalendarSection(
         Text(
             text = monthTitle,
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            color = InkBlack,
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(bottom = 12.dp)
         )
 
@@ -760,15 +766,15 @@ private fun MonthCalendarSection(
                             isRangeAnchor -> PulsePink to CircleShape
                             isInRange -> PulsePink.copy(alpha = 0.35f) to getBandShape(hasLeftRange, hasRightRange)
                             isPeriodDay -> PulsePink to getBandShape(hasLeftPeriod, hasRightPeriod)
-                            isPredictedDay -> PulsePink.copy(alpha = 0.25f) to getBandShape(hasLeftPred, hasRightPred)
+                            isPredictedDay -> PulsePink.copy(alpha = 0.28f) to getBandShape(hasLeftPred, hasRightPred)
                             isOvulationDay -> Color(0xFFF6B089).copy(alpha = 0.4f) to CircleShape
-                            isToday -> SoftGray to CircleShape
+                            isToday -> MaterialTheme.colorScheme.surfaceVariant to CircleShape
                             else -> Color.Transparent to CircleShape
                         }
 
                         val textColor = when {
-                            isRangeAnchor || isPeriodDay -> SurfaceWhite
-                            else -> InkBlack
+                            isRangeAnchor || isPeriodDay -> Color.White
+                            else -> MaterialTheme.colorScheme.onSurface
                         }
 
                         Column(
@@ -790,7 +796,7 @@ private fun MonthCalendarSection(
                                         if (isToday) {
                                             Modifier.border(
                                                 width = 2.dp,
-                                                color = if (isPeriodDay || isRangeAnchor) SurfaceWhite else InkBlack,
+                                                color = if (isPeriodDay || isRangeAnchor) Color.White else MaterialTheme.colorScheme.onSurface,
                                                 shape = CircleShape
                                             )
                                         } else Modifier
@@ -812,7 +818,7 @@ private fun MonthCalendarSection(
                                     .clip(CircleShape)
                                     .background(
                                         if (hasDailyLog) {
-                                            if (isPeriodDay || isRangeAnchor) SurfaceWhite else InkBlack
+                                            if (isPeriodDay || isRangeAnchor) Color.White else MaterialTheme.colorScheme.onSurface
                                         } else Color.Transparent
                                     )
                             )
@@ -844,7 +850,7 @@ private fun YearCalendarView(
         columns = GridCells.Fixed(3),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 32.dp),
+        contentPadding = PaddingValues(bottom = 100.dp),
         modifier = Modifier.fillMaxSize()
     ) {
         items(
@@ -886,7 +892,7 @@ private fun MiniMonthCard(
         uiState.periodLogs.forEach { log ->
             try {
                 val start = LocalDate.parse(log.startDate, dateFormatter)
-                val end = log.endDate?.let { LocalDate.parse(it, dateFormatter) }
+                val end = log.endDate?.takeIf { it.isNotBlank() }?.let { LocalDate.parse(it, dateFormatter) }
                 if (end != null) {
                     var d = start
                     while (!d.isAfter(end)) {
@@ -905,7 +911,7 @@ private fun MiniMonthCard(
         val dates = mutableSetOf<LocalDate>()
         uiState.periodLogs.forEach { log ->
             try {
-                if (log.endDate == null) {
+                if (log.endDate.isNullOrBlank()) {
                     val start = LocalDate.parse(log.startDate, dateFormatter)
                     for (i in 1 until defaultPeriodLength) {
                         dates.add(start.plusDays(i.toLong()))
@@ -959,7 +965,7 @@ private fun MiniMonthCard(
             Text(
                 text = monthName,
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = if (isCurrentMonth) PulsePink else InkBlack,
+                color = if (isCurrentMonth) PulsePink else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(bottom = 6.dp)
             )
 
@@ -982,7 +988,7 @@ private fun MiniMonthCard(
 
                             val cellBgColor = when {
                                 isPeriodDay -> PulsePink
-                                isPredictedDay -> PulsePink.copy(alpha = 0.22f)
+                                isPredictedDay -> PulsePink.copy(alpha = 0.28f)
                                 else -> Color.Transparent
                             }
 
@@ -993,8 +999,9 @@ private fun MiniMonthCard(
                             }
 
                             val textColor = when {
-                                isPeriodDay -> SurfaceWhite
-                                else -> InkBlack
+                                isPeriodDay -> Color.White
+                                isToday || isPredictedDay -> MaterialTheme.colorScheme.onSurface
+                                else -> MaterialTheme.colorScheme.onSurfaceVariant
                             }
 
                             val miniDateStyle = TextStyle(
