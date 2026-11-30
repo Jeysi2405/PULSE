@@ -21,7 +21,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Psychology
+import androidx.compose.material.icons.outlined.SentimentDissatisfied
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -35,6 +42,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,17 +62,51 @@ import com.jeysi.pulse.ui.viewmodel.PulseUiState
 import com.yourpackage.pulse.ui.theme.PULSETheme
 import com.yourpackage.pulse.ui.theme.PulsePink
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
+import java.util.Locale
 import kotlin.math.roundToInt
 
 internal fun formatDays(days: Int): String = if (days == 1) "1 day" else "$days days"
 
 internal fun formatDays(days: Long): String = if (days == 1L) "1 day" else "$days days"
 
-internal fun formatTimes(count: Int): String = if (count == 1) "1 time" else "$count times"
+internal fun formatCountPill(count: Int): String = "${count}x"
 
 internal fun formatDailyLogsSummary(count: Int): String =
     if (count == 1) "Based on 1 daily log" else "Based on $count daily logs"
+
+internal fun formatPeriodDateRange(
+    startDateStr: String,
+    endDateStr: String?,
+    locale: Locale = Locale.getDefault()
+): String {
+    return try {
+        val start = LocalDate.parse(startDateStr)
+        val end = endDateStr?.let { LocalDate.parse(it) }
+        val fullFormatter = DateTimeFormatter.ofPattern("MMM d, yyyy", locale)
+        val monthDayFormatter = DateTimeFormatter.ofPattern("MMM d", locale)
+
+        when {
+            end == null -> "${start.format(fullFormatter)} – Present"
+            end == start -> start.format(fullFormatter)
+            end.year == start.year -> "${start.format(monthDayFormatter)} – ${end.format(fullFormatter)}"
+            else -> "${start.format(fullFormatter)} – ${end.format(fullFormatter)}"
+        }
+    } catch (_: Exception) {
+        if (endDateStr != null) "$startDateStr – $endDateStr" else "$startDateStr – Present"
+    }
+}
+
+private fun symptomIcon(symptom: String): ImageVector = when (symptom) {
+    "Cramps" -> Icons.Outlined.WaterDrop
+    "Headache" -> Icons.Outlined.Psychology
+    "Bloating" -> Icons.Outlined.Shield
+    "Mood Swings" -> Icons.Outlined.SentimentDissatisfied
+    "Fatigue" -> Icons.Outlined.Bedtime
+    "Acne" -> Icons.Outlined.AutoAwesome
+    else -> Icons.Outlined.Info
+}
 
 internal fun hasLoggedCycleLengths(periodLogs: List<PeriodLogEntity>): Boolean {
     val parsedStarts = periodLogs.mapNotNull { log ->
@@ -284,29 +327,55 @@ fun InsightsScreen(
                                 Column(modifier = Modifier.padding(vertical = 4.dp)) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(
-                                            text = symptom,
-                                            fontSize = 14.sp,
-                                            fontWeight = FontWeight.Medium,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                        Text(
-                                            text = formatTimes(count),
-                                            fontSize = 13.sp,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Icon(
+                                                imageVector = symptomIcon(symptom),
+                                                contentDescription = null,
+                                                tint = PulsePink.copy(alpha = 0.85f),
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Text(
+                                                text = symptom,
+                                                fontSize = 14.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Surface(
+                                            shape = RoundedCornerShape(50),
+                                            color = PulsePink.copy(alpha = 0.12f)
+                                        ) {
+                                            Text(
+                                                text = formatCountPill(count),
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = PulsePink,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                            )
+                                        }
                                     }
-                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Spacer(modifier = Modifier.height(6.dp))
                                     LinearProgressIndicator(
                                         progress = { (count.toFloat() / maxCount).coerceIn(0f, 1f) },
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(6.dp)
-                                            .clip(RoundedCornerShape(3.dp)),
-                                        color = PulsePink,
-                                        trackColor = MaterialTheme.colorScheme.surfaceVariant
+                                            .height(7.dp)
+                                            .clip(RoundedCornerShape(50)),
+                                        color = PulsePink.copy(alpha = 0.78f),
+                                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                        strokeCap = StrokeCap.Round,
+                                        gapSize = 0.dp,
+                                        drawStopIndicator = {}
                                     )
                                 }
                                 Spacer(modifier = Modifier.height(8.dp))
@@ -339,6 +408,7 @@ fun InsightsScreen(
                                 androidx.compose.runtime.key(log.id) {
                                     HistoryItem(
                                         log = log,
+                                        locale = locale,
                                         onDelete = { onDeletePeriodLog(log) }
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
@@ -428,20 +498,25 @@ private fun KpiOverviewCard(
 @Composable
 private fun HistoryItem(
     log: PeriodLogEntity,
+    locale: Locale,
     onDelete: () -> Unit
 ) {
+    val dateRangeText = remember(log, locale) {
+        formatPeriodDateRange(log.startDate, log.endDate, locale)
+    }
+    val isOngoing = log.endDate == null
     val durationText = remember(log) {
-        try {
-            val s = LocalDate.parse(log.startDate)
-            val e = log.endDate?.let { LocalDate.parse(it) }
-            if (e != null) {
+        if (isOngoing) {
+            null
+        } else {
+            try {
+                val s = LocalDate.parse(log.startDate)
+                val e = LocalDate.parse(log.endDate)
                 val days = ChronoUnit.DAYS.between(s, e) + 1
                 formatDays(days)
-            } else {
-                "Ongoing"
+            } catch (_: Exception) {
+                "Unknown"
             }
-        } catch (_: Exception) {
-            "Unknown"
         }
     }
 
@@ -452,30 +527,48 @@ private fun HistoryItem(
                 MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
                 shape = RoundedCornerShape(12.dp)
             )
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(start = 16.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "${log.startDate}${if (log.endDate != null) " → ${log.endDate}" else ""}",
+                text = dateRangeText,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = "Duration: $durationText",
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Spacer(modifier = Modifier.height(4.dp))
+            if (isOngoing) {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = PulsePink.copy(alpha = 0.12f)
+                ) {
+                    Text(
+                        text = "Ongoing",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = PulsePink,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                    )
+                }
+            } else {
+                Text(
+                    text = durationText.orEmpty(),
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
 
-        IconButton(onClick = onDelete) {
+        IconButton(
+            onClick = onDelete,
+            modifier = Modifier.size(48.dp)
+        ) {
             Icon(
                 imageVector = Icons.Outlined.Delete,
                 contentDescription = "Delete Period Log",
-                tint = PulsePink
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -496,17 +589,19 @@ private fun InsightsScreenPopulatedPreview() {
         InsightsScreen(
             uiState = PulseUiState(
                 periodLogs = listOf(
-                    PeriodLogEntity(id = 1, startDate = "2026-10-01", endDate = "2026-10-05"),
-                    PeriodLogEntity(id = 2, startDate = "2026-10-29", endDate = "2026-10-29")
+                    PeriodLogEntity(id = 1, startDate = "2026-11-30", endDate = null),
+                    PeriodLogEntity(id = 2, startDate = "2026-11-01", endDate = "2026-11-05")
                 ),
                 dailyLogs = listOf(
-                    DailyLogEntity(date = "2026-10-29", energyLevel = 3, symptoms = "Cramps")
+                    DailyLogEntity(date = "2026-11-01", energyLevel = 3, symptoms = "Cramps, Fatigue"),
+                    DailyLogEntity(date = "2026-11-02", energyLevel = 4, symptoms = "Cramps"),
+                    DailyLogEntity(date = "2026-11-03", energyLevel = 4, symptoms = "Headache")
                 ),
                 cycleSummary = CycleSummary(
-                    averageCycleLength = 28,
-                    averagePeriodLength = 3,
+                    averageCycleLength = 29,
+                    averagePeriodLength = 5,
                     phaseStats = listOf(
-                        PhaseStats(CyclePhase.MENSTRUAL, 3.0, "Cramps"),
+                        PhaseStats(CyclePhase.MENSTRUAL, 3.5, "Cramps"),
                         PhaseStats(CyclePhase.FOLLICULAR, 4.2, "Clear skin"),
                         PhaseStats(CyclePhase.OVULATION, 0.0, null),
                         PhaseStats(CyclePhase.LUTEAL, 0.0, null)
