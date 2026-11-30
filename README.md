@@ -6,8 +6,12 @@
 
 PULSE is an Android cycle tracker designed to help you understand your body's patterns, symptoms, and energy.
 
-## Features (v3.2)
+## Features (v3.3)
 
+- **Redesigned Flat Tonal Insights**: Modern flat tonal cards with subtle borders across all Insights cards and charts
+- **KPI Source Badges & Ghosted Chart Empty State**: `Default` and `Logged` tonal pills on Avg Cycle and Avg Period cards, plus faded preview bars when fewer than 2 cycles are logged
+- **Upgraded Energy Trend & Phase Energy Wave**: Simplified 5-dot Energy Trend score and Phase Energy Wave with 1/3/5 Y-axis gridlines, cohesive phase colors, and hollow unlogged phase dots
+- **Polished Top Symptoms & Cycle History**: Leading symptom icons, compact count pills (`1x`, `3x`), soft rounded frequency tracks, clean date ranges, and `Ongoing` status badges
 - **Floating Month Calendar View**: Open layout floating on theme background with subtle dividers and single-row legend
 - **Continuous Pill Bands**: Connected horizontal period and predicted flow bands with rounded caps and active flow predictions
 - **Crisp Today Ring Indicator**: Distinct 2.dp outer contrast ring around Today's date cell and floating "Today" jump chip
