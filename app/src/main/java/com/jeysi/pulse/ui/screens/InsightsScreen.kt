@@ -35,7 +35,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jeysi.pulse.data.local.entity.PeriodLogEntity
+import com.jeysi.pulse.ui.components.CycleLengthChart
 import com.jeysi.pulse.ui.components.EmptyStateView
+import com.jeysi.pulse.ui.components.EnergyPhaseChart
 import com.jeysi.pulse.ui.viewmodel.PulseUiState
 import com.yourpackage.pulse.ui.theme.BlushBackground
 import com.yourpackage.pulse.ui.theme.InkBlack
@@ -170,6 +172,11 @@ fun InsightsScreen(
                 }
             }
 
+            // 1b. Cycle Length History Chart
+            item {
+                CycleLengthChart(periodLogs = uiState.periodLogs)
+            }
+
             // 2. Energy Trend Card
             item {
                 Card(
@@ -243,6 +250,11 @@ fun InsightsScreen(
                         }
                     }
                 }
+            }
+
+            // 2b. Phase Energy Wave Chart
+            item {
+                EnergyPhaseChart(phaseStats = uiState.cycleSummary.phaseStats)
             }
 
             // 3. Top Symptoms Card
