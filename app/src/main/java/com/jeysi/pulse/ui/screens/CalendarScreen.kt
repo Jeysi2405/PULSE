@@ -606,6 +606,7 @@ private fun CalendarLegendRow() {
         LegendItem(color = PulsePink, label = "Period")
         LegendItem(color = PulsePink.copy(alpha = 0.28f), label = "Predicted")
         LegendItem(color = Color(0xFFF6B089), label = "Ovulation")
+        LegendItem(color = Color(0xFFF6B089).copy(alpha = 0.18f), label = "Fertile")
         LegendItem(color = MaterialTheme.colorScheme.onBackground, label = "Log")
     }
 }
@@ -656,7 +657,6 @@ private fun MonthCalendarSection(
     }
 
     val defaultPeriodLength = uiState.userSettings.defaultPeriodLength.coerceAtLeast(1)
-    val avgCycle = uiState.cycleSummary.averageCycleLength.coerceAtLeast(20)
 
     val firstDay = yearMonth.atDay(1)
     val leadingEmptyCells = firstDay.dayOfWeek.value - 1
@@ -725,23 +725,12 @@ private fun MonthCalendarSection(
         dates
     }
 
-    val ovulationDates = remember(uiState.periodLogs, uiState.cycleSummary.predictedPeriods, avgCycle) {
-        val dates = mutableSetOf<LocalDate>()
-        val parsedStarts = uiState.periodLogs.mapNotNull { log ->
-            try { LocalDate.parse(log.startDate, dateFormatter) } catch (_: Exception) { null }
-        }.sorted()
+    val ovulationDates = remember(uiState.cycleSummary.ovulationDates) {
+        uiState.cycleSummary.ovulationDates
+    }
 
-        for (i in 0 until parsedStarts.size - 1) {
-            val nextStart = parsedStarts[i + 1]
-            dates.add(nextStart.minusDays(14))
-        }
-        parsedStarts.lastOrNull()?.let { lastStart ->
-            dates.add(lastStart.plusDays((avgCycle - 14).toLong()))
-        }
-        uiState.cycleSummary.predictedPeriods.forEach { pred ->
-            dates.add(pred.startDate.minusDays(14))
-        }
-        dates
+    val fertileWindowDates = remember(uiState.cycleSummary.fertileWindowDates) {
+        uiState.cycleSummary.fertileWindowDates
     }
 
     Column(
@@ -770,6 +759,7 @@ private fun MonthCalendarSection(
                         val isPeriodDay = loggedPeriodDates.contains(date)
                         val isPredictedDay = !isPeriodDay && predictedPeriodDates.contains(date)
                         val isOvulationDay = !isPeriodDay && !isPredictedDay && ovulationDates.contains(date)
+                        val isFertileDay = !isPeriodDay && !isPredictedDay && !isOvulationDay && fertileWindowDates.contains(date)
 
                         val hasDailyLog = uiState.dailyLogs.any { log ->
                             log.date == date.toString() && (
@@ -781,13 +771,14 @@ private fun MonthCalendarSection(
                                 !date.isBefore(rangeStartDate) && !date.isAfter(rangeEndDate)
                         val isRangeAnchor = isRangeEditMode && (date == rangeStartDate || date == rangeEndDate)
 
-                        val cellDescription = remember(date, isToday, isPeriodDay, isPredictedDay, isOvulationDay, hasDailyLog) {
+                        val cellDescription = remember(date, isToday, isPeriodDay, isPredictedDay, isOvulationDay, isFertileDay, hasDailyLog) {
                             buildString {
                                 append(date.format(DateTimeFormatter.ofPattern("MMMM d")))
                                 if (isToday) append(", Today")
                                 if (isPeriodDay) append(", Logged period")
                                 else if (isPredictedDay) append(", Predicted period")
-                                else if (isOvulationDay) append(", Estimated ovulation")
+                                else if (isOvulationDay) append(", Peak ovulation")
+                                else if (isFertileDay) append(", Fertile window")
                                 if (hasDailyLog) append(", Daily log recorded")
                             }
                         }
@@ -815,6 +806,7 @@ private fun MonthCalendarSection(
                             isPeriodDay -> PulsePink to getBandShape(hasLeftPeriod, hasRightPeriod)
                             isPredictedDay -> PulsePink.copy(alpha = 0.28f) to getBandShape(hasLeftPred, hasRightPred)
                             isOvulationDay -> Color(0xFFF6B089).copy(alpha = 0.35f) to CircleShape
+                            isFertileDay -> Color(0xFFF6B089).copy(alpha = 0.18f) to CircleShape
                             else -> Color.Transparent to CircleShape
                         }
 

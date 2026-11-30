@@ -35,7 +35,9 @@ data class PulseUiState(
     val dailyLogs: List<DailyLogEntity> = emptyList(),
     val userSettings: UserSettingsEntity = UserSettingsEntity(),
     val cycleSummary: CycleSummary = CycleSummary(),
-    val isLoading: Boolean = false
+    val isLoading: Boolean = false,
+    val ovulationDates: Set<LocalDate> = emptySet(),
+    val fertileWindowDates: Set<LocalDate> = emptySet()
 )
 
 class PulseViewModel(
@@ -63,7 +65,9 @@ class PulseViewModel(
             dailyLogs = dailyLogs,
             userSettings = userSettings,
             cycleSummary = summary,
-            isLoading = false
+            isLoading = false,
+            ovulationDates = summary.ovulationDates,
+            fertileWindowDates = summary.fertileWindowDates
         )
     }.stateIn(
         scope = viewModelScope,

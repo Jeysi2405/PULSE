@@ -29,6 +29,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -65,6 +66,8 @@ fun DayDetailsSheet(
             false
         }
     }
+    val isOvulationDay = date in uiState.cycleSummary.ovulationDates
+    val isFertileDay = date in uiState.cycleSummary.fertileWindowDates
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -107,6 +110,36 @@ fun DayDetailsSheet(
                             fontSize = 14.sp
                         )
                     }
+                } else if (isOvulationDay) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .background(Color(0xFFF6B089), CircleShape)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Peak Ovulation Day",
+                            color = Color(0xFFF6B089),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp
+                        )
+                    }
+                } else if (isFertileDay) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .background(Color(0xFFF6B089).copy(alpha = 0.6f), CircleShape)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Fertile Window",
+                            color = Color(0xFFF6B089),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp
+                        )
+                    }
                 }
 
                 dailyLog?.flowLevel?.let { flow ->
@@ -141,7 +174,7 @@ fun DayDetailsSheet(
                     )
                 }
 
-                if (!isPeriodDay && dailyLog == null) {
+                if (!isPeriodDay && !isOvulationDay && !isFertileDay && dailyLog == null) {
                     Text(
                         text = "No logs recorded for this day.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

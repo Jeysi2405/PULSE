@@ -36,7 +36,9 @@ data class CycleSummary(
     val phaseStats: List<PhaseStats> = emptyList(),
     val isActivePeriod: Boolean = false,
     val activePeriodDay: Int? = null,
-    val activePeriodRemainingDays: Int? = null
+    val activePeriodRemainingDays: Int? = null,
+    val ovulationDates: Set<LocalDate> = emptySet(),
+    val fertileWindowDates: Set<LocalDate> = emptySet()
 )
 
 object CycleCalculator {
@@ -125,6 +127,41 @@ object CycleCalculator {
             predStart = predStart.plusDays(avgCycle.toLong())
         }
 
+        // Calculate Ovulation and Fertile Window Dates
+        val ovulationSet = mutableSetOf<LocalDate>()
+        val fertileSet = mutableSetOf<LocalDate>()
+
+        // Past cycles
+        for (i in 0 until parsedLogs.size - 1) {
+            val nextStart = parsedLogs[i + 1].first
+            val ovDate = nextStart.minusDays(14)
+            ovulationSet.add(ovDate)
+        }
+
+        // Current cycle
+        val currentOvDate = lastStart.plusDays((avgCycle - 14).toLong())
+        ovulationSet.add(currentOvDate)
+
+        // Predicted future cycles
+        predictions.forEach { pred ->
+            val ovDate = pred.startDate.minusDays(14)
+            ovulationSet.add(ovDate)
+        }
+
+        // Compute fertile window (5 days before through 1 day after ovulation date, excluding ovulation date itself)
+        ovulationSet.forEach { ovDate ->
+            for (d in 5 downTo 1) {
+                val fertileDay = ovDate.minusDays(d.toLong())
+                if (fertileDay !in ovulationSet) {
+                    fertileSet.add(fertileDay)
+                }
+            }
+            val dayAfter = ovDate.plusDays(1)
+            if (dayAfter !in ovulationSet) {
+                fertileSet.add(dayAfter)
+            }
+        }
+
         // Calculate stats per phase
         val phaseStatsList = CyclePhase.entries.map { phase ->
             val logsInPhase = dailyLogs.filter { dailyLog ->
@@ -193,7 +230,9 @@ object CycleCalculator {
             phaseStats = phaseStatsList,
             isActivePeriod = isActivePeriod,
             activePeriodDay = activePeriodDay,
-            activePeriodRemainingDays = activePeriodRemainingDays
+            activePeriodRemainingDays = activePeriodRemainingDays,
+            ovulationDates = ovulationSet,
+            fertileWindowDates = fertileSet
         )
     }
 }
