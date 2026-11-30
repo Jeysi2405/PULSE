@@ -41,7 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jeysi.pulse.data.local.entity.DailyLogEntity
-import com.jeysi.pulse.ui.components.EmptyStateView
+import com.jeysi.pulse.ui.components.CycleRing
 import com.jeysi.pulse.ui.components.LogPeriodSheet
 import com.jeysi.pulse.ui.components.SexLogSheet
 import com.jeysi.pulse.ui.components.SymptomsEnergySheet
@@ -165,9 +165,9 @@ fun HomeScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(40.dp))
+                Spacer(modifier = Modifier.height(28.dp))
 
-                // Center Status Card
+                // Center Animated Cycle Ring Card
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -176,65 +176,20 @@ fun HomeScreen(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
                 ) {
-                    Column(
+                    Box(
+                        contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 36.dp, horizontal = 24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                            .padding(vertical = 24.dp)
                     ) {
-                        if (uiState.periodLogs.isEmpty()) {
-                            EmptyStateView(
-                                title = "Track Your First Cycle",
-                                subtitle = "Log your period start date to see cycle predictions, fertile windows, and health insights.",
-                                buttonText = "Log Period",
-                                onButtonClick = { showLogPeriodSheet = true }
-                            )
-                        } else {
-                            val cycleDayText = uiState.cycleSummary.currentCycleDay?.let { "Cycle Day $it" } ?: "Cycle Day 1"
-                            val phaseText = uiState.cycleSummary.currentPhase?.displayName
-                            val countdownText = when {
-                                uiState.cycleSummary.daysUntilNextPeriod == null -> "Period Prediction Ready"
-                                uiState.cycleSummary.daysUntilNextPeriod > 0 -> "Period in ${uiState.cycleSummary.daysUntilNextPeriod} days"
-                                uiState.cycleSummary.daysUntilNextPeriod == 0 -> "Period Expected Today"
-                                else -> "Period Day ${-uiState.cycleSummary.daysUntilNextPeriod + 1}"
-                            }
-
-                            Text(
-                                text = cycleDayText,
-                                style = MaterialTheme.typography.headlineLarge.copy(
-                                    fontWeight = FontWeight.Bold
-                                ),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                textAlign = TextAlign.Center
-                            )
-
-                            if (phaseText != null) {
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Surface(
-                                    shape = RoundedCornerShape(50),
-                                    color = MaterialTheme.colorScheme.surfaceVariant
-                                ) {
-                                    Text(
-                                        text = phaseText,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                                    )
+                        CycleRing(
+                            uiState = uiState,
+                            onRingClick = {
+                                if (uiState.periodLogs.isEmpty()) {
+                                    showLogPeriodSheet = true
                                 }
                             }
-
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = countdownText,
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.SemiBold
-                                ),
-                                color = PulsePink,
-                                textAlign = TextAlign.Center
-                            )
-                        }
+                        )
                     }
                 }
             }
