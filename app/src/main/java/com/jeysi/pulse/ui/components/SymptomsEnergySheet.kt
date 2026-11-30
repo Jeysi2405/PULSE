@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -15,14 +16,22 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Psychology
+import androidx.compose.material.icons.outlined.SentimentDissatisfied
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -37,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -70,14 +80,23 @@ fun SymptomsEnergySheet(
         }
     }
 
+    val flows = listOf("None", "Spotting", "Light", "Medium", "Heavy")
+    var selectedFlow by remember(existingLog) { mutableStateOf(existingLog?.flowLevel ?: "None") }
+
     val allSymptoms = listOf("Cramps", "Headache", "Bloating", "Mood Swings", "Fatigue", "Acne")
+    val symptomIcons = mapOf(
+        "Cramps" to Icons.Outlined.WaterDrop,
+        "Headache" to Icons.Outlined.Psychology,
+        "Bloating" to Icons.Outlined.Shield,
+        "Mood Swings" to Icons.Outlined.SentimentDissatisfied,
+        "Fatigue" to Icons.Outlined.Bedtime,
+        "Acne" to Icons.Outlined.AutoAwesome
+    )
+
     val initialSymptoms = remember(existingLog) {
         existingLog?.symptoms?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
     }
     val selectedSymptoms = remember { mutableStateListOf<String>().apply { addAll(initialSymptoms) } }
-
-    val flows = listOf("Light", "Medium", "Heavy")
-    var selectedFlow by remember(existingLog) { mutableStateOf(existingLog?.flowLevel) }
 
     var energyLevel by remember(existingLog) { mutableIntStateOf(existingLog?.energyLevel ?: 3) }
 
@@ -117,20 +136,24 @@ fun SymptomsEnergySheet(
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
             ) {
+                // Flow Level Section
                 Text(
                     text = "Flow Level",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = MutedGray
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     flows.forEach { flow ->
                         val selected = selectedFlow == flow
                         FilterChip(
                             selected = selected,
                             onClick = {
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                selectedFlow = if (selected) null else flow
+                                selectedFlow = flow
                             },
                             label = { Text(flow) },
                             colors = FilterChipDefaults.filterChipColors(
@@ -143,6 +166,7 @@ fun SymptomsEnergySheet(
 
                 Spacer(modifier = Modifier.height(18.dp))
 
+                // Symptoms Section
                 Text(
                     text = "Symptoms",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
@@ -155,6 +179,7 @@ fun SymptomsEnergySheet(
                 ) {
                     allSymptoms.forEach { symptom ->
                         val selected = selectedSymptoms.contains(symptom)
+                        val icon = symptomIcons[symptom] ?: Icons.Outlined.Info
                         FilterChip(
                             selected = selected,
                             onClick = {
@@ -166,9 +191,17 @@ fun SymptomsEnergySheet(
                                 }
                             },
                             label = { Text(symptom) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = symptom,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = PulsePink,
-                                selectedLabelColor = SurfaceWhite
+                                selectedLabelColor = SurfaceWhite,
+                                selectedLeadingIconColor = SurfaceWhite
                             )
                         )
                     }
@@ -176,35 +209,61 @@ fun SymptomsEnergySheet(
 
                 Spacer(modifier = Modifier.height(18.dp))
 
+                // Compact 5-segment Energy Level Bar
                 Text(
                     text = "Energy Level (1 - 5)",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = MutedGray
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    (1..5).forEach { level ->
-                        val selected = energyLevel == level
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .background(if (selected) PulsePink else SoftGray)
-                                .bounceClick {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    energyLevel = level
-                                }
-                        ) {
-                            Text(
-                                text = level.toString(),
-                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                                color = if (selected) SurfaceWhite else InkBlack
-                            )
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(SoftGray)
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        (1..5).forEach { level ->
+                            val isSelected = energyLevel == level
+                            val isFilled = level <= energyLevel
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(
+                                        when {
+                                            isSelected -> PulsePink
+                                            isFilled -> PulsePink.copy(alpha = 0.35f)
+                                            else -> Color.Transparent
+                                        }
+                                    )
+                                    .bounceClick {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        energyLevel = level
+                                    }
+                            ) {
+                                Text(
+                                    text = level.toString(),
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                    ),
+                                    color = if (isSelected) SurfaceWhite else InkBlack
+                                )
+                            }
                         }
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("Low", style = MaterialTheme.typography.labelSmall, color = MutedGray)
+                        Text("High", style = MaterialTheme.typography.labelSmall, color = MutedGray)
                     }
                 }
             }
@@ -217,7 +276,7 @@ fun SymptomsEnergySheet(
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     val updatedLog = (existingLog ?: DailyLogEntity(date = targetDateStr)).copy(
                         date = targetDateStr,
-                        flowLevel = selectedFlow,
+                        flowLevel = if (selectedFlow == "None") null else selectedFlow,
                         symptoms = selectedSymptoms.joinToString(", "),
                         energyLevel = energyLevel
                     )

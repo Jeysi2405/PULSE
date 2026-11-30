@@ -1,5 +1,6 @@
 package com.jeysi.pulse.ui.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,18 +9,29 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,7 +49,9 @@ import com.yourpackage.pulse.ui.theme.InkBlack
 import com.yourpackage.pulse.ui.theme.MutedGray
 import com.yourpackage.pulse.ui.theme.PulsePink
 import com.yourpackage.pulse.ui.theme.SurfaceWhite
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -50,19 +64,18 @@ fun LogPeriodSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val today = remember { LocalDate.now() }
 
-    var startDateText by remember { mutableStateOf(today.toString()) }
+    var startDate by remember { mutableStateOf(today) }
     var hasEnded by remember { mutableStateOf(false) }
-    var endDateText by remember {
-        mutableStateOf(today.plusDays((defaultPeriodLength - 1).coerceAtLeast(1).toLong()).toString())
+    var endDate by remember {
+        mutableStateOf(today.plusDays((defaultPeriodLength - 1).coerceAtLeast(1).toLong()))
     }
 
+    var showStartDatePicker by remember { mutableStateOf(false) }
+    var showEndDatePicker by remember { mutableStateOf(false) }
+
     val locale = LocalConfiguration.current.locales[0]
-    val formattedDate = remember(startDateText, locale) {
-        try {
-            LocalDate.parse(startDateText).format(DateTimeFormatter.ofPattern("EEE, MMM d, yyyy", locale))
-        } catch (_: Exception) {
-            startDateText
-        }
+    val formattedHeaderDate = remember(startDate, locale) {
+        startDate.format(DateTimeFormatter.ofPattern("EEE, MMM d, yyyy", locale))
     }
 
     val haptics = LocalHapticFeedback.current
@@ -87,7 +100,7 @@ fun LogPeriodSheet(
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
-                text = formattedDate,
+                text = formattedHeaderDate,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MutedGray
             )
@@ -101,16 +114,98 @@ fun LogPeriodSheet(
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
             ) {
-                OutlinedTextField(
-                    value = startDateText,
-                    onValueChange = { startDateText = it },
-                    label = { Text("Start Date (YYYY-MM-DD)") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true
+                Text(
+                    text = "Quick Date Selection",
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MutedGray
                 )
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Quick Date Chips
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = startDate == today,
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            startDate = today
+                        },
+                        label = { Text("Today") },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = PulsePink,
+                            selectedLabelColor = SurfaceWhite
+                        )
+                    )
+
+                    FilterChip(
+                        selected = startDate == today.minusDays(1),
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            startDate = today.minusDays(1)
+                        },
+                        label = { Text("Yesterday") },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = PulsePink,
+                            selectedLabelColor = SurfaceWhite
+                        )
+                    )
+
+                    FilterChip(
+                        selected = showStartDatePicker,
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            showStartDatePicker = true
+                        },
+                        label = { Text("Pick Date") },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = PulsePink,
+                            selectedLabelColor = SurfaceWhite
+                        )
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
+                // Start Date Card
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .bounceClick {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            showStartDatePicker = true
+                        }
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.CalendarToday,
+                            contentDescription = "Start Date",
+                            tint = PulsePink,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Spacer(modifier = Modifier.width(14.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Start Date",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MutedGray
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = startDate.format(DateTimeFormatter.ofPattern("EEE, MMM d, yyyy", locale)),
+                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                                color = InkBlack
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Period Has Ended Toggle
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth()
@@ -133,13 +228,44 @@ fun LogPeriodSheet(
 
                 if (hasEnded) {
                     Spacer(modifier = Modifier.height(12.dp))
-                    OutlinedTextField(
-                        value = endDateText,
-                        onValueChange = { endDateText = it },
-                        label = { Text("End Date (YYYY-MM-DD)") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
-                    )
+
+                    // End Date Card
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .bounceClick {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                showEndDatePicker = true
+                            }
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.CalendarToday,
+                                contentDescription = "End Date",
+                                tint = PulsePink,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Spacer(modifier = Modifier.width(14.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "End Date",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MutedGray
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = endDate.format(DateTimeFormatter.ofPattern("EEE, MMM d, yyyy", locale)),
+                                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = InkBlack
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -149,8 +275,8 @@ fun LogPeriodSheet(
             Button(
                 onClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    val finalEndDate = if (hasEnded && endDateText.isNotBlank()) endDateText else null
-                    onSave(startDateText, finalEndDate)
+                    val finalEndDate = if (hasEnded) endDate.toString() else null
+                    onSave(startDate.toString(), finalEndDate)
                     onDismiss()
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = PulsePink),
@@ -166,6 +292,64 @@ fun LogPeriodSheet(
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
             }
+        }
+    }
+
+    // Start Date Picker Dialog
+    if (showStartDatePicker) {
+        val startPickerState = rememberDatePickerState(
+            initialSelectedDateMillis = startDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        )
+        DatePickerDialog(
+            onDismissRequest = { showStartDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        startPickerState.selectedDateMillis?.let { millis ->
+                            startDate = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+                        }
+                        showStartDatePicker = false
+                    }
+                ) {
+                    Text("OK", color = PulsePink, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showStartDatePicker = false }) {
+                    Text("Cancel", color = MutedGray)
+                }
+            }
+        ) {
+            DatePicker(state = startPickerState)
+        }
+    }
+
+    // End Date Picker Dialog
+    if (showEndDatePicker) {
+        val endPickerState = rememberDatePickerState(
+            initialSelectedDateMillis = endDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        )
+        DatePickerDialog(
+            onDismissRequest = { showEndDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        endPickerState.selectedDateMillis?.let { millis ->
+                            endDate = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+                        }
+                        showEndDatePicker = false
+                    }
+                ) {
+                    Text("OK", color = PulsePink, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEndDatePicker = false }) {
+                    Text("Cancel", color = MutedGray)
+                }
+            }
+        ) {
+            DatePicker(state = endPickerState)
         }
     }
 }
