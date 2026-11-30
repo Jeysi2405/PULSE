@@ -774,7 +774,7 @@ private fun MonthCalendarSection(
         dates
     }
 
-    val avgPeriodLength = uiState.cycleSummary.averagePeriodLength.coerceAtLeast(1)
+    val avgPeriodLength = (uiState.cycleSummary.averagePeriodLength ?: 5).coerceAtLeast(1)
 
     val expectedActiveFlowDates = remember(uiState.periodLogs, avgPeriodLength) {
         val dates = mutableSetOf<LocalDate>()
@@ -1068,7 +1068,7 @@ private fun MiniMonthCard(
         dates
     }
 
-    val avgPeriodLength = uiState.cycleSummary.averagePeriodLength.coerceAtLeast(1)
+    val avgPeriodLength = (uiState.cycleSummary.averagePeriodLength ?: 5).coerceAtLeast(1)
 
     val expectedActiveFlowDates = remember(uiState.periodLogs, avgPeriodLength) {
         val dates = mutableSetOf<LocalDate>()

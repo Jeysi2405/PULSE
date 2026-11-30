@@ -137,9 +137,6 @@ fun InsightsScreen(
             .sortedByDescending { it.value }
     }
 
-    val isCycleLogged = uiState.cycleSummary.hasValidCycleData
-    val isPeriodLogged = uiState.cycleSummary.hasValidPeriodData
-
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -178,23 +175,79 @@ fun InsightsScreen(
                 }
             }
 
+            // Prediction Accuracy Badge
+            item {
+                val accuracyPercent = uiState.cycleSummary.predictionAccuracyPercent
+                val accuracyLabel = uiState.cycleSummary.accuracyLabel
+                val validCycleCount = CycleCalculator.validCycles(uiState.periodLogs).size
+
+                FlatTonalCard(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column {
+                            Text(
+                                text = "PREDICTION ACCURACY",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                letterSpacing = 0.5.sp
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = if (validCycleCount == 0) {
+                                    if (uiState.periodLogs.isEmpty()) "No Data • Log periods to start predicting"
+                                    else "Initial Estimate • Need 2 cycles"
+                                } else {
+                                    "$accuracyPercent% • $accuracyLabel (${validCycleCount} ${if (validCycleCount == 1) "cycle" else "cycles"})"
+                                },
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+
+                        if (accuracyPercent > 0) {
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = PulsePink.copy(alpha = 0.12f)
+                            ) {
+                                Text(
+                                    text = "$accuracyPercent%",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = PulsePink,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             // 1. Cycle Overview Row
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    val avgCycle = uiState.cycleSummary.averageCycleLength
                     KpiOverviewCard(
                         title = "Avg Cycle",
-                        valueText = formatDays(uiState.cycleSummary.averageCycleLength),
-                        isLogged = isCycleLogged,
+                        valueText = if (avgCycle != null) formatDays(avgCycle) else "--",
+                        subtitleText = if (avgCycle != null) "Based on real cycles" else "Need 2 cycles",
                         modifier = Modifier.weight(1f)
                     )
 
+                    val avgPeriod = uiState.cycleSummary.averagePeriodLength
                     KpiOverviewCard(
                         title = "Avg Period",
-                        valueText = formatDays(uiState.cycleSummary.averagePeriodLength),
-                        isLogged = isPeriodLogged,
+                        valueText = if (avgPeriod != null) formatDays(avgPeriod) else "--",
+                        subtitleText = if (avgPeriod != null) "Based on real data" else "No logged periods",
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -409,55 +462,33 @@ private fun FlatTonalCard(
 private fun KpiOverviewCard(
     title: String,
     valueText: String,
-    isLogged: Boolean,
+    subtitleText: String,
     modifier: Modifier = Modifier
 ) {
     FlatTonalCard(modifier = modifier) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = title,
-                    fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = if (isLogged) {
-                        PulsePink.copy(alpha = 0.12f)
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant
-                    }
-                ) {
-                    Text(
-                        text = if (isLogged) "Logged" else "Default",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (isLogged) {
-                            PulsePink
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = title,
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = valueText,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = subtitleText,
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

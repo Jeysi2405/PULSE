@@ -27,8 +27,8 @@ data class PredictedPeriod(
 
 data class CycleSummary(
     val lastPeriodStartDate: LocalDate? = null,
-    val averageCycleLength: Int = 28,
-    val averagePeriodLength: Int = 5,
+    val averageCycleLength: Int? = null,
+    val averagePeriodLength: Int? = null,
     val currentCycleDay: Int? = null,
     val currentPhase: CyclePhase? = null,
     val daysUntilNextPeriod: Int? = null,
@@ -40,7 +40,9 @@ data class CycleSummary(
     val ovulationDates: Set<LocalDate> = emptySet(),
     val fertileWindowDates: Set<LocalDate> = emptySet(),
     val hasValidCycleData: Boolean = false,
-    val hasValidPeriodData: Boolean = false
+    val hasValidPeriodData: Boolean = false,
+    val predictionAccuracyPercent: Int = 0,
+    val accuracyLabel: String = "No Data"
 )
 
 data class ValidCycle(
@@ -52,8 +54,8 @@ data class ValidCycle(
 object CycleCalculator {
     private val dateFormatter = DateTimeFormatter.ISO_LOCAL_DATE
 
-    const val MIN_CYCLE_LENGTH = 15
-    const val MAX_CYCLE_LENGTH = 90
+    const val MIN_CYCLE_LENGTH = 15L
+    const val MAX_CYCLE_LENGTH = 90L
     const val MIN_PERIOD_LENGTH = 1L
     const val MAX_PERIOD_LENGTH = 14L
     const val PREDICTED_CYCLE_COUNT = 6
@@ -137,7 +139,6 @@ object CycleCalculator {
         defaultPeriodLength: Int = 5,
         today: LocalDate = LocalDate.now()
     ): CycleSummary {
-        // Merge overlapping and consecutive periods first so split rows never create 1-day cycles.
         val mergedLogs = mergePeriodLogs(periodLogs)
         val parsedLogs = mergedLogs.mapNotNull { log ->
             try {
@@ -151,42 +152,66 @@ object CycleCalculator {
 
         if (parsedLogs.isEmpty()) {
             return CycleSummary(
-                averageCycleLength = defaultCycleLength,
-                averagePeriodLength = defaultPeriodLength
+                averageCycleLength = null,
+                averagePeriodLength = null,
+                hasValidCycleData = false,
+                hasValidPeriodData = false,
+                predictionAccuracyPercent = 0,
+                accuracyLabel = "No Data"
             )
         }
 
-        // Average cycle length uses only realistic gaps between merged period starts
         val validCycles = validCycles(mergedLogs)
         val hasValidCycleData = validCycles.isNotEmpty()
-        val avgCycle = if (hasValidCycleData) {
-            validCycles.map { it.lengthDays }.average().roundToInt().coerceAtLeast(1)
+
+        // Recency-weighted moving average for Cycle Length (up to last 6 cycles)
+        val averageCycleLength: Int? = if (hasValidCycleData) {
+            val recentCycles = validCycles.takeLast(6)
+            var weightedSum = 0.0
+            var weightSum = 0
+            recentCycles.forEachIndexed { index, cycle ->
+                val w = index + 1
+                weightedSum += cycle.lengthDays * w
+                weightSum += w
+            }
+            (weightedSum / weightSum).roundToInt().coerceIn(MIN_CYCLE_LENGTH.toInt(), MAX_CYCLE_LENGTH.toInt())
         } else {
-            defaultCycleLength.coerceAtLeast(1)
+            null
         }
 
-        // Average period length uses only completed merged periods of realistic length
+        // Recency-weighted moving average for Period Length (up to last 6 completed periods)
         val periodLengths = parsedLogs.mapNotNull { (start, end) ->
             if (end != null) {
                 ChronoUnit.DAYS.between(start, end) + 1
-            } else {
-                null
-            }
+            } else null
         }.filter { it in MIN_PERIOD_LENGTH..MAX_PERIOD_LENGTH }
+
         val hasValidPeriodData = periodLengths.isNotEmpty()
-        val avgPeriod = if (hasValidPeriodData) {
-            periodLengths.average().roundToInt().coerceAtLeast(1)
+
+        val averagePeriodLength: Int? = if (hasValidPeriodData) {
+            val recentPeriods = periodLengths.takeLast(6)
+            var weightedSum = 0.0
+            var weightSum = 0
+            recentPeriods.forEachIndexed { index, len ->
+                val w = index + 1
+                weightedSum += len * w
+                weightSum += w
+            }
+            (weightedSum / weightSum).roundToInt().coerceIn(MIN_PERIOD_LENGTH.toInt(), MAX_PERIOD_LENGTH.toInt())
         } else {
-            defaultPeriodLength.coerceAtLeast(1)
+            null
         }
+
+        val effectiveCycleLength = averageCycleLength ?: 28
+        val effectivePeriodLength = averagePeriodLength ?: 5
 
         val lastStart = parsedLogs.last().first
 
         val daysBetween = ChronoUnit.DAYS.between(lastStart, today).toInt()
         val currentCycleDay = if (daysBetween >= 0) daysBetween + 1 else 1
-        val currentPhase = getPhaseForCycleDay(currentCycleDay, avgPeriod, avgCycle)
+        val currentPhase = getPhaseForCycleDay(currentCycleDay, effectivePeriodLength, effectiveCycleLength)
 
-        val nextPeriodStart = lastStart.plusDays(avgCycle.toLong())
+        val nextPeriodStart = lastStart.plusDays(effectiveCycleLength.toLong())
         val daysUntilNext = ChronoUnit.DAYS.between(today, nextPeriodStart).toInt()
 
         val loggedPeriodDates = mutableSetOf<LocalDate>()
@@ -204,11 +229,39 @@ object CycleCalculator {
             }
         }
 
-        // Predict next periods starting strictly from lastStart + avgCycle
+        val activeLog = parsedLogs.lastOrNull { (start, end) ->
+            !today.isBefore(start) && (end == null || !today.isAfter(end))
+        }
+
+        val isActivePeriod = activeLog != null
+        val activePeriodDay = if (activeLog != null) {
+            ChronoUnit.DAYS.between(activeLog.first, today).toInt() + 1
+        } else null
+
+        val activePeriodRemainingDays = if (activeLog != null) {
+            val end = activeLog.second
+            if (end != null) {
+                (ChronoUnit.DAYS.between(today, end).toInt() + 1).coerceAtLeast(1)
+            } else {
+                (effectivePeriodLength - (activePeriodDay ?: 1) + 1).coerceAtLeast(1)
+            }
+        } else null
+
         val predictions = mutableListOf<PredictedPeriod>()
+
+        // If active period is ongoing and shorter than expected length, project remaining expected active days as predicted
+        if (activeLog != null && activeLog.second == null && (activePeriodDay ?: 1) < effectivePeriodLength) {
+            val activeStart = activeLog.first
+            val projectEnd = activeStart.plusDays((effectivePeriodLength - 1).toLong())
+            val firstProjected = today.plusDays(1)
+            if (!firstProjected.isAfter(projectEnd)) {
+                predictions.add(PredictedPeriod(firstProjected, projectEnd))
+            }
+        }
+
         var predStart = nextPeriodStart
         for (i in 0 until PREDICTED_CYCLE_COUNT) {
-            val candidateDates = (0 until avgPeriod).map { offset ->
+            val candidateDates = (0 until effectivePeriodLength).map { offset ->
                 predStart.plusDays(offset.toLong())
             }
             val validDates = candidateDates.filter { date ->
@@ -217,26 +270,21 @@ object CycleCalculator {
             if (validDates.isNotEmpty()) {
                 predictions.add(PredictedPeriod(validDates.first(), validDates.last()))
             }
-            predStart = predStart.plusDays(avgCycle.toLong())
+            predStart = predStart.plusDays(effectiveCycleLength.toLong())
         }
 
-        // Calculate Ovulation and Fertile Window Dates strictly from single cycle start dates
         val ovulationSet = mutableSetOf<LocalDate>()
         val fertileSet = mutableSetOf<LocalDate>()
 
-        // Past cycles (only realistic merged cycles)
         validCycles.forEach { cycle ->
             ovulationSet.add(cycle.nextStartDate.minusDays(14))
         }
 
-        // Upcoming predicted cycles (one peak ovulation day per predicted cycle)
         for (i in 0 until PREDICTED_CYCLE_COUNT) {
-            val cycleStart = nextPeriodStart.plusDays((i * avgCycle).toLong())
+            val cycleStart = nextPeriodStart.plusDays((i * effectiveCycleLength).toLong())
             ovulationSet.add(cycleStart.minusDays(14))
         }
 
-        // Compute fertile window (5 days before through 1 day after each ovulation date,
-        // excluding ovulation dates themselves and any logged period dates)
         ovulationSet.forEach { ovDate ->
             for (d in 5 downTo 1) {
                 val fertileDay = ovDate.minusDays(d.toLong())
@@ -250,7 +298,6 @@ object CycleCalculator {
             }
         }
 
-        // Calculate stats per phase
         val phaseStatsList = CyclePhase.entries.map { phase ->
             val logsInPhase = dailyLogs.filter { dailyLog ->
                 try {
@@ -258,7 +305,7 @@ object CycleCalculator {
                     val priorLogStart = parsedLogs.map { it.first }.filter { !it.isAfter(logDate) }.maxOrNull()
                     if (priorLogStart != null) {
                         val dayIdx = ChronoUnit.DAYS.between(priorLogStart, logDate).toInt() + 1
-                        getPhaseForCycleDay(dayIdx, avgPeriod, avgCycle) == phase
+                        getPhaseForCycleDay(dayIdx, effectivePeriodLength, effectiveCycleLength) == phase
                     } else {
                         false
                     }
@@ -290,28 +337,13 @@ object CycleCalculator {
             )
         }
 
-        val activeLog = parsedLogs.lastOrNull { (start, end) ->
-            !today.isBefore(start) && (end == null || !today.isAfter(end))
-        }
-
-        val isActivePeriod = activeLog != null
-        val activePeriodDay = if (activeLog != null) {
-            ChronoUnit.DAYS.between(activeLog.first, today).toInt() + 1
-        } else null
-
-        val activePeriodRemainingDays = if (activeLog != null) {
-            val end = activeLog.second
-            if (end != null) {
-                (ChronoUnit.DAYS.between(today, end).toInt() + 1).coerceAtLeast(1)
-            } else {
-                (avgPeriod - (activePeriodDay ?: 1) + 1).coerceAtLeast(1)
-            }
-        } else null
+        val numCycles = validCycles.size
+        val (accuracyPercent, accuracyLabel) = calculateAccuracy(numCycles, validCycles, parsedLogs.size)
 
         return CycleSummary(
             lastPeriodStartDate = lastStart,
-            averageCycleLength = avgCycle,
-            averagePeriodLength = avgPeriod,
+            averageCycleLength = averageCycleLength,
+            averagePeriodLength = averagePeriodLength,
             currentCycleDay = currentCycleDay,
             currentPhase = currentPhase,
             daysUntilNextPeriod = daysUntilNext,
@@ -323,7 +355,55 @@ object CycleCalculator {
             ovulationDates = ovulationSet,
             fertileWindowDates = fertileSet,
             hasValidCycleData = hasValidCycleData,
-            hasValidPeriodData = hasValidPeriodData
+            hasValidPeriodData = hasValidPeriodData,
+            predictionAccuracyPercent = accuracyPercent,
+            accuracyLabel = accuracyLabel
         )
+    }
+
+    private fun calculateAccuracy(numValidCycles: Int, validCycles: List<ValidCycle>, totalLoggedPeriods: Int): Pair<Int, String> {
+        if (numValidCycles == 0) {
+            return if (totalLoggedPeriods >= 1) {
+                35 to "Initial"
+            } else {
+                0 to "No Data"
+            }
+        }
+
+        val baseScore = when (numValidCycles) {
+            1 -> 35
+            2 -> 50
+            3 -> 65
+            4 -> 75
+            5 -> 82
+            else -> 88
+        }
+
+        val adjustment = if (numValidCycles >= 2) {
+            val lengths = validCycles.map { it.lengthDays.toDouble() }
+            val mean = lengths.average()
+            val variance = lengths.map { (it - mean) * (it - mean) }.average()
+            val stdDev = Math.sqrt(variance)
+            when {
+                stdDev <= 1.0 -> 10
+                stdDev <= 2.0 -> 5
+                stdDev <= 4.0 -> 0
+                else -> -((stdDev - 4.0) * 3.0).roundToInt()
+            }
+        } else {
+            0
+        }
+
+        val percent = (baseScore + adjustment).coerceIn(0, 98)
+        val label = when {
+            percent < 30 -> "No Data"
+            percent < 50 -> "Initial"
+            percent < 65 -> "Learning"
+            percent < 80 -> "Good"
+            percent < 90 -> "High"
+            else -> "Very High"
+        }
+
+        return percent to label
     }
 }

@@ -22,13 +22,16 @@ import com.jeysi.pulse.domain.CycleSummary
 import com.jeysi.pulse.widget.PulseWidget
 import com.jeysi.pulse.worker.PeriodReminderScheduler
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 data class PulseUiState(
     val periodLogs: List<PeriodLogEntity> = emptyList(),
@@ -47,6 +50,9 @@ class PulseViewModel(
 
     private val context get() = getApplication<Application>().applicationContext
     private val pinManager = PinManager(application)
+
+    private val _accuracyEvents = Channel<String>(Channel.BUFFERED)
+    val accuracyEvents = _accuracyEvents.receiveAsFlow()
 
     val uiState: StateFlow<PulseUiState> = combine(
         repository.allPeriodLogs,
@@ -84,6 +90,21 @@ class PulseViewModel(
                 updateWidget()
             } catch (_: Exception) {
             }
+        }
+    }
+
+    private fun checkAndEmitAccuracyImprovement(oldSummary: CycleSummary, newSummary: CycleSummary) {
+        val oldAcc = oldSummary.predictionAccuracyPercent
+        val newAcc = newSummary.predictionAccuracyPercent
+        if (newAcc > oldAcc || (!oldSummary.hasValidCycleData && newSummary.hasValidCycleData)) {
+            val msg = buildString {
+                append("Cycle predictions improved! ")
+                append("Accuracy increased to $newAcc% (${newSummary.accuracyLabel}) based on your real data.")
+                if (newSummary.averageCycleLength != null && newSummary.averageCycleLength != oldSummary.averageCycleLength) {
+                    append(" Average cycle is now ${newSummary.averageCycleLength} days.")
+                }
+            }
+            _accuracyEvents.trySend(msg)
         }
     }
 
@@ -144,6 +165,8 @@ class PulseViewModel(
         val start = try { LocalDate.parse(startDate) } catch (_: Exception) { return }
         if (start.isAfter(today)) return
 
+        val oldSummary = uiState.value.cycleSummary
+
         val safeEnd = try {
             endDate?.takeIf { it.isNotBlank() }?.let { endStr ->
                 val end = LocalDate.parse(endStr)
@@ -156,13 +179,55 @@ class PulseViewModel(
         }
 
         viewModelScope.launch {
-            repository.upsertPeriodLog(
-                PeriodLogEntity(
-                    startDate = startDate,
-                    endDate = safeEnd
+            val existingLogs = repository.getAllPeriodLogsDirect()
+            val recentLogPair = existingLogs.mapNotNull { log ->
+                try {
+                    val s = LocalDate.parse(log.startDate)
+                    Pair(s, log)
+                } catch (_: Exception) {
+                    null
+                }
+            }.filter { pair -> !pair.first.isAfter(start) && ChronoUnit.DAYS.between(pair.first, start) <= 10 }
+            .maxByOrNull { pair -> pair.first }
+
+            if (recentLogPair != null) {
+                val recStart = recentLogPair.first
+                val recLog = recentLogPair.second
+                val recEnd = recLog.endDate?.let { try { LocalDate.parse(it) } catch (_: Exception) { null } }
+                val targetEnd = safeEnd?.let { try { LocalDate.parse(it) } catch (_: Exception) { null } } ?: start
+                val newEnd = if (recEnd != null) {
+                    if (targetEnd.isAfter(recEnd)) targetEnd else recEnd
+                } else {
+                    targetEnd
+                }
+                repository.upsertPeriodLog(
+                    PeriodLogEntity(
+                        id = recLog.id,
+                        startDate = recStart.toString(),
+                        endDate = newEnd.toString()
+                    )
                 )
-            )
+            } else {
+                repository.upsertPeriodLog(
+                    PeriodLogEntity(
+                        startDate = startDate,
+                        endDate = safeEnd ?: startDate
+                    )
+                )
+            }
+
             repository.normalizePeriodLogs()
+
+            val newPeriods = repository.getAllPeriodLogsDirect()
+            val newDaily = repository.getAllDailyLogsDirect()
+            val newSummary = CycleCalculator.calculateSummary(
+                periodLogs = newPeriods,
+                dailyLogs = newDaily,
+                today = today
+            )
+
+            checkAndEmitAccuracyImprovement(oldSummary, newSummary)
+
             val settings = repository.getUserSettingsDirect()
             if (settings?.remindersEnabled == true) {
                 PeriodReminderScheduler.scheduleDailyReminder(context)

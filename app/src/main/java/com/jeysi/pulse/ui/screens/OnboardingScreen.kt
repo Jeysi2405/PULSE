@@ -59,7 +59,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -84,11 +83,7 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private const val ONBOARDING_PAGE_COUNT = 3
-private const val MIN_CYCLE_LENGTH = 20
-private const val MAX_CYCLE_LENGTH = 45
-private const val MIN_PERIOD_LENGTH = 2
-private const val MAX_PERIOD_LENGTH = 10
+private const val ONBOARDING_PAGE_COUNT = 2
 
 @Composable
 fun OnboardingScreen(
@@ -105,8 +100,8 @@ fun OnboardingScreen(
     val coroutineScope = rememberCoroutineScope()
 
     var lastPeriodStart by remember { mutableStateOf<LocalDate?>(null) }
-    var cycleLength by remember { mutableIntStateOf(28) }
-    var periodLength by remember { mutableIntStateOf(5) }
+    val cycleLength = 28
+    val periodLength = 5
     var enableReminders by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
 
@@ -261,14 +256,7 @@ fun OnboardingScreen(
                     onClearDateClick = { lastPeriodStart = null }
                 )
 
-                1 -> CycleLengthStep(
-                    cycleLength = cycleLength,
-                    periodLength = periodLength,
-                    onCycleLengthChange = { cycleLength = it.coerceIn(MIN_CYCLE_LENGTH, MAX_CYCLE_LENGTH) },
-                    onPeriodLengthChange = { periodLength = it.coerceIn(MIN_PERIOD_LENGTH, MAX_PERIOD_LENGTH) }
-                )
-
-                2 -> RemindersStep(
+                1 -> RemindersStep(
                     remindersEnabled = enableReminders,
                     onRemindersToggle = handleRemindersToggle
                 )
@@ -517,87 +505,6 @@ private fun WelcomeAndDateStep(
                         }
                     }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CycleLengthStep(
-    cycleLength: Int,
-    periodLength: Int,
-    onCycleLengthChange: (Int) -> Unit,
-    onPeriodLengthChange: (Int) -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        StepIconBadge(icon = Icons.Rounded.DateRange)
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Text(
-            text = "Your Typical Cycle",
-            style = MaterialTheme.typography.headlineMedium.copy(
-                fontWeight = FontWeight.Bold
-            ),
-            color = MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        Text(
-            text = "Set your usual cycle and period lengths. PULSE adapts automatically as you log more cycles.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(modifier = Modifier.height(28.dp))
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp)
-            ) {
-                OnboardingStepperRow(
-                    title = "Cycle Length",
-                    subtitle = "Typical range: 20 to 45 days",
-                    valueText = "$cycleLength days",
-                    canDecrement = cycleLength > MIN_CYCLE_LENGTH,
-                    canIncrement = cycleLength < MAX_CYCLE_LENGTH,
-                    onDecrement = { onCycleLengthChange(cycleLength - 1) },
-                    onIncrement = { onCycleLengthChange(cycleLength + 1) }
-                )
-
-                HorizontalDivider(
-                    modifier = Modifier.padding(vertical = 16.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant
-                )
-
-                OnboardingStepperRow(
-                    title = "Period Length",
-                    subtitle = "Typical range: 2 to 10 days",
-                    valueText = "$periodLength days",
-                    canDecrement = periodLength > MIN_PERIOD_LENGTH,
-                    canIncrement = periodLength < MAX_PERIOD_LENGTH,
-                    onDecrement = { onPeriodLengthChange(periodLength - 1) },
-                    onIncrement = { onPeriodLengthChange(periodLength + 1) }
-                )
             }
         }
     }

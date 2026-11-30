@@ -157,6 +157,12 @@ class MainActivity : FragmentActivity() {
                             val snackbarHostState = remember { SnackbarHostState() }
                             val scope = rememberCoroutineScope()
 
+                            LaunchedEffect(Unit) {
+                                viewModel.accuracyEvents.collect { message ->
+                                    snackbarHostState.showSnackbar(message)
+                                }
+                            }
+
                             LaunchedEffect(shouldAutoCheckUpdate) {
                                 if (shouldAutoCheckUpdate) {
                                     navController.navigate(Screen.Profile.route) {

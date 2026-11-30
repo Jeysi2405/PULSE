@@ -235,54 +235,6 @@ fun ProfileScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Cycle Defaults Section
-        SectionHeader("CYCLE DEFAULTS")
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                NumberPickerRow(
-                    label = "Average Cycle Length",
-                    valueText = "$currentCycleLength days",
-                    onDecrement = {
-                        if (currentCycleLength > 15) {
-                            onUpdateSettings(currentCycleLength - 1, currentPeriodLength, currentRemindersEnabled, currentAppLockEnabled, currentThemeMode)
-                        }
-                    },
-                    onIncrement = {
-                        if (currentCycleLength < 60) {
-                            onUpdateSettings(currentCycleLength + 1, currentPeriodLength, currentRemindersEnabled, currentAppLockEnabled, currentThemeMode)
-                        }
-                    }
-                )
-
-                HorizontalDivider(
-                    modifier = Modifier.padding(vertical = 12.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant
-                )
-
-                NumberPickerRow(
-                    label = "Average Period Length",
-                    valueText = "$currentPeriodLength days",
-                    onDecrement = {
-                        if (currentPeriodLength > 1) {
-                            onUpdateSettings(currentCycleLength, currentPeriodLength - 1, currentRemindersEnabled, currentAppLockEnabled, currentThemeMode)
-                        }
-                    },
-                    onIncrement = {
-                        if (currentPeriodLength < 15) {
-                            onUpdateSettings(currentCycleLength, currentPeriodLength + 1, currentRemindersEnabled, currentAppLockEnabled, currentThemeMode)
-                        }
-                    }
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
         // Preferences Section
         SectionHeader("PREFERENCES")
         Surface(

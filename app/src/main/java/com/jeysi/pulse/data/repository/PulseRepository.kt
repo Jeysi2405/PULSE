@@ -12,6 +12,10 @@ class PulseRepository(private val pulseDao: PulseDao) {
     // Period logs
     val allPeriodLogs: Flow<List<PeriodLogEntity>> = pulseDao.getAllPeriodLogs()
 
+    suspend fun getAllPeriodLogsDirect(): List<PeriodLogEntity> {
+        return pulseDao.getAllPeriodLogsDirect()
+    }
+
     suspend fun getPeriodLogById(id: Long): PeriodLogEntity? {
         return pulseDao.getPeriodLogById(id)
     }
@@ -131,6 +135,10 @@ class PulseRepository(private val pulseDao: PulseDao) {
 
     // Daily logs
     val allDailyLogs: Flow<List<DailyLogEntity>> = pulseDao.getAllDailyLogs()
+
+    suspend fun getAllDailyLogsDirect(): List<DailyLogEntity> {
+        return pulseDao.getAllDailyLogsDirect()
+    }
 
     fun getDailyLogByDate(date: String): Flow<DailyLogEntity?> {
         return pulseDao.getDailyLogByDate(date)

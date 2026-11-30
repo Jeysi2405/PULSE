@@ -81,8 +81,8 @@ fun CycleRing(
 ) {
     var showPhaseInfoSheet by remember { mutableStateOf(false) }
 
-    val avgCycle = uiState.cycleSummary.averageCycleLength.coerceAtLeast(1)
-    val avgPeriod = uiState.cycleSummary.averagePeriodLength.coerceAtLeast(1)
+    val avgCycle = (uiState.cycleSummary.averageCycleLength ?: 28).coerceAtLeast(1)
+    val avgPeriod = (uiState.cycleSummary.averagePeriodLength ?: 5).coerceAtLeast(1)
     val currentDay = uiState.cycleSummary.currentCycleDay ?: 1
 
     val ovulationDay = (avgCycle - 14).coerceAtLeast(avgPeriod + 2)
