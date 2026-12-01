@@ -65,13 +65,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.jeysi.pulse.R
-import com.yourpackage.pulse.ui.theme.FertileTeal
-import com.yourpackage.pulse.ui.theme.ObsidianBg
 import com.yourpackage.pulse.ui.theme.PULSETheme
 import com.yourpackage.pulse.ui.theme.PulsePink
-import com.yourpackage.pulse.ui.theme.TextMuted
 import com.yourpackage.pulse.ui.theme.TextPrimary
-import com.yourpackage.pulse.ui.theme.TextSecondary
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
@@ -79,11 +75,22 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private const val ONBOARDING_PAGE_COUNT = 3
-private val MatteCard = Color(0xFF16151A)
-private val MatteNavCircle = Color(0xFF22202A)
-private val MatteTodayCircle = Color(0xFF262430)
-private val FutureDimText = Color(0xFF3A3645)
-private val SubtitleGray = Color(0xFFB8B4C2)
+
+private val CozyObsidian = Color(0xFF0D0B0F)
+private val CozyTopBlush = Color(0xFF1A1016)
+private val CozyCard = Color(0xFF17151C)
+private val CozyNavCircle = Color(0xFF23202B)
+private val CozyDotInactive = Color(0xFF26232F)
+private val CozySubtitle = Color(0xFFA8A2B3)
+private val CozyMuted = Color(0xFF767085)
+private val CozyFutureDim = Color(0xFF3A3645)
+
+private val SoftBlushFg = Color(0xFFFF7AA2)
+private val SoftBlushBg = Color(0xFF281820)
+private val SoftMintFg = Color(0xFF5EEAD4)
+private val SoftMintBg = Color(0xFF132624)
+private val SoftLavenderFg = Color(0xFFC4B5FD)
+private val SoftLavenderBg = Color(0xFF1F1A2B)
 
 @Composable
 fun OnboardingScreen(
@@ -129,9 +136,9 @@ fun OnboardingScreen(
     }
 
     val backgroundBrush = Brush.verticalGradient(
-        0.0f to Color(0xFF160C11),
-        0.30f to ObsidianBg,
-        1.0f to ObsidianBg
+        0.0f to CozyTopBlush,
+        0.25f to CozyObsidian,
+        1.0f to CozyObsidian
     )
 
     Box(
@@ -142,139 +149,149 @@ fun OnboardingScreen(
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             containerColor = Color.Transparent,
-        topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Step ${pagerState.currentPage + 1} of $ONBOARDING_PAGE_COUNT",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = TextSecondary
-                )
-
-                TextButton(
-                    onClick = {
-                        onComplete(lastPeriodStart, cycleLength, periodLength, enableReminders)
-                    }
-                ) {
-                    Text(
-                        text = "Skip",
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontWeight = FontWeight.SemiBold
-                        ),
-                        color = TextSecondary
-                    )
-                }
-            }
-        },
-        bottomBar = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                AnimatedDotIndicator(
-                    pageCount = ONBOARDING_PAGE_COUNT,
-                    currentPage = pagerState.currentPage
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
+            topBar = {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (pagerState.currentPage > 0) {
+                    Surface(
+                        shape = CircleShape,
+                        color = CozyCard,
+                        shadowElevation = 0.dp
+                    ) {
+                        Text(
+                            text = "${pagerState.currentPage + 1} / $ONBOARDING_PAGE_COUNT",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = CozySubtitle,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
+                    }
+
+                    TextButton(
+                        onClick = {
+                            onComplete(lastPeriodStart, cycleLength, periodLength, enableReminders)
+                        }
+                    ) {
+                        Text(
+                            text = "Skip",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = FontWeight.Medium
+                            ),
+                            color = CozyMuted
+                        )
+                    }
+                }
+            },
+            bottomBar = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 20.dp, vertical = 20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    AnimatedDotIndicator(
+                        pageCount = ONBOARDING_PAGE_COUNT,
+                        currentPage = pagerState.currentPage
+                    )
+
+                    Spacer(modifier = Modifier.height(22.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (pagerState.currentPage > 0) {
+                            Button(
+                                onClick = {
+                                    coroutineScope.launch {
+                                        pagerState.animateScrollToPage(pagerState.currentPage - 1)
+                                    }
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(54.dp),
+                                shape = CircleShape,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = CozyCard,
+                                    contentColor = TextPrimary
+                                ),
+                                elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp)
+                            ) {
+                                Text(
+                                    text = "Back",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                )
+                            }
+                        }
+
+                        val isLastPage = pagerState.currentPage == (ONBOARDING_PAGE_COUNT - 1)
                         Button(
                             onClick = {
-                                coroutineScope.launch {
-                                    pagerState.animateScrollToPage(pagerState.currentPage - 1)
+                                if (isLastPage) {
+                                    onComplete(
+                                        lastPeriodStart,
+                                        cycleLength,
+                                        periodLength,
+                                        enableReminders
+                                    )
+                                } else {
+                                    coroutineScope.launch {
+                                        pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                                    }
                                 }
                             },
                             modifier = Modifier
                                 .weight(1f)
-                                .height(52.dp),
-                            shape = RoundedCornerShape(50),
+                                .height(54.dp),
+                            shape = CircleShape,
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = MatteCard,
+                                containerColor = PulsePink,
                                 contentColor = TextPrimary
                             ),
                             elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp)
                         ) {
                             Text(
-                                text = "Back",
+                                text = if (isLastPage) "Let's Go" else "Continue",
                                 style = MaterialTheme.typography.labelLarge.copy(
                                     fontWeight = FontWeight.SemiBold
                                 )
                             )
                         }
                     }
-
-                    val isLastPage = pagerState.currentPage == (ONBOARDING_PAGE_COUNT - 1)
-                    Button(
-                        onClick = {
-                            if (isLastPage) {
-                                onComplete(
-                                    lastPeriodStart,
-                                    cycleLength,
-                                    periodLength,
-                                    enableReminders
-                                )
-                            } else {
-                                coroutineScope.launch {
-                                    pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                                }
-                            }
-                        },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(52.dp),
-                        shape = RoundedCornerShape(50),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = PulsePink,
-                            contentColor = TextPrimary
-                        ),
-                        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp)
-                    ) {
-                        Text(
-                            text = if (isLastPage) "Get Started" else "Next",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        )
-                    }
+                }
+            }
+        ) { innerPadding ->
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            ) { page ->
+                when (page) {
+                    0 -> WelcomeOverviewStep()
+                    1 -> LastPeriodCalendarStep(
+                        selectedDate = lastPeriodStart,
+                        onSelectDate = { lastPeriodStart = it },
+                        onClearDate = { lastPeriodStart = null }
+                    )
+                    2 -> RemindersStep(
+                        remindersEnabled = enableReminders,
+                        onRemindersToggle = handleRemindersToggle
+                    )
                 }
             }
         }
-    ) { innerPadding ->
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) { page ->
-            when (page) {
-                0 -> WelcomeOverviewStep()
-                1 -> LastPeriodCalendarStep(
-                    selectedDate = lastPeriodStart,
-                    onSelectDate = { lastPeriodStart = it },
-                    onClearDate = { lastPeriodStart = null }
-                )
-                2 -> RemindersStep(
-                    remindersEnabled = enableReminders,
-                    onRemindersToggle = handleRemindersToggle
-                )
-            }
-        }
-    }
     }
 }
 
@@ -284,7 +301,7 @@ private fun WelcomeOverviewStep() {
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 16.dp),
+            .padding(horizontal = 28.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -293,18 +310,18 @@ private fun WelcomeOverviewStep() {
             contentDescription = "PULSE Logo",
             contentScale = ContentScale.Crop,
             modifier = Modifier
-                .size(80.dp)
-                .clip(RoundedCornerShape(22.dp))
+                .size(88.dp)
+                .clip(RoundedCornerShape(26.dp))
         )
 
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = "Welcome to PULSE",
+            text = "Hey, welcome to PULSE",
             style = MaterialTheme.typography.headlineMedium.copy(
-                fontSize = 30.sp,
+                fontSize = 28.sp,
                 fontWeight = FontWeight.ExtraBold,
-                letterSpacing = (-1).sp
+                letterSpacing = (-0.8).sp
             ),
             color = TextPrimary,
             textAlign = TextAlign.Center
@@ -313,88 +330,83 @@ private fun WelcomeOverviewStep() {
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "Simple, private cycle tracking anyone can understand.",
+            text = "Your cozy, private cycle companion.",
             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
-            color = SubtitleGray,
+            color = CozySubtitle,
             textAlign = TextAlign.Center
         )
 
-        Spacer(modifier = Modifier.height(28.dp))
+        Spacer(modifier = Modifier.height(34.dp))
 
         Column(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            FeatureOverviewRow(
+            CozyFeatureRow(
                 iconRes = R.drawable.ic_lucide_calendar,
-                iconTint = PulsePink,
-                title = "Plain-English Predictions",
-                description = "See next period dates and pregnancy chance clearly."
+                iconTint = SoftBlushFg,
+                bubbleColor = SoftBlushBg,
+                title = "Clear predictions",
+                description = "Know your next period & fertility in plain English."
             )
-            FeatureOverviewRow(
+            CozyFeatureRow(
                 iconRes = R.drawable.ic_lucide_sparkles,
-                iconTint = FertileTeal,
-                title = "Daily Health Logs",
-                description = "Track flow, symptoms, energy, and intimacy in seconds."
+                iconTint = SoftMintFg,
+                bubbleColor = SoftMintBg,
+                title = "Quick daily logs",
+                description = "Track flow, mood, energy & sex in one tap."
             )
-            FeatureOverviewRow(
+            CozyFeatureRow(
                 iconRes = R.drawable.ic_lucide_lock,
-                iconTint = TextSecondary,
-                title = "100% Offline & Private",
-                description = "Everything stays strictly on your phone. No cloud, no ads."
+                iconTint = SoftLavenderFg,
+                bubbleColor = SoftLavenderBg,
+                title = "Strictly private",
+                description = "100% offline on your phone. No cloud, no ads."
             )
         }
     }
 }
 
 @Composable
-private fun FeatureOverviewRow(
+private fun CozyFeatureRow(
     @DrawableRes iconRes: Int,
     iconTint: Color,
+    bubbleColor: Color,
     title: String,
     description: String
 ) {
-    Surface(
+    Row(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        color = MatteCard,
-        shadowElevation = 0.dp
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Row(
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(bubbleColor),
+            contentAlignment = Alignment.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(MatteNavCircle),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(iconRes),
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(20.dp)
+            )
+        }
 
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = TextPrimary
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary
-                )
-            }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = TextPrimary
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                color = CozySubtitle
+            )
         }
     }
 }
@@ -411,7 +423,7 @@ private fun LastPeriodCalendarStep(
     val haptics = LocalHapticFeedback.current
 
     val monthFormatter = remember { DateTimeFormatter.ofPattern("MMM yyyy", Locale.getDefault()) }
-    val selectedDateFormatter = remember { DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.getDefault()) }
+    val selectedDateFormatter = remember { DateTimeFormatter.ofPattern("MMM d", Locale.getDefault()) }
 
     Column(
         modifier = Modifier
@@ -421,14 +433,14 @@ private fun LastPeriodCalendarStep(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Top
     ) {
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(6.dp))
 
         Text(
-            text = "When did your last period start?",
+            text = "Last period start?",
             style = MaterialTheme.typography.headlineSmall.copy(
                 fontSize = 26.sp,
                 fontWeight = FontWeight.ExtraBold,
-                letterSpacing = (-1).sp
+                letterSpacing = (-0.6).sp
             ),
             color = TextPrimary,
             textAlign = TextAlign.Center
@@ -437,19 +449,19 @@ private fun LastPeriodCalendarStep(
         Spacer(modifier = Modifier.height(6.dp))
 
         Text(
-            text = "Optional — add it now for instant predictions.",
+            text = "Optional — tap a date to jumpstart predictions.",
             style = MaterialTheme.typography.bodyMedium,
-            color = SubtitleGray,
+            color = CozySubtitle,
             textAlign = TextAlign.Center
         )
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(18.dp))
 
-        // Custom Minimal Dark Calendar Card
+        // Cute Compact Calendar Card
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            color = MatteCard,
+            shape = RoundedCornerShape(28.dp),
+            color = CozyCard,
             shadowElevation = 0.dp
         ) {
             Column(
@@ -457,7 +469,7 @@ private fun LastPeriodCalendarStep(
                     .fillMaxWidth()
                     .padding(16.dp)
             ) {
-                // Month Header + Circular Navigation Buttons
+                // Header: Month + Circular Nav Buttons
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -478,15 +490,15 @@ private fun LastPeriodCalendarStep(
                                 displayedMonth = displayedMonth.minusMonths(1)
                             },
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(36.dp)
                                 .clip(CircleShape)
-                                .background(MatteNavCircle)
+                                .background(CozyNavCircle)
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_lucide_chevron_left),
                                 contentDescription = "Previous month",
                                 tint = TextPrimary,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                         }
 
@@ -500,15 +512,15 @@ private fun LastPeriodCalendarStep(
                             },
                             enabled = canGoNext,
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(36.dp)
                                 .clip(CircleShape)
-                                .background(MatteNavCircle)
+                                .background(CozyNavCircle)
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_lucide_chevron_right),
                                 contentDescription = "Next month",
-                                tint = if (canGoNext) TextPrimary else FutureDimText,
-                                modifier = Modifier.size(18.dp)
+                                tint = if (canGoNext) TextPrimary else CozyFutureDim,
+                                modifier = Modifier.size(16.dp)
                             )
                         }
                     }
@@ -526,7 +538,7 @@ private fun LastPeriodCalendarStep(
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold
                             ),
-                            color = TextMuted,
+                            color = CozyMuted,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.weight(1f)
                         )
@@ -578,7 +590,7 @@ private fun LastPeriodCalendarStep(
                                                 .background(
                                                     when {
                                                         isSelected -> PulsePink
-                                                        isToday -> MatteTodayCircle
+                                                        isToday -> SoftBlushBg
                                                         else -> Color.Transparent
                                                     }
                                                 )
@@ -592,7 +604,8 @@ private fun LastPeriodCalendarStep(
                                                 ),
                                                 color = when {
                                                     isSelected -> TextPrimary
-                                                    isFuture -> FutureDimText
+                                                    isToday -> PulsePink
+                                                    isFuture -> CozyFutureDim
                                                     else -> TextPrimary
                                                 }
                                             )
@@ -628,12 +641,12 @@ private fun LastPeriodCalendarStep(
                         text = if (selectedDate != null) {
                             "Selected: ${selectedDate.format(selectedDateFormatter)}"
                         } else {
-                            "Tap any past date or Today"
+                            "Tap today or any past date"
                         },
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontFeatureSettings = "tnum"
                         ),
-                        color = if (selectedDate != null) TextPrimary else TextSecondary
+                        color = if (selectedDate != null) TextPrimary else CozySubtitle
                     )
 
                     if (selectedDate != null) {
@@ -653,44 +666,27 @@ private fun LastPeriodCalendarStep(
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
-        // Prediction Accuracy Tip Card
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            color = MatteCard,
-            shadowElevation = 0.dp
+        // Lightweight inline hint (no bulky box)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_lucide_sparkles),
-                    contentDescription = null,
-                    tint = FertileTeal,
-                    modifier = Modifier
-                        .padding(top = 2.dp)
-                        .size(18.dp)
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "How predictions get smarter",
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = TextPrimary
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = "Log each period start and daily flow. After 2+ cycles, PULSE adapts to your real rhythm automatically.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
-                    )
-                }
-            }
+            Icon(
+                painter = painterResource(R.drawable.ic_lucide_sparkles),
+                contentDescription = null,
+                tint = SoftMintFg,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = "Tip: Log 2+ periods & daily flow so PULSE learns your rhythm.",
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                color = CozySubtitle
+            )
         }
     }
 }
@@ -708,27 +704,40 @@ private fun RemindersStep(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        StepIconBadge(iconRes = R.drawable.ic_lucide_bell)
+        Box(
+            modifier = Modifier
+                .size(72.dp)
+                .clip(CircleShape)
+                .background(SoftBlushBg),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_lucide_bell),
+                contentDescription = null,
+                tint = PulsePink,
+                modifier = Modifier.size(30.dp)
+            )
+        }
 
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = "Period Reminders",
+            text = "Gentle reminders",
             style = MaterialTheme.typography.headlineMedium.copy(
-                fontSize = 30.sp,
+                fontSize = 28.sp,
                 fontWeight = FontWeight.ExtraBold,
-                letterSpacing = (-1).sp
+                letterSpacing = (-0.8).sp
             ),
             color = TextPrimary,
             textAlign = TextAlign.Center
         )
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "Get a discreet heads-up 2–3 days before your next period.",
+            text = "Get a quiet heads-up 2–3 days before your period.",
             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
-            color = SubtitleGray,
+            color = CozySubtitle,
             textAlign = TextAlign.Center
         )
 
@@ -736,30 +745,30 @@ private fun RemindersStep(
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            color = MatteCard,
+            shape = RoundedCornerShape(26.dp),
+            color = CozyCard,
             shadowElevation = 0.dp
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 16.dp),
+                    .padding(horizontal = 20.dp, vertical = 18.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Enable Period Reminders",
+                        text = "Period Reminders",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.SemiBold
                         ),
                         color = TextPrimary
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(3.dp))
                     Text(
-                        text = "Daily check at 9:00 AM · You can change this anytime",
+                        text = "Daily check at 9:00 AM",
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
+                        color = CozySubtitle
                     )
                 }
 
@@ -771,62 +780,32 @@ private fun RemindersStep(
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = TextPrimary,
                         checkedTrackColor = PulsePink,
-                        uncheckedThumbColor = TextSecondary,
-                        uncheckedTrackColor = MatteNavCircle
+                        uncheckedThumbColor = CozySubtitle,
+                        uncheckedTrackColor = CozyNavCircle
                     )
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            color = MatteCard,
-            shadowElevation = 0.dp
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_lucide_lock),
-                    contentDescription = null,
-                    tint = TextSecondary,
-                    modifier = Modifier.size(18.dp)
-                )
-
-                Text(
-                    text = "Scheduled locally on your phone with zero cloud sync.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary
-                )
-            }
+            Icon(
+                painter = painterResource(R.drawable.ic_lucide_lock),
+                contentDescription = null,
+                tint = CozyMuted,
+                modifier = Modifier.size(14.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = "100% offline · stays on your phone",
+                style = MaterialTheme.typography.bodySmall,
+                color = CozyMuted
+            )
         }
-    }
-}
-
-@Composable
-private fun StepIconBadge(
-    @DrawableRes iconRes: Int
-) {
-    Box(
-        modifier = Modifier
-            .size(76.dp)
-            .clip(CircleShape)
-            .background(MatteCard),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            painter = painterResource(iconRes),
-            contentDescription = null,
-            tint = PulsePink,
-            modifier = Modifier.size(32.dp)
-        )
     }
 }
 
@@ -849,7 +828,7 @@ private fun AnimatedDotIndicator(
                 label = "DotWidth"
             )
             val color by animateColorAsState(
-                targetValue = if (isSelected) PulsePink else MatteNavCircle,
+                targetValue = if (isSelected) PulsePink else CozyDotInactive,
                 animationSpec = tween(durationMillis = 250),
                 label = "DotColor"
             )
