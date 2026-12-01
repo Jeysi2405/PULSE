@@ -235,7 +235,7 @@ fun CalendarScreen(
                                 modifier = Modifier.size(32.dp)
                             ) {
                                 Icon(
-                                    painter = painterResource(R.drawable.ic_lucide_chevron_left),
+                                    painter = painterResource(R.drawable.ic_coolicon_chevron_left),
                                     contentDescription = "Previous Year",
                                     tint = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(18.dp)
@@ -257,7 +257,7 @@ fun CalendarScreen(
                                 modifier = Modifier.size(32.dp)
                             ) {
                                 Icon(
-                                    painter = painterResource(R.drawable.ic_lucide_chevron_right),
+                                    painter = painterResource(R.drawable.ic_coolicon_chevron_right),
                                     contentDescription = "Next Year",
                                     tint = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(18.dp)
@@ -401,7 +401,7 @@ fun CalendarScreen(
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_lucide_pencil),
+                        painter = painterResource(R.drawable.ic_coolicon_pencil),
                         contentDescription = null,
                         tint = Color.White,
                         modifier = Modifier.size(16.dp)
@@ -676,7 +676,7 @@ private fun CalendarLegendRow(fertileTeal: Color) {
         LegendItem(
             indicator = {
                 Icon(
-                    painter = painterResource(R.drawable.ic_lucide_heart),
+                    painter = painterResource(R.drawable.ic_coolicon_heart),
                     contentDescription = null,
                     tint = PulsePink,
                     modifier = Modifier.size(10.dp)
@@ -963,7 +963,7 @@ private fun MonthCalendarSection(
                             ) {
                                 if (hasSex) {
                                     Icon(
-                                        painter = painterResource(R.drawable.ic_lucide_heart),
+                                        painter = painterResource(R.drawable.ic_coolicon_heart),
                                         contentDescription = "Sexual Activity",
                                         tint = PulsePink,
                                         modifier = Modifier.size(10.dp)

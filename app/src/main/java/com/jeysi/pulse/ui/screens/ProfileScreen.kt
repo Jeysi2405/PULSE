@@ -201,7 +201,7 @@ fun ProfileScreen(
                         )
                     } else {
                         Icon(
-                            painter = painterResource(R.drawable.ic_lucide_settings),
+                            painter = painterResource(R.drawable.ic_coolicon_settings),
                             contentDescription = "PULSE App Icon",
                             tint = PulsePink,
                             modifier = Modifier.size(36.dp)
@@ -237,7 +237,7 @@ fun ProfileScreen(
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 ToggleRow(
-                    iconRes = R.drawable.ic_lucide_bell,
+                    iconRes = R.drawable.ic_coolicon_bell,
                     title = "Daily Reminders",
                     subtitle = "Get notified about upcoming periods and logs",
                     checked = currentRemindersEnabled,
@@ -252,7 +252,7 @@ fun ProfileScreen(
                 )
 
                 ToggleRow(
-                    iconRes = R.drawable.ic_lucide_download,
+                    iconRes = R.drawable.ic_coolicon_download,
                     title = "Update Notifications",
                     subtitle = "Get notified when a new PULSE update is ready",
                     checked = updateNotifyEnabled,
@@ -271,7 +271,7 @@ fun ProfileScreen(
                 )
 
                 ToggleRow(
-                    iconRes = R.drawable.ic_lucide_lock,
+                    iconRes = R.drawable.ic_coolicon_lock,
                     title = "App Lock (PIN / Biometric)",
                     subtitle = if (hasPin) "Require PIN or fingerprint to open PULSE" else "Tap to set a 4-digit PIN first",
                     checked = currentAppLockEnabled && hasPin,
@@ -298,7 +298,7 @@ fun ProfileScreen(
         ) {
             Column {
                 ActionRow(
-                    iconRes = R.drawable.ic_lucide_upload,
+                    iconRes = R.drawable.ic_coolicon_upload,
                     title = "Export JSON Backup",
                     subtitle = "Save a complete backup file to your device",
                     onClick = {
@@ -310,7 +310,7 @@ fun ProfileScreen(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 ActionRow(
-                    iconRes = R.drawable.ic_lucide_rotate_ccw,
+                    iconRes = R.drawable.ic_coolicon_rotate_ccw,
                     title = "Restore JSON Backup",
                     subtitle = "Restore cycle history from a previously saved backup",
                     onClick = {
@@ -321,7 +321,7 @@ fun ProfileScreen(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 ActionRow(
-                    iconRes = R.drawable.ic_lucide_file_text,
+                    iconRes = R.drawable.ic_coolicon_file_text,
                     title = "Export Doctor Report (PDF)",
                     subtitle = "Generate a PDF summary of cycles, flow, and symptoms",
                     onClick = {
@@ -333,7 +333,7 @@ fun ProfileScreen(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 ActionRow(
-                    iconRes = R.drawable.ic_lucide_trash_2,
+                    iconRes = R.drawable.ic_coolicon_trash_2,
                     title = "Clear All Data",
                     subtitle = "Wipe all cycle logs, daily logs, and settings",
                     titleColor = MaterialTheme.colorScheme.error,
@@ -374,7 +374,7 @@ fun ProfileScreen(
                             )
                         } else {
                             Icon(
-                                painter = painterResource(R.drawable.ic_lucide_settings),
+                                painter = painterResource(R.drawable.ic_coolicon_settings),
                                 contentDescription = "PULSE Logo",
                                 tint = PulsePink,
                                 modifier = Modifier.size(20.dp)
@@ -419,7 +419,7 @@ fun ProfileScreen(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 ActionRow(
-                    iconRes = R.drawable.ic_lucide_refresh_cw,
+                    iconRes = R.drawable.ic_coolicon_refresh_cw,
                     title = "Check for Updates",
                     subtitle = if (isCheckingUpdate) {
                         "Checking for updates..."
@@ -940,7 +940,7 @@ private fun ActionRow(
         }
 
         Icon(
-            painter = painterResource(R.drawable.ic_lucide_chevron_right),
+            painter = painterResource(R.drawable.ic_coolicon_chevron_right),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(20.dp)

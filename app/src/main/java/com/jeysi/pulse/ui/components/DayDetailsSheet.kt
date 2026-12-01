@@ -254,7 +254,7 @@ fun DayDetailsSheet(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                painter = painterResource(R.drawable.ic_lucide_droplet),
+                                painter = painterResource(R.drawable.ic_coolicon_droplet),
                                 contentDescription = null,
                                 tint = PulsePink,
                                 modifier = Modifier.size(16.dp)
@@ -286,7 +286,7 @@ fun DayDetailsSheet(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                painter = painterResource(R.drawable.ic_lucide_sparkles),
+                                painter = painterResource(R.drawable.ic_coolicon_sparkles),
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(16.dp)
@@ -318,7 +318,7 @@ fun DayDetailsSheet(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                painter = painterResource(R.drawable.ic_lucide_heart),
+                                painter = painterResource(R.drawable.ic_coolicon_heart),
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(16.dp)

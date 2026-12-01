@@ -565,7 +565,7 @@ private fun HistoryItem(
             modifier = Modifier.size(48.dp)
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_lucide_trash_2),
+                painter = painterResource(R.drawable.ic_coolicon_trash_2),
                 contentDescription = "Delete Period Log",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
