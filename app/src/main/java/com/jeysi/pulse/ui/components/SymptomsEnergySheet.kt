@@ -1,7 +1,10 @@
 package com.jeysi.pulse.ui.components
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,18 +15,18 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -39,8 +42,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -50,8 +53,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jeysi.pulse.data.local.entity.DailyLogEntity
 import com.yourpackage.pulse.ui.theme.PulsePink
+import com.yourpackage.pulse.ui.theme.TextPrimary
+import com.yourpackage.pulse.ui.theme.TextSecondary
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+
+private val SheetContainer = Color(0xFF111015)
+private val SheetSurface = Color(0xFF1A1820)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -86,24 +94,22 @@ fun SymptomsEnergySheet(
 
     val haptics = LocalHapticFeedback.current
 
-    val onSurface = MaterialTheme.colorScheme.onSurface
-    val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
-    val onPrimary = MaterialTheme.colorScheme.onPrimary
-    val surfaceVariant = MaterialTheme.colorScheme.surfaceVariant
-    val chipColors = FilterChipDefaults.filterChipColors(
-        containerColor = surfaceVariant,
-        labelColor = onSurface,
-        iconColor = onSurfaceVariant,
-        selectedContainerColor = PulsePink,
-        selectedLabelColor = onPrimary,
-        selectedLeadingIconColor = onPrimary
+    val saveInteraction = remember { MutableInteractionSource() }
+    val savePressed by saveInteraction.collectIsPressedAsState()
+    val saveScale by animateFloatAsState(
+        targetValue = if (savePressed) 0.96f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "SymptomsSaveScale"
     )
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = onSurface
+        containerColor = SheetContainer,
+        contentColor = TextPrimary
     ) {
         Column(
             modifier = Modifier
@@ -112,33 +118,31 @@ fun SymptomsEnergySheet(
                 .imePadding()
                 .padding(horizontal = 24.dp, vertical = 16.dp)
         ) {
-            // Header Block
             Text(
                 text = "Log Symptoms & Energy",
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                color = onSurface
+                color = TextPrimary
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = formattedDate,
                 style = MaterialTheme.typography.bodyMedium,
-                color = onSurfaceVariant
+                color = TextSecondary
             )
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Scrollable Content
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
             ) {
-                // Flow Level Section: full-width 5-column compact row so all options are visible
+                // Flow Level: 5 borderless pills in one row
                 Text(
                     text = "Flow Level",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = onSurfaceVariant
+                    color = TextSecondary
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
@@ -150,25 +154,22 @@ fun SymptomsEnergySheet(
                         val selected = selectedFlow == flow
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = if (selected) PulsePink else surfaceVariant,
-                            border = BorderStroke(
-                                1.dp,
-                                if (selected) PulsePink else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                            ),
+                            color = if (selected) PulsePink else SheetSurface,
+                            shadowElevation = 0.dp,
                             onClick = {
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 selectedFlow = flow
                             },
                             modifier = Modifier
                                 .weight(1f)
-                                .height(38.dp)
+                                .height(42.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
                                     text = flow,
                                     fontSize = 12.sp,
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (selected) onPrimary else onSurface,
+                                    color = TextPrimary,
                                     maxLines = 1,
                                     softWrap = false
                                 )
@@ -179,11 +180,11 @@ fun SymptomsEnergySheet(
 
                 Spacer(modifier = Modifier.height(18.dp))
 
-                // Symptoms Section
+                // Borderless Symptom Chips
                 Text(
                     text = "Symptoms",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = onSurfaceVariant
+                    color = TextSecondary
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 FlowRow(
@@ -192,8 +193,10 @@ fun SymptomsEnergySheet(
                 ) {
                     allSymptoms.forEach { symptom ->
                         val selected = selectedSymptoms.contains(symptom)
-                        FilterChip(
-                            selected = selected,
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (selected) PulsePink.copy(alpha = 0.18f) else SheetSurface,
+                            shadowElevation = 0.dp,
                             onClick = {
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 if (selected) {
@@ -202,32 +205,40 @@ fun SymptomsEnergySheet(
                                     selectedSymptoms.add(symptom)
                                 }
                             },
-                            label = { Text(symptom) },
-                            leadingIcon = {
+                            modifier = Modifier.heightIn(min = 40.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                            ) {
                                 Icon(
                                     painter = painterResource(symptomIcon(symptom)),
                                     contentDescription = symptom,
+                                    tint = if (selected) PulsePink else TextSecondary,
                                     modifier = Modifier.size(16.dp)
                                 )
-                            },
-                            colors = chipColors,
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = selected,
-                                borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                selectedBorderColor = PulsePink
-                            )
-                        )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = symptom,
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontSize = 13.sp,
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                                    ),
+                                    color = if (selected) PulsePink else TextPrimary,
+                                    maxLines = 1
+                                )
+                            }
+                        }
                     }
                 }
 
                 Spacer(modifier = Modifier.height(18.dp))
 
-                // 5-segment Energy Level Bar with progressive pink fill up to the selected level
+                // Clean 5-segment Energy selector (solid PulsePink on chosen level 1..5)
                 Text(
                     text = "Energy Level (1 - 5)",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = onSurfaceVariant
+                    color = TextSecondary
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Column(modifier = Modifier.fillMaxWidth()) {
@@ -239,39 +250,28 @@ fun SymptomsEnergySheet(
                     ) {
                         (1..5).forEach { level ->
                             val isSelected = energyLevel == level
-                            val isFilled = level <= energyLevel
-                            // Tint ramps from 30% to 70% across the filled segments below the selection.
-                            val tintAlpha = 0.30f + 0.40f * ((level - 1) / 4f)
-                            val segmentColor = when {
-                                isSelected -> PulsePink
-                                isFilled -> PulsePink.copy(alpha = tintAlpha)
-                                else -> surfaceVariant
-                            }
-                            val textColor = when {
-                                isSelected -> onPrimary
-                                isFilled -> onSurface
-                                else -> onSurfaceVariant
-                            }
-                            Box(
-                                contentAlignment = Alignment.Center,
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (isSelected) PulsePink else SheetSurface,
+                                shadowElevation = 0.dp,
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    energyLevel = level
+                                },
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxHeight()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(surfaceVariant)
-                                    .background(segmentColor)
-                                    .bounceClick {
-                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        energyLevel = level
-                                    }
                             ) {
-                                Text(
-                                    text = level.toString(),
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                                    ),
-                                    color = textColor
-                                )
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = level.toString(),
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                            fontFeatureSettings = "tnum"
+                                        ),
+                                        color = if (isSelected) TextPrimary else TextSecondary
+                                    )
+                                }
                             }
                         }
                     }
@@ -280,18 +280,18 @@ fun SymptomsEnergySheet(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Low", style = MaterialTheme.typography.labelSmall, color = onSurfaceVariant)
-                        Text("High", style = MaterialTheme.typography.labelSmall, color = onSurfaceVariant)
+                        Text("Low", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                        Text("High", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                     }
                 }
             }
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Footer CTA Button
             Button(
+                interactionSource = saveInteraction,
                 onClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     val updatedLog = (existingLog ?: DailyLogEntity(date = targetDateStr)).copy(
                         date = targetDateStr,
                         flowLevel = if (selectedFlow == "None") null else selectedFlow,
@@ -303,17 +303,21 @@ fun SymptomsEnergySheet(
                 },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = PulsePink,
-                    contentColor = onPrimary
+                    contentColor = TextPrimary
                 ),
+                elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp)
-                    .bounceClick()
+                    .graphicsLayer {
+                        scaleX = saveScale
+                        scaleY = saveScale
+                    }
             ) {
                 Text(
                     text = "Save Log",
-                    color = onPrimary,
+                    color = TextPrimary,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
             }

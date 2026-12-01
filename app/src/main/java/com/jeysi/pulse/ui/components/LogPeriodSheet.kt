@@ -1,7 +1,24 @@
 package com.jeysi.pulse.ui.components
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,26 +30,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDefaults
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,18 +52,30 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.jeysi.pulse.R
 import com.yourpackage.pulse.ui.theme.PulsePink
-import java.time.Instant
+import com.yourpackage.pulse.ui.theme.TextPrimary
+import com.yourpackage.pulse.ui.theme.TextSecondary
 import java.time.LocalDate
-import java.time.ZoneOffset
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
+
+private val SheetContainer = Color(0xFF111015)
+private val SheetSurface = Color(0xFF1A1820)
+private val SheetMuted = Color(0xFF6E6A7C)
+private val SheetFutureDim = Color(0xFF3A3645)
+private val SheetSwitchTrack = Color(0xFF23202B)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,12 +88,6 @@ fun LogPeriodSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val today = remember { LocalDate.now() }
 
-    // Max selectable date is today at UTC midnight (the Material date picker works in UTC),
-    // so timezone offsets such as UTC+8 never block Today.
-    val maxSelectableMillis = remember(today) {
-        today.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-    }
-
     var startDate by remember { mutableStateOf(minOf(initialStartDate, today)) }
     var hasEnded by remember { mutableStateOf(false) }
     var endDate by remember {
@@ -79,28 +96,28 @@ fun LogPeriodSheet(
         )
     }
 
-    var showStartDatePicker by remember { mutableStateOf(false) }
-    var showEndDatePicker by remember { mutableStateOf(false) }
+    var showStartCalendar by remember { mutableStateOf(false) }
+    var showEndCalendar by remember { mutableStateOf(false) }
 
     val locale = LocalConfiguration.current.locales[0]
-
     val haptics = LocalHapticFeedback.current
 
-    val onSurface = MaterialTheme.colorScheme.onSurface
-    val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
-    val onPrimary = MaterialTheme.colorScheme.onPrimary
-    val chipColors = FilterChipDefaults.filterChipColors(
-        containerColor = MaterialTheme.colorScheme.surfaceVariant,
-        labelColor = onSurface,
-        selectedContainerColor = PulsePink,
-        selectedLabelColor = onPrimary
+    val saveInteraction = remember { MutableInteractionSource() }
+    val savePressed by saveInteraction.collectIsPressedAsState()
+    val saveScale by animateFloatAsState(
+        targetValue = if (savePressed) 0.96f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "SaveLogScale"
     )
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = onSurface
+        containerColor = SheetContainer,
+        contentColor = TextPrimary
     ) {
         Column(
             modifier = Modifier
@@ -109,16 +126,14 @@ fun LogPeriodSheet(
                 .imePadding()
                 .padding(horizontal = 24.dp, vertical = 16.dp)
         ) {
-            // Header Block (the formatted date is shown by the Start Date card below)
             Text(
                 text = "Log Period",
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                color = onSurface
+                color = TextPrimary
             )
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Scrollable Content
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -128,131 +143,116 @@ fun LogPeriodSheet(
                 Text(
                     text = "Quick Date Selection",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = onSurfaceVariant
+                    color = TextSecondary
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
-                // Quick Date Chips (equal-width 3-column row)
+                // Equal-width 3-column quick-date row (Today | Yesterday | Pick Date)
+                val todaySelected = !showStartCalendar && startDate == today
+                val yesterdaySelected = !showStartCalendar && startDate == today.minusDays(1)
+                val pickDateSelected = showStartCalendar ||
+                    (startDate != today && startDate != today.minusDays(1))
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    val todaySelected = startDate == today
-                    FilterChip(
+                    QuickDatePill(
+                        label = "Today",
                         selected = todaySelected,
+                        modifier = Modifier.weight(1f),
                         onClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             startDate = today
-                        },
-                        label = {
-                            Text(
-                                text = "Today",
-                                maxLines = 1,
-                                softWrap = false,
-                                modifier = Modifier.fillMaxWidth(),
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                            )
-                        },
-                        colors = chipColors,
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = todaySelected,
-                            borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                            selectedBorderColor = PulsePink
-                        ),
-                        modifier = Modifier.weight(1f)
+                            if (endDate.isBefore(startDate)) endDate = startDate
+                            showStartCalendar = false
+                        }
                     )
-
-                    val yesterdaySelected = startDate == today.minusDays(1)
-                    FilterChip(
+                    QuickDatePill(
+                        label = "Yesterday",
                         selected = yesterdaySelected,
+                        modifier = Modifier.weight(1f),
                         onClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             startDate = today.minusDays(1)
-                        },
-                        label = {
-                            Text(
-                                text = "Yesterday",
-                                maxLines = 1,
-                                softWrap = false,
-                                modifier = Modifier.fillMaxWidth(),
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                            )
-                        },
-                        colors = chipColors,
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = yesterdaySelected,
-                            borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                            selectedBorderColor = PulsePink
-                        ),
-                        modifier = Modifier.weight(1f)
+                            if (endDate.isBefore(startDate)) endDate = startDate
+                            showStartCalendar = false
+                        }
                     )
-
-                    FilterChip(
-                        selected = showStartDatePicker,
+                    QuickDatePill(
+                        label = "Pick Date",
+                        selected = pickDateSelected,
+                        modifier = Modifier.weight(1f),
                         onClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            showStartDatePicker = true
-                        },
-                        label = {
-                            Text(
-                                text = "Pick Date",
-                                maxLines = 1,
-                                softWrap = false,
-                                modifier = Modifier.fillMaxWidth(),
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                            )
-                        },
-                        colors = chipColors,
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = showStartDatePicker,
-                            borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                            selectedBorderColor = PulsePink
-                        ),
-                        modifier = Modifier.weight(1f)
+                            showStartCalendar = !showStartCalendar
+                            if (showStartCalendar) showEndCalendar = false
+                        }
                     )
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
-                // Start Date Card
+                // Start Date borderless card
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .bounceClick {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            showStartDatePicker = true
-                        }
+                    color = SheetSurface,
+                    shadowElevation = 0.dp,
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        showStartCalendar = !showStartCalendar
+                        if (showStartCalendar) showEndCalendar = false
+                    },
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_lucide_calendar),
+                            painter = painterResource(R.drawable.ic_coolicon_calendar),
                             contentDescription = "Start Date",
                             tint = PulsePink,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(14.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Start Date",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = onSurfaceVariant
+                                color = TextSecondary
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = startDate.format(DateTimeFormatter.ofPattern("EEE, MMM d, yyyy", locale)),
-                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                                color = onSurface
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                color = TextPrimary
                             )
                         }
+                    }
+                }
+
+                AnimatedVisibility(
+                    visible = showStartCalendar,
+                    enter = expandVertically(tween(220)) + fadeIn(tween(220)),
+                    exit = shrinkVertically(tween(180)) + fadeOut(tween(180))
+                ) {
+                    Column {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        InlineMinimalCalendar(
+                            selectedDate = startDate,
+                            minDate = null,
+                            maxDate = today,
+                            locale = locale,
+                            onSelectDate = { picked ->
+                                startDate = picked
+                                if (endDate.isBefore(picked)) endDate = picked
+                                showStartCalendar = false
+                            }
+                        )
                     }
                 }
 
@@ -266,7 +266,7 @@ fun LogPeriodSheet(
                     Text(
                         text = "Period has ended?",
                         style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                        color = onSurface,
+                        color = TextPrimary,
                         modifier = Modifier.weight(1f)
                     )
                     Switch(
@@ -274,10 +274,13 @@ fun LogPeriodSheet(
                         onCheckedChange = {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             hasEnded = it
+                            if (!it) showEndCalendar = false
                         },
                         colors = SwitchDefaults.colors(
-                            checkedThumbColor = onPrimary,
-                            checkedTrackColor = PulsePink
+                            checkedThumbColor = TextPrimary,
+                            checkedTrackColor = PulsePink,
+                            uncheckedThumbColor = TextSecondary,
+                            uncheckedTrackColor = SheetSwitchTrack
                         )
                     )
                 }
@@ -285,42 +288,64 @@ fun LogPeriodSheet(
                 if (hasEnded) {
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    // End Date Card
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .bounceClick {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                showEndDatePicker = true
-                            }
+                        color = SheetSurface,
+                        shadowElevation = 0.dp,
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            showEndCalendar = !showEndCalendar
+                            if (showEndCalendar) showStartCalendar = false
+                        },
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
                         ) {
                             Icon(
-                                painter = painterResource(R.drawable.ic_lucide_calendar),
+                                painter = painterResource(R.drawable.ic_coolicon_calendar),
                                 contentDescription = "End Date",
                                 tint = PulsePink,
-                                modifier = Modifier.size(22.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(14.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = "End Date",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = onSurfaceVariant
+                                    color = TextSecondary
                                 )
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = endDate.format(DateTimeFormatter.ofPattern("EEE, MMM d, yyyy", locale)),
-                                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                                    color = onSurface
+                                    style = MaterialTheme.typography.bodyLarge.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    color = TextPrimary
                                 )
                             }
+                        }
+                    }
+
+                    AnimatedVisibility(
+                        visible = showEndCalendar,
+                        enter = expandVertically(tween(220)) + fadeIn(tween(220)),
+                        exit = shrinkVertically(tween(180)) + fadeOut(tween(180))
+                    ) {
+                        Column {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            InlineMinimalCalendar(
+                                selectedDate = endDate,
+                                minDate = startDate,
+                                maxDate = today,
+                                locale = locale,
+                                onSelectDate = { picked ->
+                                    endDate = picked
+                                    showEndCalendar = false
+                                }
+                            )
                         }
                     }
                 }
@@ -328,10 +353,10 @@ fun LogPeriodSheet(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Footer CTA Button
             Button(
+                interactionSource = saveInteraction,
                 onClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     val safeEnd = maxOf(startDate, minOf(endDate, today))
                     val finalEndDate = if (hasEnded) safeEnd.toString() else null
                     onSave(startDate.toString(), finalEndDate)
@@ -339,118 +364,302 @@ fun LogPeriodSheet(
                 },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = PulsePink,
-                    contentColor = onPrimary
+                    contentColor = TextPrimary
                 ),
+                elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp)
-                    .bounceClick()
+                    .graphicsLayer {
+                        scaleX = saveScale
+                        scaleY = saveScale
+                    }
             ) {
                 Text(
                     text = "Save Log",
-                    color = onPrimary,
+                    color = TextPrimary,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
             }
         }
     }
+}
 
-    // Start Date Picker Dialog
-    if (showStartDatePicker) {
-        val startPickerState = rememberDatePickerState(
-            initialSelectedDateMillis = startDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-            selectableDates = object : SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long): Boolean =
-                    utcTimeMillis <= maxSelectableMillis
-
-                override fun isSelectableYear(year: Int): Boolean = year <= today.year
-            }
-        )
-        DatePickerDialog(
-            onDismissRequest = { showStartDatePicker = false },
-            colors = DatePickerDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        startPickerState.selectedDateMillis?.let { millis ->
-                            val picked = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
-                            if (!picked.isAfter(today)) {
-                                startDate = picked
-                                if (endDate.isBefore(picked)) endDate = picked
-                            }
-                        }
-                        showStartDatePicker = false
-                    }
-                ) {
-                    Text("OK", color = PulsePink, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showStartDatePicker = false }) {
-                    Text("Cancel", color = onSurfaceVariant)
-                }
-            }
-        ) {
-            DatePicker(
-                state = startPickerState,
-                colors = DatePickerDefaults.colors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    selectedDayContainerColor = PulsePink,
-                    selectedDayContentColor = onPrimary,
-                    todayContentColor = PulsePink,
-                    todayDateBorderColor = PulsePink
-                )
+@Composable
+private fun QuickDatePill(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = if (selected) PulsePink else SheetSurface,
+        shadowElevation = 0.dp,
+        onClick = onClick,
+        modifier = modifier.height(44.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = label,
+                fontSize = 13.sp,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = TextPrimary,
+                maxLines = 1,
+                softWrap = false
             )
         }
     }
+}
 
-    // End Date Picker Dialog
-    if (showEndDatePicker) {
-        val minEndMillis = startDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-        val endPickerState = rememberDatePickerState(
-            initialSelectedDateMillis = endDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-            selectableDates = object : SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long): Boolean =
-                    utcTimeMillis in minEndMillis..maxSelectableMillis
+@Composable
+private fun InlineMinimalCalendar(
+    selectedDate: LocalDate,
+    minDate: LocalDate?,
+    maxDate: LocalDate,
+    locale: java.util.Locale,
+    onSelectDate: (LocalDate) -> Unit
+) {
+    val today = remember { LocalDate.now() }
+    val currentMonth = remember(maxDate) { YearMonth.from(maxDate) }
+    var displayedMonth by remember(selectedDate) { mutableStateOf(YearMonth.from(selectedDate)) }
+    val haptics = LocalHapticFeedback.current
+    val monthFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM yyyy", locale) }
 
-                override fun isSelectableYear(year: Int): Boolean = year <= today.year
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = SheetSurface,
+        shadowElevation = 0.dp
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AnimatedContent(
+                    targetState = displayedMonth,
+                    transitionSpec = {
+                        val forward = targetState > initialState
+                        (slideInHorizontally(tween(200)) { if (forward) it / 3 else -it / 3 } + fadeIn(tween(200)))
+                            .togetherWith(
+                                slideOutHorizontally(tween(200)) { if (forward) -it / 3 else it / 3 } + fadeOut(tween(200))
+                            )
+                    },
+                    label = "SheetMonthHeader"
+                ) { month ->
+                    Text(
+                        text = month.format(monthFormatter),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = TextPrimary
+                    )
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val canGoPrev = minDate == null || displayedMonth.isAfter(YearMonth.from(minDate))
+                    val prevInteraction = remember { MutableInteractionSource() }
+                    val prevPressed by prevInteraction.collectIsPressedAsState()
+                    val prevScale by animateFloatAsState(
+                        targetValue = if (prevPressed && canGoPrev) 0.92f else 1f,
+                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                        label = "SheetPrevScale"
+                    )
+                    IconButton(
+                        interactionSource = prevInteraction,
+                        enabled = canGoPrev,
+                        onClick = {
+                            if (canGoPrev) {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                displayedMonth = displayedMonth.minusMonths(1)
+                            }
+                        },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .graphicsLayer {
+                                scaleX = prevScale
+                                scaleY = prevScale
+                            }
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_coolicon_chevron_left),
+                            contentDescription = "Previous month",
+                            tint = if (canGoPrev) TextPrimary else SheetFutureDim,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+
+                    val canGoNext = displayedMonth.isBefore(currentMonth)
+                    val nextInteraction = remember { MutableInteractionSource() }
+                    val nextPressed by nextInteraction.collectIsPressedAsState()
+                    val nextScale by animateFloatAsState(
+                        targetValue = if (nextPressed && canGoNext) 0.92f else 1f,
+                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                        label = "SheetNextScale"
+                    )
+                    IconButton(
+                        interactionSource = nextInteraction,
+                        enabled = canGoNext,
+                        onClick = {
+                            if (canGoNext) {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                displayedMonth = displayedMonth.plusMonths(1)
+                            }
+                        },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .graphicsLayer {
+                                scaleX = nextScale
+                                scaleY = nextScale
+                            }
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_coolicon_chevron_right),
+                            contentDescription = "Next month",
+                            tint = if (canGoNext) TextPrimary else SheetFutureDim,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
             }
-        )
-        DatePickerDialog(
-            onDismissRequest = { showEndDatePicker = false },
-            colors = DatePickerDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        endPickerState.selectedDateMillis?.let { millis ->
-                            val picked = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
-                            if (!picked.isAfter(today) && !picked.isBefore(startDate)) {
-                                endDate = picked
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            val weekdays = listOf("M", "T", "W", "T", "F", "S", "S")
+            Row(modifier = Modifier.fillMaxWidth()) {
+                weekdays.forEach { dayLabel ->
+                    Text(
+                        text = dayLabel,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = SheetMuted,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            AnimatedContent(
+                targetState = displayedMonth,
+                transitionSpec = {
+                    val forward = targetState > initialState
+                    (slideInHorizontally(tween(200)) { if (forward) it / 4 else -it / 4 } + fadeIn(tween(200)))
+                        .togetherWith(
+                            slideOutHorizontally(tween(200)) { if (forward) -it / 4 else it / 4 } + fadeOut(tween(200))
+                        )
+                },
+                label = "SheetCalendarGrid"
+            ) { month ->
+                val firstDayOfMonth = month.atDay(1)
+                val leadingEmptyCells = firstDayOfMonth.dayOfWeek.value - 1
+                val daysInMonth = month.lengthOfMonth()
+                val totalCells = leadingEmptyCells + daysInMonth
+                val rowCount = (totalCells + 6) / 7
+
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    for (rowIndex in 0 until rowCount) {
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            for (colIndex in 0 until 7) {
+                                val cellIndex = rowIndex * 7 + colIndex
+                                val dayOfMonth = cellIndex - leadingEmptyCells + 1
+                                if (dayOfMonth in 1..daysInMonth) {
+                                    val date = month.atDay(dayOfMonth)
+                                    val isSelected = date == selectedDate
+                                    val isToday = date == today
+                                    val isBlocked = date.isAfter(maxDate) ||
+                                        date.isAfter(today) ||
+                                        (minDate != null && date.isBefore(minDate))
+
+                                    val popScale by animateFloatAsState(
+                                        targetValue = if (isSelected) 1f else 0.85f,
+                                        animationSpec = spring(
+                                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                                            stiffness = Spring.StiffnessMedium
+                                        ),
+                                        label = "CalendarDayPop"
+                                    )
+
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(38.dp)
+                                            .then(
+                                                if (!isBlocked) {
+                                                    Modifier.clickable(
+                                                        interactionSource = remember { MutableInteractionSource() },
+                                                        indication = null
+                                                    ) {
+                                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                        onSelectDate(date)
+                                                    }
+                                                } else {
+                                                    Modifier
+                                                }
+                                            )
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(34.dp)
+                                                .graphicsLayer {
+                                                    if (isSelected) {
+                                                        scaleX = popScale
+                                                        scaleY = popScale
+                                                    }
+                                                }
+                                                .clip(CircleShape)
+                                                .background(
+                                                    when {
+                                                        isSelected -> PulsePink
+                                                        isToday -> PulsePink.copy(alpha = 0.14f)
+                                                        else -> Color.Transparent
+                                                    }
+                                                )
+                                        )
+
+                                        Text(
+                                            text = dayOfMonth.toString(),
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                fontSize = 13.sp,
+                                                fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Medium,
+                                                fontFeatureSettings = "tnum"
+                                            ),
+                                            color = when {
+                                                isSelected -> TextPrimary
+                                                isBlocked -> SheetFutureDim
+                                                isToday -> PulsePink
+                                                else -> TextPrimary
+                                            }
+                                        )
+
+                                        if (isToday && !isSelected) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .align(Alignment.BottomCenter)
+                                                    .padding(bottom = 4.dp)
+                                                    .size(4.dp)
+                                                    .clip(CircleShape)
+                                                    .background(PulsePink)
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    Spacer(modifier = Modifier.weight(1f).height(38.dp))
+                                }
                             }
                         }
-                        showEndDatePicker = false
                     }
-                ) {
-                    Text("OK", color = PulsePink, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showEndDatePicker = false }) {
-                    Text("Cancel", color = onSurfaceVariant)
                 }
             }
-        ) {
-            DatePicker(
-                state = endPickerState,
-                colors = DatePickerDefaults.colors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    selectedDayContainerColor = PulsePink,
-                    selectedDayContentColor = onPrimary,
-                    todayContentColor = PulsePink,
-                    todayDateBorderColor = PulsePink
-                )
-            )
         }
     }
 }

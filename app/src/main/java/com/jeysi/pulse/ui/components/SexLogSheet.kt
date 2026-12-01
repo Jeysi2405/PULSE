@@ -1,6 +1,10 @@
 package com.jeysi.pulse.ui.components
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,6 +34,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -39,8 +45,13 @@ import androidx.compose.ui.unit.dp
 import com.jeysi.pulse.R
 import com.jeysi.pulse.data.local.entity.DailyLogEntity
 import com.yourpackage.pulse.ui.theme.PulsePink
+import com.yourpackage.pulse.ui.theme.TextPrimary
+import com.yourpackage.pulse.ui.theme.TextSecondary
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+
+private val SheetContainer = Color(0xFF111015)
+private val SheetSurface = Color(0xFF1A1820)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,9 +73,9 @@ fun SexLogSheet(
     }
 
     val options = listOf(
-        Triple("None", "No intimate activity", R.drawable.ic_lucide_ban),
-        Triple("Protected", "Used protection", R.drawable.ic_lucide_shield),
-        Triple("Unprotected", "No protection used", R.drawable.ic_lucide_heart)
+        Triple("None", "No intimate activity", R.drawable.ic_coolicon_ban),
+        Triple("Protected", "Used protection", R.drawable.ic_coolicon_shield),
+        Triple("Unprotected", "No protection used", R.drawable.ic_coolicon_heart)
     )
 
     var selectedOption by remember(existingLog) {
@@ -73,11 +84,22 @@ fun SexLogSheet(
 
     val haptics = LocalHapticFeedback.current
 
+    val saveInteraction = remember { MutableInteractionSource() }
+    val savePressed by saveInteraction.collectIsPressedAsState()
+    val saveScale by animateFloatAsState(
+        targetValue = if (savePressed) 0.96f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "SexSaveScale"
+    )
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface
+        containerColor = SheetContainer,
+        contentColor = TextPrimary
     ) {
         Column(
             modifier = Modifier
@@ -86,22 +108,20 @@ fun SexLogSheet(
                 .imePadding()
                 .padding(horizontal = 24.dp, vertical = 16.dp)
         ) {
-            // Header Block
             Text(
                 text = "Sex",
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface
+                color = TextPrimary
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = formattedDate,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = TextSecondary
             )
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Scrollable Content
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -112,18 +132,13 @@ fun SexLogSheet(
                     val isSelected = selectedOption == option
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = if (isSelected) PulsePink.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceVariant,
-                        border = if (isSelected) {
-                            BorderStroke(1.dp, PulsePink)
-                        } else {
-                            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        color = if (isSelected) PulsePink.copy(alpha = 0.16f) else SheetSurface,
+                        shadowElevation = 0.dp,
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            selectedOption = option
                         },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .bounceClick {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                selectedOption = option
-                            }
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -132,26 +147,26 @@ fun SexLogSheet(
                             Icon(
                                 painter = painterResource(iconRes),
                                 contentDescription = option,
-                                tint = if (isSelected) PulsePink else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(24.dp)
+                                tint = if (isSelected) PulsePink else TextSecondary,
+                                modifier = Modifier.size(22.dp)
                             )
                             Spacer(modifier = Modifier.width(16.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = option,
                                     style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = TextPrimary
                                 )
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = description,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = TextSecondary
                                 )
                             }
                             if (isSelected) {
                                 Icon(
-                                    painter = painterResource(R.drawable.ic_lucide_check),
+                                    painter = painterResource(R.drawable.ic_coolicon_check),
                                     contentDescription = "Selected",
                                     tint = PulsePink,
                                     modifier = Modifier.size(20.dp)
@@ -165,10 +180,10 @@ fun SexLogSheet(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Footer CTA Button
             Button(
+                interactionSource = saveInteraction,
                 onClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     val updatedLog = (existingLog ?: DailyLogEntity(date = targetDateStr)).copy(
                         date = targetDateStr,
                         sexActivity = selectedOption
@@ -178,17 +193,21 @@ fun SexLogSheet(
                 },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = PulsePink,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+                    contentColor = TextPrimary
                 ),
+                elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp)
-                    .bounceClick()
+                    .graphicsLayer {
+                        scaleX = saveScale
+                        scaleY = saveScale
+                    }
             ) {
                 Text(
                     text = "Save Log",
-                    color = MaterialTheme.colorScheme.onPrimary,
+                    color = TextPrimary,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
             }

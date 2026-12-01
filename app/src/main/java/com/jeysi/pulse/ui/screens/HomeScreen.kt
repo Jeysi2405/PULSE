@@ -2,9 +2,23 @@ package com.jeysi.pulse.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,7 +43,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -39,6 +56,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -47,6 +65,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jeysi.pulse.R
@@ -54,10 +74,8 @@ import com.jeysi.pulse.data.local.entity.DailyLogEntity
 import com.jeysi.pulse.ui.components.LogPeriodSheet
 import com.jeysi.pulse.ui.components.SexLogSheet
 import com.jeysi.pulse.ui.components.SymptomsEnergySheet
-import com.jeysi.pulse.ui.components.bounceClick
 import com.jeysi.pulse.ui.viewmodel.PulseUiState
 import com.yourpackage.pulse.ui.theme.FertileTeal
-import com.yourpackage.pulse.ui.theme.GlassSurfaceVariant
 import com.yourpackage.pulse.ui.theme.ObsidianBg
 import com.yourpackage.pulse.ui.theme.PulsePink
 import com.yourpackage.pulse.ui.theme.TextPrimary
@@ -71,6 +89,9 @@ import java.time.temporal.ChronoUnit
 
 /** Energy value stored by default; treated as "not logged" unless other symptom data exists. */
 private const val DEFAULT_ENERGY_LEVEL = 3
+
+private val MatteSurface = Color(0xFF141318)
+private val MatteTrack = Color(0xFF24222C)
 
 /** True when the symptoms sheet has saved something meaningful for this log. */
 private fun DailyLogEntity.hasSymptomData(): Boolean =
@@ -104,7 +125,16 @@ fun HomeScreen(
 
     val today = remember { LocalDate.now() }
     val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
     val pagerState = rememberPagerState(initialPage = 1000, pageCount = { 2000 })
+
+    var lastSettledPage by remember { mutableIntStateOf(pagerState.settledPage) }
+    LaunchedEffect(pagerState.settledPage) {
+        if (pagerState.settledPage != lastSettledPage) {
+            lastSettledPage = pagerState.settledPage
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
+    }
 
     var selectedDate by remember { mutableStateOf<LocalDate?>(null) }
     val activeDate = selectedDate ?: today
@@ -144,7 +174,7 @@ fun HomeScreen(
 
     val dateFormatter = remember { DateTimeFormatter.ISO_LOCAL_DATE }
 
-    val isActivePeriodForWash = uiState.cycleSummary.isActivePeriod && activeDate == today ||
+    val isActivePeriodForWash = (uiState.cycleSummary.isActivePeriod && activeDate == today) ||
         uiState.periodLogs.any { log ->
             try {
                 val s = LocalDate.parse(log.startDate, dateFormatter)
@@ -159,11 +189,16 @@ fun HomeScreen(
     val topWashColor = when {
         isActivePeriodForWash -> Color(0xFF160C11)
         isFertileForWash -> Color(0xFF0B1516)
-        else -> ObsidianBg
+        else -> Color(0xFF121017)
     }
+    val animatedTopWash by animateColorAsState(
+        targetValue = topWashColor,
+        animationSpec = tween(durationMillis = 280),
+        label = "TopWash"
+    )
     val backgroundBrush = Brush.verticalGradient(
-        0.0f to topWashColor,
-        0.30f to ObsidianBg,
+        0.0f to animatedTopWash,
+        0.25f to ObsidianBg,
         1.0f to ObsidianBg
     )
 
@@ -178,7 +213,7 @@ fun HomeScreen(
                 .padding(horizontal = 20.dp, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Top Header with Title and optional "Today" Jump Chip
+            // Top Header with compact month title and optional "Today" jump pill
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -187,21 +222,43 @@ fun HomeScreen(
                 Text(
                     text = monthYearTitle,
                     style = MaterialTheme.typography.headlineMedium.copy(
+                        fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = (-0.5).sp
                     ),
-                    color = TextPrimary
+                    color = TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
 
                 if (pagerState.currentPage != 1000 || activeDate != today) {
+                    val todayInteraction = remember { MutableInteractionSource() }
+                    val todayPressed by todayInteraction.collectIsPressedAsState()
+                    val todayScale by animateFloatAsState(
+                        targetValue = if (todayPressed) 0.96f else 1f,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        ),
+                        label = "TodayPillScale"
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = Color(0xFF16151A),
+                        color = MatteSurface,
+                        shadowElevation = 0.dp,
+                        interactionSource = todayInteraction,
                         onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             selectedDate = null
                             scope.launch {
                                 pagerState.animateScrollToPage(1000)
                             }
+                        },
+                        modifier = Modifier.graphicsLayer {
+                            scaleX = todayScale
+                            scaleY = todayScale
                         }
                     ) {
                         Text(
@@ -215,120 +272,139 @@ fun HomeScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
-                // Swipeable 7-day horizontal week strip using HorizontalPager
-                HorizontalPager(
-                    state = pagerState,
-                    modifier = Modifier.fillMaxWidth()
-                ) { page ->
-                    val offset = page - 1000
-                    val pageWeekStart = remember(startOfCurrentWeek, offset) {
-                        startOfCurrentWeek.plusWeeks(offset.toLong())
-                    }
-                    val weekDays = remember(pageWeekStart) {
-                        (0..6).map { pageWeekStart.plusDays(it.toLong()) }
-                    }
+            // Swipeable 7-day horizontal week strip
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxWidth()
+            ) { page ->
+                val offset = page - 1000
+                val pageWeekStart = remember(startOfCurrentWeek, offset) {
+                    startOfCurrentWeek.plusWeeks(offset.toLong())
+                }
+                val weekDays = remember(pageWeekStart) {
+                    (0..6).map { pageWeekStart.plusDays(it.toLong()) }
+                }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        weekDays.forEach { day ->
-                            val isToday = day == today
-                            val isSelectedDay = day == activeDate
-                            val isTodaySelected = isToday && isSelectedDay
-                            val dayLetter = day.dayOfWeek.getDisplayName(TextStyle.NARROW, locale)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    weekDays.forEach { day ->
+                        val isToday = day == today
+                        val isSelectedDay = day == activeDate
+                        val dayLetter = day.dayOfWeek.getDisplayName(TextStyle.NARROW, locale)
 
-                            val isPeriodDay = uiState.periodLogs.any { log ->
-                                try {
-                                    val s = LocalDate.parse(log.startDate, dateFormatter)
-                                    val e = log.endDate?.let { LocalDate.parse(it, dateFormatter) }
-                                    if (e != null) {
-                                        !day.isBefore(s) && !day.isAfter(e)
-                                    } else {
-                                        day == s
-                                    }
-                                } catch (_: Exception) {
-                                    false
+                        val isPeriodDay = uiState.periodLogs.any { log ->
+                            try {
+                                val s = LocalDate.parse(log.startDate, dateFormatter)
+                                val e = log.endDate?.takeIf { it.isNotBlank() }?.let { LocalDate.parse(it, dateFormatter) }
+                                if (e != null) {
+                                    !day.isBefore(s) && !day.isAfter(e)
+                                } else {
+                                    day == s
                                 }
+                            } catch (_: Exception) {
+                                false
                             }
+                        }
 
-                            val isFertileDay = day in uiState.fertileWindowDates || day in uiState.ovulationDates
-                            val haptic = LocalHapticFeedback.current
-                            val isFutureDay = day.isAfter(today)
+                        val isFertileDay = day in uiState.fertileWindowDates || day in uiState.ovulationDates
+                        val isFutureDay = day.isAfter(today)
 
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier
-                                    .then(if (isFutureDay) Modifier.alpha(0.35f) else Modifier)
-                                    .bounceClick(
-                                        onClick = if (!isFutureDay) {
-                                            {
-                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                selectedDate = day
-                                            }
-                                        } else null
-                                    )
-                                    .padding(vertical = 4.dp)
-                            ) {
-                                Text(
-                                    text = if (isToday) "TODAY" else dayLetter,
-                                    fontSize = 11.sp,
-                                    fontWeight = if (isToday || isSelectedDay) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isSelectedDay || isToday) TextPrimary else TextSecondary
+                        val selectedCircleScale by animateFloatAsState(
+                            targetValue = if (isSelectedDay) 1f else 0.85f,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                stiffness = Spring.StiffnessMedium
+                            ),
+                            label = "DayCircleScale"
+                        )
+
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .then(if (isFutureDay) Modifier.alpha(0.35f) else Modifier)
+                                .then(
+                                    if (!isFutureDay) {
+                                        Modifier.clickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null
+                                        ) {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            selectedDate = day
+                                        }
+                                    } else {
+                                        Modifier
+                                    }
                                 )
+                                .padding(vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = if (isToday) "TODAY" else dayLetter,
+                                fontSize = 11.sp,
+                                fontWeight = if (isToday || isSelectedDay) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSelectedDay || isToday) TextPrimary else TextSecondary
+                            )
 
-                                Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(6.dp))
 
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            when {
-                                                isTodaySelected -> PulsePink
-                                                isSelectedDay -> PulsePink.copy(alpha = 0.22f)
-                                                isToday -> GlassSurfaceVariant
-                                                else -> Color.Transparent
-                                            }
-                                        )
-                                ) {
-                                    Text(
-                                        text = day.dayOfMonth.toString(),
-                                        style = MaterialTheme.typography.bodyMedium.copy(
-                                            fontSize = 15.sp,
-                                            fontWeight = if (isToday || isSelectedDay) FontWeight.Bold else FontWeight.SemiBold,
-                                            fontFeatureSettings = "tnum"
-                                        ),
-                                        color = when {
-                                            isTodaySelected -> TextPrimary
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .graphicsLayer {
+                                        if (isSelectedDay) {
+                                            scaleX = selectedCircleScale
+                                            scaleY = selectedCircleScale
+                                        }
+                                    }
+                                    .clip(CircleShape)
+                                    .background(
+                                        when {
                                             isSelectedDay -> PulsePink
-                                            else -> TextPrimary
+                                            isToday -> PulsePink.copy(alpha = 0.16f)
+                                            else -> Color.Transparent
                                         }
                                     )
-                                }
-
-                                Spacer(modifier = Modifier.height(4.dp))
-
-                                Box(
-                                    modifier = Modifier
-                                        .size(5.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            when {
-                                                isPeriodDay -> PulsePink
-                                                isFertileDay -> FertileTeal
-                                                else -> Color.Transparent
-                                            }
-                                        )
+                            ) {
+                                Text(
+                                    text = day.dayOfMonth.toString(),
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontSize = 15.sp,
+                                        fontWeight = if (isToday || isSelectedDay) FontWeight.Bold else FontWeight.SemiBold,
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    color = when {
+                                        isSelectedDay -> TextPrimary
+                                        isToday -> PulsePink
+                                        else -> TextPrimary
+                                    }
                                 )
                             }
+
+                            Spacer(modifier = Modifier.height(4.dp))
+
+                            Box(
+                                modifier = Modifier
+                                    .size(5.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        when {
+                                            isPeriodDay -> PulsePink
+                                            isFertileDay -> FertileTeal
+                                            else -> Color.Transparent
+                                        }
+                                    )
+                            )
                         }
                     }
                 }
+            }
 
             // Centered Hero Stack
             Box(
@@ -356,7 +432,7 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 QuickActionButton(
-                    iconRes = R.drawable.ic_lucide_heart,
+                    iconRes = R.drawable.ic_coolicon_heart,
                     label = "Sex",
                     isPrimary = false,
                     showBadge = hasSexLog,
@@ -365,7 +441,7 @@ fun HomeScreen(
                 )
 
                 QuickActionButton(
-                    iconRes = R.drawable.ic_lucide_sparkles,
+                    iconRes = R.drawable.ic_coolicon_sparkles,
                     label = "Symptoms",
                     isPrimary = false,
                     showBadge = hasSymptomLog,
@@ -374,7 +450,7 @@ fun HomeScreen(
                 )
 
                 QuickActionButton(
-                    iconRes = R.drawable.ic_lucide_droplet,
+                    iconRes = R.drawable.ic_coolicon_droplet,
                     label = periodButtonLabel,
                     isPrimary = true,
                     modifier = Modifier.weight(1f),
@@ -388,6 +464,7 @@ fun HomeScreen(
     if (showLogPeriodSheet) {
         LogPeriodSheet(
             defaultPeriodLength = uiState.userSettings.defaultPeriodLength,
+            initialStartDate = activeDate,
             onDismiss = { showLogPeriodSheet = false },
             onSave = { start, end ->
                 onLogPeriod(start, end)
@@ -416,14 +493,16 @@ fun HomeScreen(
     }
 }
 
-private val MatteSurface = Color(0xFF16151A)
-private val MatteTrack = Color(0xFF24222C)
-
-private data class HeroDisplayState(
+private data class HeroCopy(
     val statusLabel: String,
     val statusColor: Color,
     val title: String,
-    val subtitle: String,
+    val titleSize: TextUnit,
+    val subtitle: String
+)
+
+private data class HeroDisplayState(
+    val copy: HeroCopy,
     val hasData: Boolean,
     val isActivePeriod: Boolean,
     val activeDayNum: Int,
@@ -486,10 +565,13 @@ private fun MatteHeroSection(
 
     val hero = when {
         uiState.periodLogs.isEmpty() -> HeroDisplayState(
-            statusLabel = "No Period Logged",
-            statusColor = TextSecondary,
-            title = "Start Tracking",
-            subtitle = "Log your period to see predictions",
+            copy = HeroCopy(
+                statusLabel = "Ready to track",
+                statusColor = TextSecondary,
+                title = "No period logged",
+                titleSize = 36.sp,
+                subtitle = "Tap Log Period below to start predictions"
+            ),
             hasData = false,
             isActivePeriod = false,
             activeDayNum = 0,
@@ -521,10 +603,13 @@ private fun MatteHeroSection(
                 "of your period · last expected day"
             }
             HeroDisplayState(
-                statusLabel = "Period Active",
-                statusColor = PulsePink,
-                title = "Day $dayNum",
-                subtitle = subtitle,
+                copy = HeroCopy(
+                    statusLabel = "Period Active",
+                    statusColor = PulsePink,
+                    title = "Day $dayNum",
+                    titleSize = 44.sp,
+                    subtitle = subtitle
+                ),
                 hasData = true,
                 isActivePeriod = true,
                 activeDayNum = dayNum,
@@ -537,11 +622,14 @@ private fun MatteHeroSection(
         }
 
         activeDate in summary.ovulationDates -> HeroDisplayState(
-            statusLabel = "Ovulation Day",
-            statusColor = FertileTeal,
-            title = "Peak Fertility",
-            subtitle = nextPredictedStart?.let { "next period · ~${it.format(shortDateFmt)}" }
-                ?: "peak fertility window",
+            copy = HeroCopy(
+                statusLabel = "Ovulation Day",
+                statusColor = FertileTeal,
+                title = "Peak Fertility",
+                titleSize = 40.sp,
+                subtitle = nextPredictedStart?.let { "next period · ~${it.format(shortDateFmt)}" }
+                    ?: "peak fertility window"
+            ),
             hasData = true,
             isActivePeriod = false,
             activeDayNum = 0,
@@ -553,11 +641,14 @@ private fun MatteHeroSection(
         )
 
         activeDate in summary.fertileWindowDates -> HeroDisplayState(
-            statusLabel = "Fertile Window",
-            statusColor = FertileTeal,
-            title = "High Fertility",
-            subtitle = nextPredictedStart?.let { "next period · ~${it.format(shortDateFmt)}" }
-                ?: "fertile window active",
+            copy = HeroCopy(
+                statusLabel = "Fertile Window",
+                statusColor = FertileTeal,
+                title = "High Fertility",
+                titleSize = 40.sp,
+                subtitle = nextPredictedStart?.let { "next period · ~${it.format(shortDateFmt)}" }
+                    ?: "fertile window active"
+            ),
             hasData = true,
             isActivePeriod = false,
             activeDayNum = 0,
@@ -571,10 +662,13 @@ private fun MatteHeroSection(
         daysUntil != null && daysUntil < 0 -> {
             val lateDays = -daysUntil
             HeroDisplayState(
-                statusLabel = "Next Period",
-                statusColor = TextSecondary,
-                title = "$lateDays ${if (lateDays == 1) "Day" else "Days"} Late",
-                subtitle = "tap below if your period started",
+                copy = HeroCopy(
+                    statusLabel = "Next Period",
+                    statusColor = TextSecondary,
+                    title = "$lateDays ${if (lateDays == 1) "Day" else "Days"} Late",
+                    titleSize = 40.sp,
+                    subtitle = "tap below if your period started"
+                ),
                 hasData = true,
                 isActivePeriod = false,
                 activeDayNum = 0,
@@ -589,10 +683,11 @@ private fun MatteHeroSection(
         else -> {
             val title = when (daysUntil) {
                 null -> "Ready"
-                0 -> "Today"
-                1 -> "1 Day"
-                else -> "$daysUntil Days"
+                0 -> "Expected Today"
+                1 -> "In 1 Day"
+                else -> "In $daysUntil Days"
             }
+            val titleSize = if (daysUntil == 0) 38.sp else 40.sp
             val subtitle = when (daysUntil) {
                 null -> "keep logging for predictions"
                 0 -> "period expected today"
@@ -600,10 +695,13 @@ private fun MatteHeroSection(
                     ?: "until next period"
             }
             HeroDisplayState(
-                statusLabel = "Next Period",
-                statusColor = TextSecondary,
-                title = title,
-                subtitle = subtitle,
+                copy = HeroCopy(
+                    statusLabel = "Next Period",
+                    statusColor = TextSecondary,
+                    title = title,
+                    titleSize = titleSize,
+                    subtitle = subtitle
+                ),
                 hasData = true,
                 isActivePeriod = false,
                 activeDayNum = 0,
@@ -616,6 +714,15 @@ private fun MatteHeroSection(
         }
     }
 
+    val animatedProgress by animateFloatAsState(
+        targetValue = hero.progressFraction,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessLow
+        ),
+        label = "HeroProgress"
+    )
+
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -624,58 +731,79 @@ private fun MatteHeroSection(
             .animateContentSize(spring())
             .padding(horizontal = 8.dp)
     ) {
-        // Borderless Status Label
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(hero.statusColor)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = hero.statusLabel,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.6.sp
-                ),
-                color = hero.statusColor
-            )
+        AnimatedContent(
+            targetState = hero.copy,
+            transitionSpec = {
+                (slideInVertically(tween(220, easing = FastOutSlowInEasing)) { it / 4 } +
+                    fadeIn(tween(220, easing = FastOutSlowInEasing)))
+                    .togetherWith(
+                        slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { -it / 4 } +
+                            fadeOut(tween(220, easing = FastOutSlowInEasing))
+                    )
+            },
+            label = "HeroTransition"
+        ) { copy ->
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                // Borderless Status Label
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(copy.statusColor)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = copy.statusLabel,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 0.6.sp
+                        ),
+                        color = copy.statusColor
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Concise Single-Line Hero Title
+                Text(
+                    text = copy.title,
+                    style = MaterialTheme.typography.displayLarge.copy(
+                        fontSize = copy.titleSize,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-1.2).sp,
+                        lineHeight = (copy.titleSize.value + 4f).sp,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = TextPrimary,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Primary Subtitle
+                Text(
+                    text = copy.subtitle,
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = Color(0xFFB8B4C2),
+                    textAlign = TextAlign.Center
+                )
+            }
         }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // Hero Display (56.sp ExtraBold, -2.sp tracking)
-        Text(
-            text = hero.title,
-            style = MaterialTheme.typography.displayLarge.copy(
-                fontSize = 56.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = (-2).sp,
-                lineHeight = 60.sp,
-                fontFeatureSettings = "tnum"
-            ),
-            color = TextPrimary,
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // Primary Subtitle
-        Text(
-            text = hero.subtitle,
-            style = MaterialTheme.typography.bodyLarge.copy(
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Medium,
-                fontFeatureSettings = "tnum"
-            ),
-            color = Color(0xFFB8B4C2),
-            textAlign = TextAlign.Center
-        )
 
         // Minimal Borderless Progress Bar (200.dp wide)
         if (hero.hasData) {
@@ -686,13 +814,31 @@ private fun MatteHeroSection(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     for (i in 0 until hero.expectedPeriodLen) {
+                        val segmentFill by animateFloatAsState(
+                            targetValue = if (i < hero.activeDayNum) 1f else 0f,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                stiffness = Spring.StiffnessLow
+                            ),
+                            label = "SegmentFill$i"
+                        )
                         Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(4.dp)
                                 .clip(RoundedCornerShape(50))
-                                .background(if (i < hero.activeDayNum) PulsePink else MatteTrack)
-                        )
+                                .background(MatteTrack)
+                        ) {
+                            if (segmentFill > 0f) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxHeight()
+                                        .fillMaxWidth(segmentFill)
+                                        .clip(RoundedCornerShape(50))
+                                        .background(PulsePink)
+                                )
+                            }
+                        }
                     }
                 }
             } else {
@@ -706,7 +852,7 @@ private fun MatteHeroSection(
                     Box(
                         modifier = Modifier
                             .fillMaxHeight()
-                            .fillMaxWidth(hero.progressFraction)
+                            .fillMaxWidth(animatedProgress)
                             .clip(RoundedCornerShape(50))
                             .background(hero.progressColor)
                     )
@@ -716,13 +862,13 @@ private fun MatteHeroSection(
 
         // Borderless Pregnancy Chance Tag
         if (hero.pregnancyBadge != null) {
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(18.dp))
             val badgeBg = if (hero.isHighFertility) Color(0xFF102424) else MatteSurface
             val badgeColor = if (hero.isHighFertility) FertileTeal else Color(0xFFA19CAE)
             val badgeIcon = if (hero.isHighFertility) {
-                R.drawable.ic_lucide_flame
+                R.drawable.ic_coolicon_flame
             } else {
-                R.drawable.ic_lucide_shield_check
+                R.drawable.ic_coolicon_shield_check
             }
 
             Surface(
@@ -753,7 +899,7 @@ private fun MatteHeroSection(
             }
         }
 
-        // Compact borderless logged chips (only when today/selected date has logs)
+        // Compact borderless logged chips (only when selected date has saved logs)
         if (summaryLabels.isNotEmpty()) {
             Spacer(modifier = Modifier.height(16.dp))
             FlowRow(
@@ -793,15 +939,31 @@ private fun QuickActionButton(
     onClick: () -> Unit
 ) {
     val haptics = LocalHapticFeedback.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.96f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "ActionButtonScale"
+    )
+
     Surface(
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(20.dp),
         color = if (isPrimary) PulsePink else MatteSurface,
         shadowElevation = 0.dp,
+        interactionSource = interactionSource,
+        onClick = {
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onClick()
+        },
         modifier = modifier
-            .height(74.dp)
-            .bounceClick {
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onClick()
+            .height(68.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
             }
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -810,21 +972,22 @@ private fun QuickActionButton(
                 verticalArrangement = Arrangement.Center,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 8.dp, vertical = 10.dp)
+                    .padding(horizontal = 8.dp, vertical = 8.dp)
             ) {
                 Icon(
                     painter = painterResource(iconRes),
                     contentDescription = label,
                     tint = TextPrimary,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(20.dp)
                 )
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(5.dp))
                 Text(
                     text = label,
-                    fontSize = 13.sp,
+                    fontSize = 12.sp,
                     fontWeight = if (isPrimary) FontWeight.SemiBold else FontWeight.Medium,
                     color = TextPrimary,
-                    maxLines = 1
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
@@ -833,7 +996,7 @@ private fun QuickActionButton(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(top = 10.dp, end = 10.dp)
-                        .size(8.dp)
+                        .size(6.dp)
                         .clip(CircleShape)
                         .background(PulsePink)
                         .semantics { contentDescription = "$label logged" }
