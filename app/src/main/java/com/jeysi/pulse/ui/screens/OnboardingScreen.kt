@@ -6,12 +6,23 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,6 +54,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +65,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -103,6 +116,7 @@ fun OnboardingScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
     val pagerState = rememberPagerState { ONBOARDING_PAGE_COUNT }
     val coroutineScope = rememberCoroutineScope()
 
@@ -174,8 +188,21 @@ fun OnboardingScreen(
                         )
                     }
 
+                    val skipInteraction = remember { MutableInteractionSource() }
+                    val skipPressed by skipInteraction.collectIsPressedAsState()
+                    val skipScale by animateFloatAsState(
+                        targetValue = if (skipPressed) 0.96f else 1f,
+                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                        label = "SkipScale"
+                    )
                     TextButton(
+                        interactionSource = skipInteraction,
+                        modifier = Modifier.graphicsLayer {
+                            scaleX = skipScale
+                            scaleY = skipScale
+                        },
                         onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onComplete(lastPeriodStart, cycleLength, periodLength, enableReminders)
                         }
                     ) {
@@ -210,15 +237,28 @@ fun OnboardingScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (pagerState.currentPage > 0) {
+                            val backInteraction = remember { MutableInteractionSource() }
+                            val backPressed by backInteraction.collectIsPressedAsState()
+                            val backScale by animateFloatAsState(
+                                targetValue = if (backPressed) 0.96f else 1f,
+                                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                                label = "BackScale"
+                            )
                             Button(
+                                interactionSource = backInteraction,
                                 onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     coroutineScope.launch {
                                         pagerState.animateScrollToPage(pagerState.currentPage - 1)
                                     }
                                 },
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(54.dp),
+                                    .height(54.dp)
+                                    .graphicsLayer {
+                                        scaleX = backScale
+                                        scaleY = backScale
+                                    },
                                 shape = CircleShape,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = CozyCard,
@@ -236,8 +276,17 @@ fun OnboardingScreen(
                         }
 
                         val isLastPage = pagerState.currentPage == (ONBOARDING_PAGE_COUNT - 1)
+                        val nextInteraction = remember { MutableInteractionSource() }
+                        val nextPressed by nextInteraction.collectIsPressedAsState()
+                        val nextScale by animateFloatAsState(
+                            targetValue = if (nextPressed) 0.96f else 1f,
+                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                            label = "NextScale"
+                        )
                         Button(
+                            interactionSource = nextInteraction,
                             onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 if (isLastPage) {
                                     onComplete(
                                         lastPeriodStart,
@@ -253,7 +302,11 @@ fun OnboardingScreen(
                             },
                             modifier = Modifier
                                 .weight(1f)
-                                .height(54.dp),
+                                .height(54.dp)
+                                .graphicsLayer {
+                                    scaleX = nextScale
+                                    scaleY = nextScale
+                                },
                             shape = CircleShape,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = PulsePink,
@@ -297,6 +350,22 @@ fun OnboardingScreen(
 
 @Composable
 private fun WelcomeOverviewStep() {
+    var logoVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { logoVisible = true }
+    val logoScale by animateFloatAsState(
+        targetValue = if (logoVisible) 1f else 0.92f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessLow
+        ),
+        label = "LogoEntranceScale"
+    )
+    val logoAlpha by animateFloatAsState(
+        targetValue = if (logoVisible) 1f else 0f,
+        animationSpec = tween(durationMillis = 300),
+        label = "LogoEntranceAlpha"
+    )
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -311,7 +380,12 @@ private fun WelcomeOverviewStep() {
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .size(88.dp)
-                .clip(RoundedCornerShape(26.dp))
+                .graphicsLayer {
+                    scaleX = logoScale
+                    scaleY = logoScale
+                    alpha = logoAlpha
+                }
+                .clip(CircleShape)
         )
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -469,41 +543,71 @@ private fun LastPeriodCalendarStep(
                     .fillMaxWidth()
                     .padding(16.dp)
             ) {
-                // Header: Month + Circular Nav Buttons
+                // Header: Month + Transparent Nav Buttons
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = displayedMonth.format(monthFormatter),
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold
-                        ),
-                        color = TextPrimary
-                    )
+                    AnimatedContent(
+                        targetState = displayedMonth,
+                        transitionSpec = {
+                            val forward = targetState > initialState
+                            (slideInHorizontally(tween(200)) { if (forward) it / 3 else -it / 3 } + fadeIn(tween(200)))
+                                .togetherWith(
+                                    slideOutHorizontally(tween(200)) { if (forward) -it / 3 else it / 3 } + fadeOut(tween(200))
+                                )
+                        },
+                        label = "MonthHeaderTransition"
+                    ) { month ->
+                        Text(
+                            text = month.format(monthFormatter),
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = TextPrimary
+                        )
+                    }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        val prevInteraction = remember { MutableInteractionSource() }
+                        val prevPressed by prevInteraction.collectIsPressedAsState()
+                        val prevScale by animateFloatAsState(
+                            targetValue = if (prevPressed) 0.92f else 1f,
+                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                            label = "PrevArrowScale"
+                        )
                         IconButton(
+                            interactionSource = prevInteraction,
                             onClick = {
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 displayedMonth = displayedMonth.minusMonths(1)
                             },
                             modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(CozyNavCircle)
+                                .size(44.dp)
+                                .graphicsLayer {
+                                    scaleX = prevScale
+                                    scaleY = prevScale
+                                }
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_lucide_chevron_left),
                                 contentDescription = "Previous month",
                                 tint = TextPrimary,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
 
                         val canGoNext = displayedMonth.isBefore(currentMonth)
+                        val nextArrowInteraction = remember { MutableInteractionSource() }
+                        val nextArrowPressed by nextArrowInteraction.collectIsPressedAsState()
+                        val nextArrowScale by animateFloatAsState(
+                            targetValue = if (nextArrowPressed && canGoNext) 0.92f else 1f,
+                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                            label = "NextArrowScale"
+                        )
                         IconButton(
+                            interactionSource = nextArrowInteraction,
                             onClick = {
                                 if (canGoNext) {
                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -512,15 +616,17 @@ private fun LastPeriodCalendarStep(
                             },
                             enabled = canGoNext,
                             modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(CozyNavCircle)
+                                .size(44.dp)
+                                .graphicsLayer {
+                                    scaleX = nextArrowScale
+                                    scaleY = nextArrowScale
+                                }
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_lucide_chevron_right),
                                 contentDescription = "Next month",
                                 tint = if (canGoNext) TextPrimary else CozyFutureDim,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
@@ -547,82 +653,108 @@ private fun LastPeriodCalendarStep(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // 7-Column Date Grid
-                val firstDayOfMonth = displayedMonth.atDay(1)
-                val leadingEmptyCells = firstDayOfMonth.dayOfWeek.value - 1
-                val daysInMonth = displayedMonth.lengthOfMonth()
-                val totalCells = leadingEmptyCells + daysInMonth
-                val rowCount = (totalCells + 6) / 7
+                // 7-Column Date Grid with slide+fade month transition
+                AnimatedContent(
+                    targetState = displayedMonth,
+                    transitionSpec = {
+                        val forward = targetState > initialState
+                        (slideInHorizontally(tween(200)) { if (forward) it / 4 else -it / 4 } + fadeIn(tween(200)))
+                            .togetherWith(
+                                slideOutHorizontally(tween(200)) { if (forward) -it / 4 else it / 4 } + fadeOut(tween(200))
+                            )
+                    },
+                    label = "CalendarGridTransition"
+                ) { month ->
+                    val firstDayOfMonth = month.atDay(1)
+                    val leadingEmptyCells = firstDayOfMonth.dayOfWeek.value - 1
+                    val daysInMonth = month.lengthOfMonth()
+                    val totalCells = leadingEmptyCells + daysInMonth
+                    val rowCount = (totalCells + 6) / 7
 
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    for (rowIndex in 0 until rowCount) {
-                        Row(modifier = Modifier.fillMaxWidth()) {
-                            for (colIndex in 0 until 7) {
-                                val cellIndex = rowIndex * 7 + colIndex
-                                val dayOfMonth = cellIndex - leadingEmptyCells + 1
-                                if (dayOfMonth in 1..daysInMonth) {
-                                    val date = displayedMonth.atDay(dayOfMonth)
-                                    val isSelected = date == selectedDate
-                                    val isToday = date == today
-                                    val isFuture = date.isAfter(today)
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        for (rowIndex in 0 until rowCount) {
+                            Row(modifier = Modifier.fillMaxWidth()) {
+                                for (colIndex in 0 until 7) {
+                                    val cellIndex = rowIndex * 7 + colIndex
+                                    val dayOfMonth = cellIndex - leadingEmptyCells + 1
+                                    if (dayOfMonth in 1..daysInMonth) {
+                                        val date = month.atDay(dayOfMonth)
+                                        val isSelected = date == selectedDate
+                                        val isToday = date == today
+                                        val isFuture = date.isAfter(today)
+                                        val selectedPopScale by animateFloatAsState(
+                                            targetValue = if (isSelected) 1f else 0.9f,
+                                            animationSpec = spring(
+                                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                                stiffness = Spring.StiffnessMedium
+                                            ),
+                                            label = "DayPopScale"
+                                        )
 
-                                    Box(
-                                        contentAlignment = Alignment.Center,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .height(38.dp)
-                                            .then(
-                                                if (!isFuture) {
-                                                    Modifier.clickable {
-                                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                        onSelectDate(date)
-                                                    }
-                                                } else {
-                                                    Modifier
-                                                }
-                                            )
-                                    ) {
                                         Box(
                                             contentAlignment = Alignment.Center,
                                             modifier = Modifier
-                                                .size(34.dp)
-                                                .clip(CircleShape)
-                                                .background(
-                                                    when {
-                                                        isSelected -> PulsePink
-                                                        isToday -> SoftBlushBg
-                                                        else -> Color.Transparent
+                                                .weight(1f)
+                                                .height(38.dp)
+                                                .then(
+                                                    if (!isFuture) {
+                                                        Modifier.clickable {
+                                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                            onSelectDate(date)
+                                                        }
+                                                    } else {
+                                                        Modifier
                                                     }
                                                 )
                                         ) {
-                                            Text(
-                                                text = dayOfMonth.toString(),
-                                                style = MaterialTheme.typography.bodySmall.copy(
-                                                    fontSize = 13.sp,
-                                                    fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Medium,
-                                                    fontFeatureSettings = "tnum"
-                                                ),
-                                                color = when {
-                                                    isSelected -> TextPrimary
-                                                    isToday -> PulsePink
-                                                    isFuture -> CozyFutureDim
-                                                    else -> TextPrimary
-                                                }
-                                            )
-                                            if (isToday && !isSelected) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .align(Alignment.BottomCenter)
-                                                        .padding(bottom = 3.dp)
-                                                        .size(4.dp)
-                                                        .clip(CircleShape)
-                                                        .background(PulsePink)
+                                            Box(
+                                                contentAlignment = Alignment.Center,
+                                                modifier = Modifier
+                                                    .size(34.dp)
+                                                    .graphicsLayer {
+                                                        if (isSelected) {
+                                                            scaleX = selectedPopScale
+                                                            scaleY = selectedPopScale
+                                                        }
+                                                    }
+                                                    .clip(CircleShape)
+                                                    .background(
+                                                        when {
+                                                            isSelected -> PulsePink
+                                                            isToday -> SoftBlushBg
+                                                            else -> Color.Transparent
+                                                        }
+                                                    )
+                                            ) {
+                                                Text(
+                                                    text = dayOfMonth.toString(),
+                                                    style = MaterialTheme.typography.bodySmall.copy(
+                                                        fontSize = 13.sp,
+                                                        fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Medium,
+                                                        fontFeatureSettings = "tnum"
+                                                    ),
+                                                    color = when {
+                                                        isSelected -> TextPrimary
+                                                        isToday -> PulsePink
+                                                        isFuture -> CozyFutureDim
+                                                        else -> TextPrimary
+                                                    }
                                                 )
+                                                if (isToday && !isSelected) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .align(Alignment.BottomCenter)
+                                                            .padding(bottom = 3.dp)
+                                                            .size(4.dp)
+                                                            .clip(CircleShape)
+                                                            .background(PulsePink)
+                                                    )
+                                                }
                                             }
                                         }
+                                    } else {
+                                        Spacer(modifier = Modifier.weight(1f).height(38.dp))
                                     }
-                                } else {
-                                    Spacer(modifier = Modifier.weight(1f).height(38.dp))
                                 }
                             }
                         }
@@ -774,9 +906,13 @@ private fun RemindersStep(
 
                 Spacer(modifier = Modifier.width(12.dp))
 
+                val haptics = LocalHapticFeedback.current
                 Switch(
                     checked = remindersEnabled,
-                    onCheckedChange = onRemindersToggle,
+                    onCheckedChange = { checked ->
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onRemindersToggle(checked)
+                    },
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = TextPrimary,
                         checkedTrackColor = PulsePink,
@@ -824,7 +960,10 @@ private fun AnimatedDotIndicator(
             val isSelected = index == currentPage
             val width by animateDpAsState(
                 targetValue = if (isSelected) 24.dp else 8.dp,
-                animationSpec = tween(durationMillis = 250),
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                ),
                 label = "DotWidth"
             )
             val color by animateColorAsState(
