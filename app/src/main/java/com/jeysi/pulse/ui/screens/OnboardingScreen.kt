@@ -9,6 +9,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -50,8 +51,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -80,6 +83,7 @@ private val MatteCard = Color(0xFF16151A)
 private val MatteNavCircle = Color(0xFF22202A)
 private val MatteTodayCircle = Color(0xFF262430)
 private val FutureDimText = Color(0xFF3A3645)
+private val SubtitleGray = Color(0xFFB8B4C2)
 
 @Composable
 fun OnboardingScreen(
@@ -124,9 +128,20 @@ fun OnboardingScreen(
         }
     }
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        containerColor = ObsidianBg,
+    val backgroundBrush = Brush.verticalGradient(
+        0.0f to Color(0xFF160C11),
+        0.30f to ObsidianBg,
+        1.0f to ObsidianBg
+    )
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(backgroundBrush)
+    ) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = Color.Transparent,
         topBar = {
             Row(
                 modifier = Modifier
@@ -260,6 +275,7 @@ fun OnboardingScreen(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -272,16 +288,23 @@ private fun WelcomeOverviewStep() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        StepIconBadge(iconRes = R.drawable.ic_lucide_droplet)
+        Image(
+            painter = painterResource(R.drawable.pulse_logo),
+            contentDescription = "PULSE Logo",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .size(80.dp)
+                .clip(RoundedCornerShape(22.dp))
+        )
 
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
             text = "Welcome to PULSE",
             style = MaterialTheme.typography.headlineMedium.copy(
-                fontSize = 28.sp,
+                fontSize = 30.sp,
                 fontWeight = FontWeight.ExtraBold,
-                letterSpacing = (-0.8).sp
+                letterSpacing = (-1).sp
             ),
             color = TextPrimary,
             textAlign = TextAlign.Center
@@ -292,7 +315,7 @@ private fun WelcomeOverviewStep() {
         Text(
             text = "Simple, private cycle tracking anyone can understand.",
             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
-            color = TextSecondary,
+            color = SubtitleGray,
             textAlign = TextAlign.Center
         )
 
@@ -333,7 +356,7 @@ private fun FeatureOverviewRow(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(22.dp),
         color = MatteCard,
         shadowElevation = 0.dp
     ) {
@@ -396,14 +419,16 @@ private fun LastPeriodCalendarStep(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.Top
     ) {
+        Spacer(modifier = Modifier.height(4.dp))
+
         Text(
             text = "When did your last period start?",
             style = MaterialTheme.typography.headlineSmall.copy(
-                fontSize = 24.sp,
+                fontSize = 26.sp,
                 fontWeight = FontWeight.ExtraBold,
-                letterSpacing = (-0.6).sp
+                letterSpacing = (-1).sp
             ),
             color = TextPrimary,
             textAlign = TextAlign.Center
@@ -414,11 +439,11 @@ private fun LastPeriodCalendarStep(
         Text(
             text = "Optional — add it now for instant predictions.",
             style = MaterialTheme.typography.bodyMedium,
-            color = TextSecondary,
+            color = SubtitleGray,
             textAlign = TextAlign.Center
         )
 
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
         // Custom Minimal Dark Calendar Card
         Surface(
@@ -517,7 +542,7 @@ private fun LastPeriodCalendarStep(
                 val totalCells = leadingEmptyCells + daysInMonth
                 val rowCount = (totalCells + 6) / 7
 
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     for (rowIndex in 0 until rowCount) {
                         Row(modifier = Modifier.fillMaxWidth()) {
                             for (colIndex in 0 until 7) {
@@ -533,7 +558,7 @@ private fun LastPeriodCalendarStep(
                                         contentAlignment = Alignment.Center,
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(40.dp)
+                                            .height(38.dp)
                                             .then(
                                                 if (!isFuture) {
                                                     Modifier.clickable {
@@ -548,7 +573,7 @@ private fun LastPeriodCalendarStep(
                                         Box(
                                             contentAlignment = Alignment.Center,
                                             modifier = Modifier
-                                                .size(36.dp)
+                                                .size(34.dp)
                                                 .clip(CircleShape)
                                                 .background(
                                                     when {
@@ -584,7 +609,7 @@ private fun LastPeriodCalendarStep(
                                         }
                                     }
                                 } else {
-                                    Spacer(modifier = Modifier.weight(1f).height(40.dp))
+                                    Spacer(modifier = Modifier.weight(1f).height(38.dp))
                                 }
                             }
                         }
@@ -633,7 +658,7 @@ private fun LastPeriodCalendarStep(
         // Prediction Accuracy Tip Card
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(22.dp),
             color = MatteCard,
             shadowElevation = 0.dp
         ) {
@@ -690,9 +715,9 @@ private fun RemindersStep(
         Text(
             text = "Period Reminders",
             style = MaterialTheme.typography.headlineMedium.copy(
-                fontSize = 26.sp,
+                fontSize = 30.sp,
                 fontWeight = FontWeight.ExtraBold,
-                letterSpacing = (-0.6).sp
+                letterSpacing = (-1).sp
             ),
             color = TextPrimary,
             textAlign = TextAlign.Center
@@ -703,7 +728,7 @@ private fun RemindersStep(
         Text(
             text = "Get a discreet heads-up 2–3 days before your next period.",
             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
-            color = TextSecondary,
+            color = SubtitleGray,
             textAlign = TextAlign.Center
         )
 
@@ -711,7 +736,7 @@ private fun RemindersStep(
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(22.dp),
             color = MatteCard,
             shadowElevation = 0.dp
         ) {
@@ -757,7 +782,7 @@ private fun RemindersStep(
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(22.dp),
             color = MatteCard,
             shadowElevation = 0.dp
         ) {
