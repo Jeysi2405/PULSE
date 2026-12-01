@@ -8,15 +8,17 @@ PULSE is an Android cycle tracker designed to help you understand your body's pa
 
 ## Features
 
-- **Matte Obsidian Dark UI & Plus Jakarta Sans**: Dark-mode-only obsidian (`#0A090C`) and matte surface (`#16151A`) design with bundled Plus Jakarta Sans typography and unified Lucide iconography across the entire app
-- **Minimalist Plain-English Home Screen**: Vertically centered hero display with plain-English cycle and fertility predictions, borderless progress bars, compact logged chips, and a clean 3-column matte action dock
+- **Ultra-Minimal Dark Onboarding**: 3-step onboarding with circular PULSE logo, inline custom dark calendar, and staggered entrance animations
+- **Matte Obsidian Dark UI & Coolicons Line**: Dark-mode-only obsidian (`#0A090C`) and borderless matte surface (`#141318`) design with bundled Plus Jakarta Sans typography and unified Coolicons Line iconography across the entire app
+- **Minimalist Plain-English Home Screen**: Vertically centered single-line animated hero transitions, spring-animated progress tracks and segmented dashes, compact logged chips, and a 3-column matte action dock
+- **Borderless Quick-Log Sheets & Custom Date Picker**: Matte `#111015` / `#1A1820` sheets with an inline custom dark calendar, single-row 5-option Flow selector, crystal-clear 5-segment Energy selector, and unified Coolicons icons
+- **Tactile Micro-Interactions**: Spring press-scale (`0.96f`), bouncy date-circle scaling, and haptic feedback across date taps, week swipes, action buttons, sheet chips, and Save Log actions
 - **100% Real-Data Adaptive Predictions & Accuracy Tracking**: Recency-weighted moving averages for cycle predictions based strictly on logged periods (no manual defaults required), prediction accuracy tracking with improvement prompts, and automatic cleanup of future period logs
 - **Direct In-App Updates & Notifications**: Automatic background WorkManager update notifications paired with direct in-app APK download, live progress indicator, cancellation support, and seamless installer handoff
 - **Floating Month & Year Calendar**: Connected period pill bands, a single-row legend, clear Today ring, and Dark-safe Day Details sheet
-- **Streamlined Quick-Log Sheets**: Single-row 5-column Flow selector, progressive 1–5 Energy bar, matched Lucide symptom iconography across logging and Insights, and equal-width quick date chips
 - **Interactive Insights**: Cycle Length chart, Phase Energy Wave, Top Symptoms with unified icons, formatted Cycle History, and a compact Prediction Accuracy badge
 - **Profile & Privacy**: Biometric/PIN App Lock, WorkManager reminders, JSON/PDF export, and in-app updater
-- **Home Screen & Polish**: Jetpack Glance home screen widget, 2-step onboarding, Splash Screen, haptics, and accessibility support
+- **Home Screen & Polish**: Jetpack Glance home screen widget, Splash Screen, and accessibility support
 
 ## Screenshots
 
