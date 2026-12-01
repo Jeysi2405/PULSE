@@ -417,21 +417,21 @@ private fun WelcomeOverviewStep() {
             modifier = Modifier.fillMaxWidth()
         ) {
             CozyFeatureRow(
-                iconRes = R.drawable.ic_lucide_calendar,
+                iconRes = R.drawable.ic_coolicon_calendar,
                 iconTint = SoftBlushFg,
                 bubbleColor = SoftBlushBg,
                 title = "Clear predictions",
                 description = "Know your next period & fertility in plain English."
             )
             CozyFeatureRow(
-                iconRes = R.drawable.ic_lucide_sparkles,
+                iconRes = R.drawable.ic_coolicon_sparkles,
                 iconTint = SoftMintFg,
                 bubbleColor = SoftMintBg,
                 title = "Quick daily logs",
                 description = "Track flow, mood, energy & sex in one tap."
             )
             CozyFeatureRow(
-                iconRes = R.drawable.ic_lucide_lock,
+                iconRes = R.drawable.ic_coolicon_lock,
                 iconTint = SoftLavenderFg,
                 bubbleColor = SoftLavenderBg,
                 title = "Strictly private",
@@ -591,7 +591,7 @@ private fun LastPeriodCalendarStep(
                                 }
                         ) {
                             Icon(
-                                painter = painterResource(R.drawable.ic_lucide_chevron_left),
+                                painter = painterResource(R.drawable.ic_coolicon_chevron_left),
                                 contentDescription = "Previous month",
                                 tint = TextPrimary,
                                 modifier = Modifier.size(20.dp)
@@ -623,7 +623,7 @@ private fun LastPeriodCalendarStep(
                                 }
                         ) {
                             Icon(
-                                painter = painterResource(R.drawable.ic_lucide_chevron_right),
+                                painter = painterResource(R.drawable.ic_coolicon_chevron_right),
                                 contentDescription = "Next month",
                                 tint = if (canGoNext) TextPrimary else CozyFutureDim,
                                 modifier = Modifier.size(20.dp)
@@ -809,7 +809,7 @@ private fun LastPeriodCalendarStep(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_lucide_sparkles),
+                painter = painterResource(R.drawable.ic_coolicon_sparkles),
                 contentDescription = null,
                 tint = SoftMintFg,
                 modifier = Modifier.size(16.dp)
@@ -844,7 +844,7 @@ private fun RemindersStep(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_lucide_bell),
+                painter = painterResource(R.drawable.ic_coolicon_bell),
                 contentDescription = null,
                 tint = PulsePink,
                 modifier = Modifier.size(30.dp)
@@ -930,7 +930,7 @@ private fun RemindersStep(
             horizontalArrangement = Arrangement.Center
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_lucide_lock),
+                painter = painterResource(R.drawable.ic_coolicon_lock),
                 contentDescription = null,
                 tint = CozyMuted,
                 modifier = Modifier.size(14.dp)
