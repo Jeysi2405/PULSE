@@ -1,7 +1,7 @@
 package com.jeysi.pulse.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +27,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -45,6 +46,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.jeysi.pulse.data.local.entity.DailyLogEntity
 import com.yourpackage.pulse.ui.theme.PulsePink
 import java.time.LocalDate
@@ -131,7 +133,7 @@ fun SymptomsEnergySheet(
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
             ) {
-                // Flow Level Section: single horizontally scrollable row so no chip wraps alone
+                // Flow Level Section: full-width 5-column compact row so all options are visible
                 Text(
                     text = "Flow Level",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
@@ -139,29 +141,38 @@ fun SymptomsEnergySheet(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     flows.forEach { flow ->
                         val selected = selectedFlow == flow
-                        FilterChip(
-                            selected = selected,
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (selected) PulsePink else surfaceVariant,
+                            border = BorderStroke(
+                                1.dp,
+                                if (selected) PulsePink else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                            ),
                             onClick = {
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 selectedFlow = flow
                             },
-                            label = { Text(flow, maxLines = 1, softWrap = false) },
-                            colors = chipColors,
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = selected,
-                                borderColor = MaterialTheme.colorScheme.outlineVariant,
-                                selectedBorderColor = PulsePink
-                            )
-                        )
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(38.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = flow,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (selected) onPrimary else onSurface,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -202,7 +213,7 @@ fun SymptomsEnergySheet(
                             border = FilterChipDefaults.filterChipBorder(
                                 enabled = true,
                                 selected = selected,
-                                borderColor = MaterialTheme.colorScheme.outlineVariant,
+                                borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
                                 selectedBorderColor = PulsePink
                             )
                         )
@@ -236,7 +247,7 @@ fun SymptomsEnergySheet(
                                 else -> surfaceVariant
                             }
                             val textColor = when {
-                                isSelected -> Color.White
+                                isSelected -> onPrimary
                                 isFilled -> onSurface
                                 else -> onSurfaceVariant
                             }

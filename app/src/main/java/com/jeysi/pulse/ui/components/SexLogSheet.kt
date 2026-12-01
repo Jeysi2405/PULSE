@@ -119,7 +119,7 @@ fun SexLogSheet(
                         border = if (isSelected) {
                             BorderStroke(1.dp, PulsePink)
                         } else {
-                            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                         },
                         modifier = Modifier
                             .fillMaxWidth()

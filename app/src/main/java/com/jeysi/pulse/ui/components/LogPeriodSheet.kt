@@ -132,8 +132,11 @@ fun LogPeriodSheet(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Quick Date Chips
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Quick Date Chips (equal-width 3-column row)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     val todaySelected = startDate == today
                     FilterChip(
                         selected = todaySelected,
@@ -141,14 +144,23 @@ fun LogPeriodSheet(
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             startDate = today
                         },
-                        label = { Text("Today") },
+                        label = {
+                            Text(
+                                text = "Today",
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                        },
                         colors = chipColors,
                         border = FilterChipDefaults.filterChipBorder(
                             enabled = true,
                             selected = todaySelected,
-                            borderColor = MaterialTheme.colorScheme.outlineVariant,
+                            borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
                             selectedBorderColor = PulsePink
-                        )
+                        ),
+                        modifier = Modifier.weight(1f)
                     )
 
                     val yesterdaySelected = startDate == today.minusDays(1)
@@ -158,14 +170,23 @@ fun LogPeriodSheet(
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             startDate = today.minusDays(1)
                         },
-                        label = { Text("Yesterday") },
+                        label = {
+                            Text(
+                                text = "Yesterday",
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                        },
                         colors = chipColors,
                         border = FilterChipDefaults.filterChipBorder(
                             enabled = true,
                             selected = yesterdaySelected,
-                            borderColor = MaterialTheme.colorScheme.outlineVariant,
+                            borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
                             selectedBorderColor = PulsePink
-                        )
+                        ),
+                        modifier = Modifier.weight(1f)
                     )
 
                     FilterChip(
@@ -174,14 +195,23 @@ fun LogPeriodSheet(
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             showStartDatePicker = true
                         },
-                        label = { Text("Pick Date") },
+                        label = {
+                            Text(
+                                text = "Pick Date",
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                        },
                         colors = chipColors,
                         border = FilterChipDefaults.filterChipBorder(
                             enabled = true,
                             selected = showStartDatePicker,
-                            borderColor = MaterialTheme.colorScheme.outlineVariant,
+                            borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
                             selectedBorderColor = PulsePink
-                        )
+                        ),
+                        modifier = Modifier.weight(1f)
                     )
                 }
 
@@ -191,7 +221,7 @@ fun LogPeriodSheet(
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                     modifier = Modifier
                         .fillMaxWidth()
                         .bounceClick {
@@ -259,7 +289,7 @@ fun LogPeriodSheet(
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                         modifier = Modifier
                             .fillMaxWidth()
                             .bounceClick {

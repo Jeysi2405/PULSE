@@ -3,12 +3,12 @@ package com.jeysi.pulse.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,10 +25,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.WaterDrop
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -53,14 +53,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jeysi.pulse.data.local.entity.DailyLogEntity
+import com.jeysi.pulse.domain.CyclePhase
 import com.jeysi.pulse.ui.components.CycleRing
 import com.jeysi.pulse.ui.components.LogPeriodSheet
+import com.jeysi.pulse.ui.components.PhaseInfoSheet
 import com.jeysi.pulse.ui.components.SexLogSheet
 import com.jeysi.pulse.ui.components.SymptomsEnergySheet
 import com.jeysi.pulse.ui.components.bounceClick
 import com.jeysi.pulse.ui.viewmodel.PulseUiState
 import com.yourpackage.pulse.ui.theme.PulsePink
-import com.yourpackage.pulse.ui.theme.SurfaceWhite
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -99,6 +100,7 @@ fun HomeScreen(
     var showLogPeriodSheet by remember { mutableStateOf(false) }
     var showSymptomsSheet by remember { mutableStateOf(false) }
     var showSexSheet by remember { mutableStateOf(false) }
+    var showPhaseInfoSheet by remember { mutableStateOf(false) }
 
     val today = remember { LocalDate.now() }
     val scope = rememberCoroutineScope()
@@ -171,26 +173,35 @@ fun HomeScreen(
                     )
 
                     if (pagerState.currentPage != 1000 || activeDate != today) {
-                        FilterChip(
-                            selected = true,
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = PulsePink.copy(alpha = 0.14f),
                             onClick = {
-                                selectedDate = today
+                                selectedDate = null
                                 scope.launch {
                                     pagerState.animateScrollToPage(1000)
                                 }
-                            },
-                            label = {
-                                Text(
-                                    text = "Today",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp
-                                )
-                            },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = PulsePink,
-                                selectedLabelColor = Color.White
+                            }
+                        ) {
+                            Text(
+                                text = "Today",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                color = PulsePink,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
                             )
-                        )
+                        }
+                    } else {
+                        IconButton(
+                            onClick = { showPhaseInfoSheet = true },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Info,
+                                contentDescription = "Phase info",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
 
@@ -279,7 +290,7 @@ fun HomeScreen(
                                         fontSize = 15.sp,
                                         fontWeight = if (isToday || isSelectedDay) FontWeight.Bold else FontWeight.SemiBold,
                                         color = when {
-                                            isTodaySelected -> Color.White
+                                            isTodaySelected -> MaterialTheme.colorScheme.onPrimary
                                             isSelectedDay -> PulsePink
                                             else -> MaterialTheme.colorScheme.onBackground
                                         }
@@ -314,19 +325,23 @@ fun HomeScreen(
                         onRingClick = {
                             if (uiState.periodLogs.isEmpty() && !activeDate.isAfter(today)) {
                                 showLogPeriodSheet = true
+                            } else {
+                                showPhaseInfoSheet = true
                             }
                         }
                     )
                 }
 
-                // Logged summary pills for the selected date (hidden when nothing is logged)
-                if (summaryLabels.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    LoggedSummaryRow(labels = summaryLabels)
-                }
+                Spacer(modifier = Modifier.height(16.dp))
+
+                TodaySummaryCard(
+                    phase = if (uiState.periodLogs.isEmpty()) null else uiState.cycleSummary.currentPhase,
+                    isToday = activeDate == today,
+                    labels = summaryLabels
+                )
             }
 
-            Spacer(modifier = Modifier.height(36.dp))
+            Spacer(modifier = Modifier.height(28.dp))
 
             // Quick Action Row with Flat Tonal Squircles
             Row(
@@ -341,7 +356,7 @@ fun HomeScreen(
                     label = "Sex",
                     containerColor = MaterialTheme.colorScheme.surface,
                     contentColor = MaterialTheme.colorScheme.onSurface,
-                    borderColor = MaterialTheme.colorScheme.outlineVariant,
+                    tonalElevation = 2.dp,
                     showBadge = hasSexLog,
                     onClick = { if (!activeDate.isAfter(today)) showSexSheet = true }
                 )
@@ -351,7 +366,7 @@ fun HomeScreen(
                     label = "Symptoms",
                     containerColor = MaterialTheme.colorScheme.surface,
                     contentColor = MaterialTheme.colorScheme.onSurface,
-                    borderColor = MaterialTheme.colorScheme.outlineVariant,
+                    tonalElevation = 2.dp,
                     showBadge = hasSymptomLog,
                     onClick = { if (!activeDate.isAfter(today)) showSymptomsSheet = true }
                 )
@@ -360,7 +375,7 @@ fun HomeScreen(
                     icon = Icons.Outlined.WaterDrop,
                     label = periodButtonLabel,
                     containerColor = PulsePink,
-                    contentColor = SurfaceWhite,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                     onClick = { if (!activeDate.isAfter(today)) showLogPeriodSheet = true }
                 )
             }
@@ -397,29 +412,79 @@ fun HomeScreen(
             }
         )
     }
+
+    if (showPhaseInfoSheet) {
+        PhaseInfoSheet(
+            currentPhase = uiState.cycleSummary.currentPhase,
+            onDismiss = { showPhaseInfoSheet = false }
+        )
+    }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LoggedSummaryRow(labels: List<String>) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
+private fun TodaySummaryCard(
+    phase: CyclePhase?,
+    isToday: Boolean,
+    labels: List<String>
+) {
+    val insightText = when (phase) {
+        CyclePhase.MENSTRUAL -> "Menstrual • Low chance of pregnancy • Rest & hydrate"
+        CyclePhase.FOLLICULAR -> "Follicular • Low chance of pregnancy • Rising energy"
+        CyclePhase.OVULATION -> "Ovulation • High fertility window • Peak energy"
+        CyclePhase.LUTEAL -> "Luteal • Low chance of pregnancy • Winding down"
+        null -> "Log your period to unlock daily phase insights"
+    }
+
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 1.dp,
+        shadowElevation = 0.dp,
+        modifier = Modifier.fillMaxWidth()
     ) {
-        labels.forEach { label ->
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = MaterialTheme.colorScheme.surfaceVariant
-            ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp)
+        ) {
+            Text(
+                text = insightText,
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            if (labels.isEmpty()) {
                 Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    text = if (isToday) "No logs yet today" else "No logs yet",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
                 )
+            } else {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    labels.forEach { label ->
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.surfaceVariant
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -431,15 +496,15 @@ private fun QuickActionButton(
     label: String,
     containerColor: Color,
     contentColor: Color,
-    borderColor: Color? = null,
+    tonalElevation: androidx.compose.ui.unit.Dp = 0.dp,
     showBadge: Boolean = false,
     onClick: () -> Unit
 ) {
     val haptics = LocalHapticFeedback.current
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(22.dp),
         color = containerColor,
-        border = borderColor?.let { BorderStroke(1.dp, it) },
+        tonalElevation = tonalElevation,
         shadowElevation = 0.dp,
         modifier = Modifier
             .bounceClick {

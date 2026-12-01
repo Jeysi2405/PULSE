@@ -14,8 +14,9 @@ private val PulseLightColorScheme = lightColorScheme(
     onBackground = InkBlack,
     surface = SurfaceWhite,
     onSurface = InkBlack,
-    surfaceVariant = SoftGray,
+    surfaceVariant = WarmBlushSurfaceVariant,
     onSurfaceVariant = MutedGray,
+    outlineVariant = WarmBlushOutlineVariant,
 )
 
 private val PulseDarkColorScheme = darkColorScheme(
@@ -27,6 +28,7 @@ private val PulseDarkColorScheme = darkColorScheme(
     onSurface = OffWhite,
     surfaceVariant = DarkSurfaceVariant,
     onSurfaceVariant = DarkMutedGray,
+    outlineVariant = DarkOutlineVariant,
 )
 
 @Composable

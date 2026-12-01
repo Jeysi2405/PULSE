@@ -46,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.semantics.contentDescription
@@ -58,10 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jeysi.pulse.domain.CyclePhase
 import com.jeysi.pulse.ui.viewmodel.PulseUiState
-import com.yourpackage.pulse.ui.theme.InkBlack
-import com.yourpackage.pulse.ui.theme.MutedGray
 import com.yourpackage.pulse.ui.theme.PulsePink
-import com.yourpackage.pulse.ui.theme.SurfaceWhite
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -105,6 +103,15 @@ fun CycleRing(
     )
 
     val trackColor = MaterialTheme.colorScheme.surfaceVariant
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val activePhase = uiState.cycleSummary.currentPhase ?: CyclePhase.MENSTRUAL
+    val activePhaseColor = when (activePhase) {
+        CyclePhase.MENSTRUAL -> MenstrualColor
+        CyclePhase.FOLLICULAR -> FollicularColor
+        CyclePhase.OVULATION -> OvulationColor
+        CyclePhase.LUTEAL -> LutealColor
+    }
 
     val ringDescription = if (uiState.periodLogs.isEmpty()) {
         "Interactive cycle ring: No period logs recorded yet. Tap to record your cycle."
@@ -137,6 +144,17 @@ fun CycleRing(
             val center = Offset(size.width / 2f, size.height / 2f)
             val topLeft = Offset(center.x - radius, center.y - radius)
             val arcSize = Size(diameter, diameter)
+
+            // Soft radial ambient glow behind the ring
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(activePhaseColor.copy(alpha = 0.18f), Color.Transparent),
+                    center = center,
+                    radius = size.minDimension / 2f
+                ),
+                radius = size.minDimension / 2f,
+                center = center
+            )
 
             if (uiState.periodLogs.isEmpty()) {
                 // Dashed placeholder ring when no period logged
@@ -172,11 +190,43 @@ fun CycleRing(
                     Triple(mSweep + fSweep + oSweep, lSweep, LutealColor)
                 )
 
+                // Subtle inner day tick marks along the inner track
+                val innerTickOuter = radius - strokeWidth / 2f - 5.dp.toPx()
+                val innerTickInner = innerTickOuter - 3.dp.toPx()
+                for (i in 0 until totalDays) {
+                    val tickDeg = -90f + (i.toFloat() / totalDays) * 360f
+                    val tickRad = Math.toRadians(tickDeg.toDouble())
+                    val cosA = cos(tickRad).toFloat()
+                    val sinA = sin(tickRad).toFloat()
+                    drawLine(
+                        color = onSurfaceVariant.copy(alpha = 0.22f),
+                        start = Offset(center.x + innerTickInner * cosA, center.y + innerTickInner * sinA),
+                        end = Offset(center.x + innerTickOuter * cosA, center.y + innerTickOuter * sinA),
+                        strokeWidth = 1.5.dp.toPx(),
+                        cap = StrokeCap.Round
+                    )
+                }
+
                 segments.forEach { (start, sweep, color) ->
+                    val arcStartDeg = -90f + start + inset
+                    val arcSweepDeg = (sweep - 2f * inset).coerceAtLeast(0.5f)
+                    val startRad = Math.toRadians(arcStartDeg.toDouble())
+                    val endRad = Math.toRadians((arcStartDeg + arcSweepDeg).toDouble())
+                    val arcBrush = Brush.linearGradient(
+                        colors = listOf(color.copy(alpha = 0.72f), color),
+                        start = Offset(
+                            center.x + radius * cos(startRad).toFloat(),
+                            center.y + radius * sin(startRad).toFloat()
+                        ),
+                        end = Offset(
+                            center.x + radius * cos(endRad).toFloat(),
+                            center.y + radius * sin(endRad).toFloat()
+                        )
+                    )
                     drawArc(
-                        color = color,
-                        startAngle = -90f + start + inset,
-                        sweepAngle = (sweep - 2f * inset).coerceAtLeast(0.5f),
+                        brush = arcBrush,
+                        startAngle = arcStartDeg,
+                        sweepAngle = arcSweepDeg,
                         useCenter = false,
                         topLeft = topLeft,
                         size = arcSize,
@@ -214,9 +264,9 @@ fun CycleRing(
                     radius = 12.dp.toPx(),
                     center = Offset(dotX, dotY)
                 )
-                // Inner white ring
+                // Inner surface ring
                 drawCircle(
-                    color = SurfaceWhite,
+                    color = surfaceColor,
                     radius = 7.dp.toPx(),
                     center = Offset(dotX, dotY)
                 )
@@ -255,77 +305,89 @@ fun CycleRing(
                     )
                 }
             } else {
-                val (cycleDayText, countdownText) = if (uiState.cycleSummary.isActivePeriod) {
+                val (eyebrowText, heroMetricText, subLabelText) = if (uiState.cycleSummary.isActivePeriod) {
                     val pDay = uiState.cycleSummary.activePeriodDay ?: 1
-                    val heading = "Period Day $pDay"
                     val rem = uiState.cycleSummary.activePeriodRemainingDays
-                    val countdown = when {
-                        rem == 1 -> "Expected to end today"
-                        rem != null && rem > 1 -> "Expected to end in $rem days"
+                    val sub = when {
+                        rem == 1 -> "ends today"
+                        rem != null && rem > 1 -> "ends in $rem days"
                         else -> "Menstrual flow active"
                     }
-                    heading to countdown
+                    Triple("Period Day $pDay", "Period Day $pDay", sub)
                 } else {
-                    val heading = uiState.cycleSummary.currentCycleDay?.let { "Cycle Day $it" } ?: "Cycle Day 1"
-                    val countdown = when {
-                        uiState.cycleSummary.daysUntilNextPeriod == null -> "Prediction Ready"
-                        uiState.cycleSummary.daysUntilNextPeriod > 0 -> "Period in ${uiState.cycleSummary.daysUntilNextPeriod} days"
-                        uiState.cycleSummary.daysUntilNextPeriod == 0 -> "Period Expected Today"
-                        else -> "Period Day ${-uiState.cycleSummary.daysUntilNextPeriod + 1}"
+                    val eyebrow = uiState.cycleSummary.currentCycleDay?.let { "Cycle Day $it" } ?: "Cycle Day 1"
+                    val days = uiState.cycleSummary.daysUntilNextPeriod
+                    val (hero, sub) = when {
+                        days == null -> "Ready" to "prediction ready"
+                        days > 0 -> "$days ${if (days == 1) "day" else "days"}" to "until next period"
+                        days == 0 -> "Today" to "period expected"
+                        else -> "Period Day ${-days + 1}" to "Menstrual flow active"
                     }
-                    heading to countdown
-                }
-
-                val phase = uiState.cycleSummary.currentPhase ?: CyclePhase.MENSTRUAL
-                val phaseColor = when (phase) {
-                    CyclePhase.MENSTRUAL -> MenstrualColor
-                    CyclePhase.FOLLICULAR -> FollicularColor
-                    CyclePhase.OVULATION -> OvulationColor
-                    CyclePhase.LUTEAL -> LutealColor
+                    Triple(eyebrow, hero, sub)
                 }
 
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
-                    modifier = Modifier.padding(20.dp)
+                    modifier = Modifier.padding(22.dp)
                 ) {
                     Text(
-                        text = cycleDayText,
-                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                        text = eyebrowText,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(2.dp))
+
+                    Text(
+                        text = heroMetricText,
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 26.sp
+                        ),
                         color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center
                     )
 
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(2.dp))
 
                     Text(
-                        text = countdownText,
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = PulsePink,
+                        text = subLabelText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
 
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = phaseColor.copy(alpha = 0.18f)
+                        color = activePhaseColor.copy(alpha = 0.16f),
+                        onClick = { showPhaseInfoSheet = true }
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                         ) {
                             Box(
                                 modifier = Modifier
                                     .size(6.dp)
                                     .clip(CircleShape)
-                                    .background(phaseColor)
+                                    .background(activePhaseColor)
                             )
                             Spacer(modifier = Modifier.size(6.dp))
                             Text(
-                                text = phase.displayName,
+                                text = activePhase.displayName,
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                color = phaseColor
+                                color = activePhaseColor
+                            )
+                            Spacer(modifier = Modifier.size(4.dp))
+                            Icon(
+                                imageVector = Icons.Outlined.Info,
+                                contentDescription = "Phase info",
+                                tint = activePhaseColor,
+                                modifier = Modifier.size(13.dp)
                             )
                         }
                     }
@@ -353,7 +415,8 @@ fun PhaseInfoSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = SurfaceWhite
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface
     ) {
         Column(
             modifier = Modifier
@@ -369,13 +432,13 @@ fun PhaseInfoSheet(
                 Text(
                     text = "Understanding Cycle Phases",
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    color = InkBlack
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 IconButton(onClick = onDismiss) {
                     Icon(
                         imageVector = Icons.Outlined.Info,
                         contentDescription = "Phase Info",
-                        tint = MutedGray
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -428,7 +491,7 @@ fun PhaseInfoSheet(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(50)
             ) {
-                Text("Got It", color = SurfaceWhite, fontWeight = FontWeight.Bold)
+                Text("Got It", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -448,9 +511,9 @@ private fun PhaseDetailCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (isActive) color.copy(alpha = 0.12f) else SurfaceWhite
+            containerColor = if (isActive) color.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isActive) 3.dp else 1.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isActive) 2.dp else 0.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -464,7 +527,7 @@ private fun PhaseDetailCard(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = InkBlack,
+                    color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
                 if (isActive) {
@@ -475,7 +538,7 @@ private fun PhaseDetailCard(
                         Text(
                             text = "CURRENT",
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = SurfaceWhite,
+                            color = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
@@ -487,7 +550,7 @@ private fun PhaseDetailCard(
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodyMedium,
-                color = InkBlack
+                color = MaterialTheme.colorScheme.onSurface
             )
 
             Spacer(modifier = Modifier.height(6.dp))
@@ -495,7 +558,7 @@ private fun PhaseDetailCard(
             Text(
                 text = "Tip: $tip",
                 style = MaterialTheme.typography.bodySmall,
-                color = MutedGray,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.Medium
             )
         }
