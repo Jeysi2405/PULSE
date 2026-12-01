@@ -16,7 +16,7 @@ PULSE is an Android cycle tracker designed to help you understand your body's pa
 - **100% Real-Data Adaptive Predictions & Accuracy Tracking**: Recency-weighted moving averages for cycle predictions based strictly on logged periods (no manual defaults required), prediction accuracy tracking with improvement prompts, and automatic cleanup of future period logs
 - **Direct In-App Updates & Notifications**: Automatic background WorkManager update notifications paired with direct in-app APK download, live progress indicator, cancellation support, and seamless installer handoff
 - **Matte Obsidian Month & Year Calendar**: Borderless Month and unclipped 12-month Year views, connected period bands, circular mini-date markers, single-row legend, and a 3-column matte Day Details action dock
-- **Interactive Insights**: Cycle Length chart, Phase Energy Wave, Top Symptoms with unified icons, formatted Cycle History, and a compact Prediction Accuracy badge
+- **Minimal Insights**: Flat borderless cards, plain-English cycle stages (Period, After Period, Ovulation, Before Period), simplified Cycle Length and Energy trend charts, Top Symptoms, and clean Cycle History
 - **Profile & Privacy**: Biometric/PIN App Lock, WorkManager reminders, JSON/PDF export, and in-app updater
 - **Home Screen & Polish**: Jetpack Glance home screen widget, Splash Screen, and accessibility support
 
