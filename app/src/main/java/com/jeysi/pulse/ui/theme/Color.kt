@@ -2,23 +2,33 @@ package com.yourpackage.pulse.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val PulsePink = Color(0xFFF9335D)
-val BlushBackground = Color(0xFFFFF0F0)
-val SurfaceWhite = Color(0xFFFFFFFF)
-val InkBlack = Color(0xFF111111)
-val MutedGray = Color(0xFF6E6E73)
-val WarmBlushSurfaceVariant = Color(0xFFF5E6EA)
-val WarmBlushOutlineVariant = Color(0xFFEAD5DB)
-val SoftGray = WarmBlushSurfaceVariant
+// Obsidian Dark Palette
+val ObsidianBg = Color(0xFF0A090C)
+val GlassSurface = Color(0xFF141218)
+val GlassSurfaceVariant = Color(0xFF1E1B24)
+val GlassBorder = Color(0x14FFFFFF)
+val PulsePink = Color(0xFFFF2E63)
+val PulsePinkGlow = Color(0xFFFF5C8A)
+val FertileTeal = Color(0xFF2DD4BF)
+val TextPrimary = Color(0xFFF8F7FA)
+val TextSecondary = Color(0xFF9A95A5)
+val TextMuted = Color(0xFF635E70)
 
-// Fertile / Ovulation Palette
-val FertileTealLight = Color(0xFF16A394)
-val FertileTealDark = Color(0xFF4DD0C4)
+// Legacy aliases mapped to Obsidian Dark so all screens inherit the dark palette
+val BlushBackground = ObsidianBg
+val SurfaceWhite = TextPrimary
+val InkBlack = TextPrimary
+val MutedGray = TextSecondary
+val WarmBlushSurfaceVariant = GlassSurfaceVariant
+val WarmBlushOutlineVariant = GlassBorder
+val SoftGray = GlassSurfaceVariant
 
-// Dark Mode Palette
-val DarkBackground = Color(0xFF141214)
-val DarkSurface = Color(0xFF1F1B1E)
-val DarkSurfaceVariant = Color(0xFF2D272B)
-val DarkOutlineVariant = Color(0xFF3E363B)
-val OffWhite = Color(0xFFF5F5F7)
-val DarkMutedGray = Color(0xFFA1A1A6)
+val FertileTealLight = FertileTeal
+val FertileTealDark = FertileTeal
+
+val DarkBackground = ObsidianBg
+val DarkSurface = GlassSurface
+val DarkSurfaceVariant = GlassSurfaceVariant
+val DarkOutlineVariant = GlassBorder
+val OffWhite = TextPrimary
+val DarkMutedGray = TextSecondary

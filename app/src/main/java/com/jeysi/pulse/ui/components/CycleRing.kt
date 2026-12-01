@@ -23,8 +23,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -55,10 +53,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jeysi.pulse.R
 import com.jeysi.pulse.domain.CyclePhase
 import com.jeysi.pulse.ui.viewmodel.PulseUiState
 import com.yourpackage.pulse.ui.theme.PulsePink
@@ -387,7 +387,7 @@ fun CycleRing(
                             )
                             Spacer(modifier = Modifier.size(4.dp))
                             Icon(
-                                imageVector = Icons.Outlined.Info,
+                                painter = painterResource(R.drawable.ic_lucide_info),
                                 contentDescription = "Phase info",
                                 tint = activePhaseColor,
                                 modifier = Modifier.size(13.dp)

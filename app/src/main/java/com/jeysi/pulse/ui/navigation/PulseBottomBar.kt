@@ -1,5 +1,6 @@
 package com.jeysi.pulse.ui.navigation
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -14,12 +15,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.jeysi.pulse.ui.components.bounceClick
+import com.yourpackage.pulse.ui.theme.GlassBorder
+import com.yourpackage.pulse.ui.theme.GlassSurface
 import com.yourpackage.pulse.ui.theme.PulsePink
+import com.yourpackage.pulse.ui.theme.TextSecondary
 
 @Composable
 fun PulseBottomBar(
@@ -39,8 +44,9 @@ fun PulseBottomBar(
 
     Surface(
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 8.dp,
+        color = GlassSurface,
+        border = BorderStroke(1.dp, GlassBorder),
+        shadowElevation = 0.dp,
         modifier = modifier
     ) {
         NavigationBar(
@@ -66,7 +72,7 @@ fun PulseBottomBar(
                     },
                     icon = {
                         Icon(
-                            imageVector = screen.icon,
+                            painter = painterResource(screen.iconRes),
                             contentDescription = screen.title
                         )
                     },
@@ -76,8 +82,8 @@ fun PulseBottomBar(
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = PulsePink,
                         selectedTextColor = PulsePink,
-                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedIconColor = TextSecondary,
+                        unselectedTextColor = TextSecondary,
                         indicatorColor = Color.Transparent
                     )
                 )

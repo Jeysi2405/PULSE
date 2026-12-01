@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
@@ -46,8 +44,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.jeysi.pulse.R
 import com.yourpackage.pulse.ui.theme.PulsePink
 import java.time.Instant
 import java.time.LocalDate
@@ -234,7 +234,7 @@ fun LogPeriodSheet(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.CalendarToday,
+                            painter = painterResource(R.drawable.ic_lucide_calendar),
                             contentDescription = "Start Date",
                             tint = PulsePink,
                             modifier = Modifier.size(22.dp)
@@ -302,7 +302,7 @@ fun LogPeriodSheet(
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.CalendarToday,
+                                painter = painterResource(R.drawable.ic_lucide_calendar),
                                 contentDescription = "End Date",
                                 tint = PulsePink,
                                 modifier = Modifier.size(22.dp)

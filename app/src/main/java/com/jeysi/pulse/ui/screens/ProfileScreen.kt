@@ -25,18 +25,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.FileUpload
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.PictureAsPdf
-import androidx.compose.material.icons.outlined.Restore
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -61,8 +52,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -70,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import com.jeysi.pulse.BuildConfig
+import com.jeysi.pulse.R
 import com.jeysi.pulse.data.update.AppUpdater
 import com.jeysi.pulse.data.update.DownloadProgressInfo
 import com.jeysi.pulse.data.update.UpdateInfo
@@ -209,7 +201,7 @@ fun ProfileScreen(
                         )
                     } else {
                         Icon(
-                            imageVector = Icons.Outlined.Settings,
+                            painter = painterResource(R.drawable.ic_lucide_settings),
                             contentDescription = "PULSE App Icon",
                             tint = PulsePink,
                             modifier = Modifier.size(36.dp)
@@ -245,7 +237,7 @@ fun ProfileScreen(
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 ToggleRow(
-                    icon = Icons.Outlined.Notifications,
+                    iconRes = R.drawable.ic_lucide_bell,
                     title = "Daily Reminders",
                     subtitle = "Get notified about upcoming periods and logs",
                     checked = currentRemindersEnabled,
@@ -260,7 +252,7 @@ fun ProfileScreen(
                 )
 
                 ToggleRow(
-                    icon = Icons.Outlined.SystemUpdate,
+                    iconRes = R.drawable.ic_lucide_download,
                     title = "Update Notifications",
                     subtitle = "Get notified when a new PULSE update is ready",
                     checked = updateNotifyEnabled,
@@ -279,7 +271,7 @@ fun ProfileScreen(
                 )
 
                 ToggleRow(
-                    icon = Icons.Outlined.Lock,
+                    iconRes = R.drawable.ic_lucide_lock,
                     title = "App Lock (PIN / Biometric)",
                     subtitle = if (hasPin) "Require PIN or fingerprint to open PULSE" else "Tap to set a 4-digit PIN first",
                     checked = currentAppLockEnabled && hasPin,
@@ -291,58 +283,6 @@ fun ProfileScreen(
                         }
                     }
                 )
-
-                HorizontalDivider(
-                    modifier = Modifier.padding(vertical = 12.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant
-                )
-
-                // Theme Mode Selector
-                Text(
-                    text = "App Theme",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .selectableGroup(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    val themeOptions = listOf("SYSTEM" to "System", "LIGHT" to "Light", "DARK" to "Dark")
-                    themeOptions.forEach { (modeKey, modeLabel) ->
-                        val isSelected = currentThemeMode.uppercase() == modeKey
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = if (isSelected) PulsePink.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceVariant,
-                            border = BorderStroke(
-                                width = 1.dp,
-                                color = if (isSelected) PulsePink else MaterialTheme.colorScheme.outlineVariant
-                            ),
-                            modifier = Modifier
-                                .weight(1f)
-                                .selectable(
-                                    selected = isSelected,
-                                    onClick = {
-                                        onUpdateSettings(currentCycleLength, currentPeriodLength, currentRemindersEnabled, currentAppLockEnabled, modeKey)
-                                    },
-                                    role = Role.RadioButton
-                                )
-                        ) {
-                            Text(
-                                text = modeLabel,
-                                fontSize = 13.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) PulsePink else MaterialTheme.colorScheme.onSurface,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(vertical = 8.dp)
-                            )
-                        }
-                    }
-                }
             }
         }
 
@@ -358,7 +298,7 @@ fun ProfileScreen(
         ) {
             Column {
                 ActionRow(
-                    icon = Icons.Outlined.FileUpload,
+                    iconRes = R.drawable.ic_lucide_upload,
                     title = "Export JSON Backup",
                     subtitle = "Save a complete backup file to your device",
                     onClick = {
@@ -370,7 +310,7 @@ fun ProfileScreen(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 ActionRow(
-                    icon = Icons.Outlined.Restore,
+                    iconRes = R.drawable.ic_lucide_rotate_ccw,
                     title = "Restore JSON Backup",
                     subtitle = "Restore cycle history from a previously saved backup",
                     onClick = {
@@ -381,7 +321,7 @@ fun ProfileScreen(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 ActionRow(
-                    icon = Icons.Outlined.PictureAsPdf,
+                    iconRes = R.drawable.ic_lucide_file_text,
                     title = "Export Doctor Report (PDF)",
                     subtitle = "Generate a PDF summary of cycles, flow, and symptoms",
                     onClick = {
@@ -393,7 +333,7 @@ fun ProfileScreen(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 ActionRow(
-                    icon = Icons.Outlined.DeleteOutline,
+                    iconRes = R.drawable.ic_lucide_trash_2,
                     title = "Clear All Data",
                     subtitle = "Wipe all cycle logs, daily logs, and settings",
                     titleColor = MaterialTheme.colorScheme.error,
@@ -434,7 +374,7 @@ fun ProfileScreen(
                             )
                         } else {
                             Icon(
-                                imageVector = Icons.Outlined.Settings,
+                                painter = painterResource(R.drawable.ic_lucide_settings),
                                 contentDescription = "PULSE Logo",
                                 tint = PulsePink,
                                 modifier = Modifier.size(20.dp)
@@ -479,7 +419,7 @@ fun ProfileScreen(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 ActionRow(
-                    icon = Icons.Outlined.SystemUpdate,
+                    iconRes = R.drawable.ic_lucide_refresh_cw,
                     title = "Check for Updates",
                     subtitle = if (isCheckingUpdate) {
                         "Checking for updates..."
@@ -892,7 +832,7 @@ private fun NumberPickerRow(
 
 @Composable
 private fun ToggleRow(
-    icon: ImageVector,
+    @DrawableRes iconRes: Int,
     title: String,
     subtitle: String,
     checked: Boolean,
@@ -910,7 +850,7 @@ private fun ToggleRow(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = icon,
+                painter = painterResource(iconRes),
                 contentDescription = null,
                 tint = PulsePink,
                 modifier = Modifier.size(20.dp)
@@ -948,7 +888,7 @@ private fun ToggleRow(
 
 @Composable
 private fun ActionRow(
-    icon: ImageVector,
+    @DrawableRes iconRes: Int,
     title: String,
     subtitle: String,
     titleColor: Color = MaterialTheme.colorScheme.onSurface,
@@ -976,7 +916,7 @@ private fun ActionRow(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = icon,
+                painter = painterResource(iconRes),
                 contentDescription = null,
                 tint = if (titleColor == MaterialTheme.colorScheme.error) MaterialTheme.colorScheme.error else PulsePink,
                 modifier = Modifier.size(20.dp)
@@ -1000,7 +940,7 @@ private fun ActionRow(
         }
 
         Icon(
-            imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+            painter = painterResource(R.drawable.ic_lucide_chevron_right),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(20.dp)

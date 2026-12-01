@@ -14,10 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Backspace
-import androidx.compose.material.icons.outlined.Fingerprint
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -32,10 +28,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jeysi.pulse.R
 import com.yourpackage.pulse.ui.theme.PulsePink
 
 @Composable
@@ -69,7 +67,7 @@ fun LockOverlay(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Outlined.Lock,
+                        painter = painterResource(R.drawable.ic_lucide_lock),
                         contentDescription = "Lock",
                         tint = PulsePink,
                         modifier = Modifier.size(36.dp)
@@ -173,7 +171,7 @@ fun LockOverlay(
                     shape = RoundedCornerShape(50)
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Fingerprint,
+                        painter = painterResource(R.drawable.ic_lucide_fingerprint),
                         contentDescription = null,
                         modifier = Modifier.size(20.dp)
                     )
@@ -201,8 +199,8 @@ private fun KeypadButton(
     ) {
         Box(contentAlignment = Alignment.Center) {
             when (key) {
-                "bio" -> Icon(imageVector = Icons.Outlined.Fingerprint, contentDescription = "Biometric", tint = PulsePink)
-                "back" -> Icon(imageVector = androidx.compose.material.icons.Icons.AutoMirrored.Outlined.Backspace, contentDescription = "Backspace", tint = MaterialTheme.colorScheme.onSurface)
+                "bio" -> Icon(painter = painterResource(R.drawable.ic_lucide_fingerprint), contentDescription = "Biometric", tint = PulsePink)
+                "back" -> Icon(painter = painterResource(R.drawable.ic_lucide_delete), contentDescription = "Backspace", tint = MaterialTheme.colorScheme.onSurface)
                 else -> Text(text = key, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             }
         }

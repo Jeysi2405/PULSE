@@ -7,6 +7,6 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
-    <color name="blush_background">#FFF0F0</color>
-    <color name="dark_background">#141214</color>
+    <color name="blush_background">#0A090C</color>
+    <color name="dark_background">#0A090C</color>
 </resources>

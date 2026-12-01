@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -204,7 +205,7 @@ fun SymptomsEnergySheet(
                             label = { Text(symptom) },
                             leadingIcon = {
                                 Icon(
-                                    imageVector = symptomIcon(symptom),
+                                    painter = painterResource(symptomIcon(symptom)),
                                     contentDescription = symptom,
                                     modifier = Modifier.size(16.dp)
                                 )

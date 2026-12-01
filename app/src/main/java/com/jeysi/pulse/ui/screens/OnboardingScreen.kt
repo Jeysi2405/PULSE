@@ -28,15 +28,9 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.CalendarToday
-import androidx.compose.material.icons.rounded.DateRange
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.NotificationsActive
-import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -66,14 +60,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import com.jeysi.pulse.R
 import com.jeysi.pulse.ui.components.EmptyStateVectorIllustration
 import com.yourpackage.pulse.ui.theme.PULSETheme
 import kotlinx.coroutines.launch
@@ -421,7 +416,7 @@ private fun WelcomeAndDateStep(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.CalendarToday,
+                                painter = painterResource(R.drawable.ic_lucide_calendar),
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(18.dp)
@@ -523,7 +518,7 @@ private fun RemindersStep(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        StepIconBadge(icon = Icons.Rounded.NotificationsActive)
+        StepIconBadge(iconRes = R.drawable.ic_lucide_bell)
 
         Spacer(modifier = Modifier.height(20.dp))
 
@@ -606,7 +601,7 @@ private fun RemindersStep(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Lock,
+                    painter = painterResource(R.drawable.ic_lucide_lock),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(18.dp)
@@ -624,7 +619,7 @@ private fun RemindersStep(
 
 @Composable
 private fun StepIconBadge(
-    icon: ImageVector
+    @DrawableRes iconRes: Int
 ) {
     Box(
         modifier = Modifier
@@ -634,7 +629,7 @@ private fun StepIconBadge(
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            imageVector = icon,
+            painter = painterResource(iconRes),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(38.dp)
@@ -696,7 +691,7 @@ private fun OnboardingStepperRow(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Rounded.Remove,
+                            painter = painterResource(R.drawable.ic_lucide_minus),
                             contentDescription = "Decrease $title",
                             tint = if (canDecrement) {
                                 MaterialTheme.colorScheme.onSurface
@@ -734,7 +729,7 @@ private fun OnboardingStepperRow(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Rounded.Add,
+                            painter = painterResource(R.drawable.ic_lucide_plus),
                             contentDescription = "Increase $title",
                             tint = if (canIncrement) {
                                 MaterialTheme.colorScheme.onSurface

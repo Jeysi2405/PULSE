@@ -31,11 +31,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.outlined.ChevronLeft
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -81,6 +76,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.painterResource
+import com.jeysi.pulse.R
 import com.jeysi.pulse.data.local.entity.DailyLogEntity
 import com.jeysi.pulse.ui.components.DayDetailsSheet
 import com.jeysi.pulse.ui.components.EmptyStateView
@@ -238,7 +235,7 @@ fun CalendarScreen(
                                 modifier = Modifier.size(32.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Outlined.ChevronLeft,
+                                    painter = painterResource(R.drawable.ic_lucide_chevron_left),
                                     contentDescription = "Previous Year",
                                     tint = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(18.dp)
@@ -260,7 +257,7 @@ fun CalendarScreen(
                                 modifier = Modifier.size(32.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Outlined.ChevronRight,
+                                    painter = painterResource(R.drawable.ic_lucide_chevron_right),
                                     contentDescription = "Next Year",
                                     tint = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(18.dp)
@@ -404,7 +401,7 @@ fun CalendarScreen(
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Edit,
+                        painter = painterResource(R.drawable.ic_lucide_pencil),
                         contentDescription = null,
                         tint = Color.White,
                         modifier = Modifier.size(16.dp)
@@ -679,7 +676,7 @@ private fun CalendarLegendRow(fertileTeal: Color) {
         LegendItem(
             indicator = {
                 Icon(
-                    imageVector = Icons.Filled.Favorite,
+                    painter = painterResource(R.drawable.ic_lucide_heart),
                     contentDescription = null,
                     tint = PulsePink,
                     modifier = Modifier.size(10.dp)
@@ -966,7 +963,7 @@ private fun MonthCalendarSection(
                             ) {
                                 if (hasSex) {
                                     Icon(
-                                        imageVector = Icons.Filled.Favorite,
+                                        painter = painterResource(R.drawable.ic_lucide_heart),
                                         contentDescription = "Sexual Activity",
                                         tint = PulsePink,
                                         modifier = Modifier.size(10.dp)

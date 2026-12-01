@@ -14,11 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Block
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Favorite
-import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -38,8 +33,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.jeysi.pulse.R
 import com.jeysi.pulse.data.local.entity.DailyLogEntity
 import com.yourpackage.pulse.ui.theme.PulsePink
 import java.time.LocalDate
@@ -65,9 +62,9 @@ fun SexLogSheet(
     }
 
     val options = listOf(
-        Triple("None", "No intimate activity", Icons.Outlined.Block),
-        Triple("Protected", "Used protection", Icons.Outlined.Shield),
-        Triple("Unprotected", "No protection used", Icons.Outlined.Favorite)
+        Triple("None", "No intimate activity", R.drawable.ic_lucide_ban),
+        Triple("Protected", "Used protection", R.drawable.ic_lucide_shield),
+        Triple("Unprotected", "No protection used", R.drawable.ic_lucide_heart)
     )
 
     var selectedOption by remember(existingLog) {
@@ -111,7 +108,7 @@ fun SexLogSheet(
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
             ) {
-                options.forEach { (option, description, icon) ->
+                options.forEach { (option, description, iconRes) ->
                     val isSelected = selectedOption == option
                     Surface(
                         shape = RoundedCornerShape(16.dp),
@@ -119,7 +116,7 @@ fun SexLogSheet(
                         border = if (isSelected) {
                             BorderStroke(1.dp, PulsePink)
                         } else {
-                            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                         },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -133,7 +130,7 @@ fun SexLogSheet(
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
                         ) {
                             Icon(
-                                imageVector = icon,
+                                painter = painterResource(iconRes),
                                 contentDescription = option,
                                 tint = if (isSelected) PulsePink else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(24.dp)
@@ -154,7 +151,7 @@ fun SexLogSheet(
                             }
                             if (isSelected) {
                                 Icon(
-                                    imageVector = Icons.Outlined.Check,
+                                    painter = painterResource(R.drawable.ic_lucide_check),
                                     contentDescription = "Selected",
                                     tint = PulsePink,
                                     modifier = Modifier.size(20.dp)
