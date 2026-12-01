@@ -38,15 +38,15 @@ class InsightsFormattingTest {
     @Test
     fun formatPeriodDateRangeFormatsActiveAndCompletedRanges() {
         assertEquals(
-            "Nov 30, 2026 – Present",
+            "Nov 30, 2026 to Present",
             formatPeriodDateRange("2026-11-30", null, Locale.US)
         )
         assertEquals(
-            "Nov 30 – Dec 4, 2026",
+            "Nov 30 to Dec 4, 2026",
             formatPeriodDateRange("2026-11-30", "2026-12-04", Locale.US)
         )
         assertEquals(
-            "Dec 30, 2025 – Jan 3, 2026",
+            "Dec 30, 2025 to Jan 3, 2026",
             formatPeriodDateRange("2025-12-30", "2026-01-03", Locale.US)
         )
         assertEquals(
