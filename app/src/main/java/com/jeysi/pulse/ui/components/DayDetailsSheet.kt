@@ -254,7 +254,7 @@ fun DayDetailsSheet(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     DayActionTile(
-                        iconRes = R.drawable.ic_coolicon_droplet,
+                        iconRes = R.drawable.ic_lucide_droplet,
                         label = if (isPeriodDay) "Remove Period" else "Log Period",
                         containerColor = if (isPeriodDay) PulsePink.copy(alpha = 0.16f) else PulsePink,
                         contentColor = if (isPeriodDay) PulsePink else TextPrimary,
@@ -266,7 +266,7 @@ fun DayDetailsSheet(
                     )
 
                     DayActionTile(
-                        iconRes = R.drawable.ic_coolicon_sparkles,
+                        iconRes = R.drawable.ic_lucide_sparkles,
                         label = "Symptoms",
                         containerColor = SheetSurface,
                         contentColor = TextPrimary,
@@ -278,7 +278,7 @@ fun DayDetailsSheet(
                     )
 
                     DayActionTile(
-                        iconRes = R.drawable.ic_coolicon_heart,
+                        iconRes = R.drawable.ic_lucide_heart,
                         label = "Sex",
                         containerColor = SheetSurface,
                         contentColor = TextPrimary,

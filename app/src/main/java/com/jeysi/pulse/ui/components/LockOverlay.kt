@@ -67,7 +67,7 @@ fun LockOverlay(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_coolicon_lock),
+                        painter = painterResource(R.drawable.ic_lucide_lock),
                         contentDescription = "Lock",
                         tint = PulsePink,
                         modifier = Modifier.size(36.dp)
@@ -171,7 +171,7 @@ fun LockOverlay(
                     shape = RoundedCornerShape(50)
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_coolicon_fingerprint),
+                        painter = painterResource(R.drawable.ic_lucide_fingerprint),
                         contentDescription = null,
                         modifier = Modifier.size(20.dp)
                     )
@@ -199,8 +199,8 @@ private fun KeypadButton(
     ) {
         Box(contentAlignment = Alignment.Center) {
             when (key) {
-                "bio" -> Icon(painter = painterResource(R.drawable.ic_coolicon_fingerprint), contentDescription = "Biometric", tint = PulsePink)
-                "back" -> Icon(painter = painterResource(R.drawable.ic_coolicon_delete), contentDescription = "Backspace", tint = MaterialTheme.colorScheme.onSurface)
+                "bio" -> Icon(painter = painterResource(R.drawable.ic_lucide_fingerprint), contentDescription = "Biometric", tint = PulsePink)
+                "back" -> Icon(painter = painterResource(R.drawable.ic_lucide_delete), contentDescription = "Backspace", tint = MaterialTheme.colorScheme.onSurface)
                 else -> Text(text = key, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             }
         }

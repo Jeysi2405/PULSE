@@ -645,7 +645,7 @@ private fun LastPeriodCalendarStep(
                                         }
                                 ) {
                                     Icon(
-                                        painter = painterResource(R.drawable.ic_coolicon_chevron_left),
+                                        painter = painterResource(R.drawable.ic_lucide_chevron_left),
                                         contentDescription = "Previous month",
                                         tint = TextPrimary,
                                         modifier = Modifier.size(20.dp)
@@ -677,7 +677,7 @@ private fun LastPeriodCalendarStep(
                                         }
                                 ) {
                                     Icon(
-                                        painter = painterResource(R.drawable.ic_coolicon_chevron_right),
+                                        painter = painterResource(R.drawable.ic_lucide_chevron_right),
                                         contentDescription = "Next month",
                                         tint = if (canGoNext) TextPrimary else EditorialFutureDim,
                                         modifier = Modifier.size(20.dp)
@@ -891,7 +891,7 @@ private fun RemindersStep(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_coolicon_bell),
+                        painter = painterResource(R.drawable.ic_lucide_bell),
                         contentDescription = null,
                         tint = PulsePink,
                         modifier = Modifier.size(26.dp)

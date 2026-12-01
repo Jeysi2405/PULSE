@@ -432,7 +432,7 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 QuickActionButton(
-                    iconRes = R.drawable.ic_coolicon_heart,
+                    iconRes = R.drawable.ic_lucide_heart,
                     label = "Sex",
                     isPrimary = false,
                     showBadge = hasSexLog,
@@ -441,7 +441,7 @@ fun HomeScreen(
                 )
 
                 QuickActionButton(
-                    iconRes = R.drawable.ic_coolicon_sparkles,
+                    iconRes = R.drawable.ic_lucide_sparkles,
                     label = "Symptoms",
                     isPrimary = false,
                     showBadge = hasSymptomLog,
@@ -450,7 +450,7 @@ fun HomeScreen(
                 )
 
                 QuickActionButton(
-                    iconRes = R.drawable.ic_coolicon_droplet,
+                    iconRes = R.drawable.ic_lucide_droplet,
                     label = periodButtonLabel,
                     isPrimary = true,
                     modifier = Modifier.weight(1f),
@@ -866,9 +866,9 @@ private fun MatteHeroSection(
             val badgeBg = if (hero.isHighFertility) Color(0xFF102424) else MatteSurface
             val badgeColor = if (hero.isHighFertility) FertileTeal else Color(0xFFA19CAE)
             val badgeIcon = if (hero.isHighFertility) {
-                R.drawable.ic_coolicon_flame
+                R.drawable.ic_lucide_flame
             } else {
-                R.drawable.ic_coolicon_shield_check
+                R.drawable.ic_lucide_shield_check
             }
 
             Surface(

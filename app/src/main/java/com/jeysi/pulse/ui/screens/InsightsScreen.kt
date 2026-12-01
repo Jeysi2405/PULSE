@@ -432,8 +432,9 @@ fun InsightsScreen(
                                         fontWeight = FontWeight.Normal,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         textAlign = TextAlign.Center,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        maxLines = 2,
+                                        softWrap = true,
+                                        overflow = TextOverflow.Clip
                                     )
                                 }
                             }
@@ -625,7 +626,7 @@ private fun HistoryItem(
             modifier = Modifier.size(48.dp)
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_coolicon_trash_2),
+                painter = painterResource(R.drawable.ic_lucide_trash_2),
                 contentDescription = "Delete Period Log",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )

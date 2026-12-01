@@ -3,6 +3,7 @@ package com.jeysi.pulse.ui.navigation
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -70,6 +71,7 @@ fun PulseBottomBar(
                         Icon(
                             painter = painterResource(screen.iconRes),
                             contentDescription = screen.title,
+                            tint = LocalContentColor.current,
                             modifier = Modifier.size(22.dp)
                         )
                     },

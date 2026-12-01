@@ -73,9 +73,9 @@ fun SexLogSheet(
     }
 
     val options = listOf(
-        Triple("None", "No intimate activity", R.drawable.ic_coolicon_ban),
-        Triple("Protected", "Used protection", R.drawable.ic_coolicon_shield),
-        Triple("Unprotected", "No protection used", R.drawable.ic_coolicon_heart)
+        Triple("None", "No intimate activity", R.drawable.ic_lucide_ban),
+        Triple("Protected", "Used protection", R.drawable.ic_lucide_shield),
+        Triple("Unprotected", "No protection used", R.drawable.ic_lucide_heart)
     )
 
     var selectedOption by remember(existingLog) {
@@ -166,7 +166,7 @@ fun SexLogSheet(
                             }
                             if (isSelected) {
                                 Icon(
-                                    painter = painterResource(R.drawable.ic_coolicon_check),
+                                    painter = painterResource(R.drawable.ic_lucide_check),
                                     contentDescription = "Selected",
                                     tint = PulsePink,
                                     modifier = Modifier.size(20.dp)
