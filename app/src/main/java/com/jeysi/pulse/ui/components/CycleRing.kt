@@ -387,7 +387,7 @@ fun CycleRing(
                             )
                             Spacer(modifier = Modifier.size(4.dp))
                             Icon(
-                                painter = painterResource(R.drawable.ic_lucide_info),
+                                painter = painterResource(R.drawable.ic_tabler_info_circle),
                                 contentDescription = "Phase info",
                                 tint = activePhaseColor,
                                 modifier = Modifier.size(13.dp)

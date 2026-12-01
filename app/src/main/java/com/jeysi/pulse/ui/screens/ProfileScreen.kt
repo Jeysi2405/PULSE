@@ -51,12 +51,14 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.jeysi.pulse.BuildConfig
 import com.jeysi.pulse.R
 import com.jeysi.pulse.data.update.AppUpdater
 import com.jeysi.pulse.data.update.DownloadProgressInfo
 import com.jeysi.pulse.data.update.UpdateInfo
 import com.jeysi.pulse.ui.components.SetPinDialog
+import com.jeysi.pulse.ui.components.animatedIconClick
 import com.jeysi.pulse.ui.theme.PulseFontFamily
 import com.jeysi.pulse.ui.viewmodel.PulseUiState
 import com.jeysi.pulse.worker.UpdateCheckScheduler
@@ -187,7 +189,7 @@ fun ProfileScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_lucide_user),
+                            painter = painterResource(R.drawable.ic_tabler_user),
                             contentDescription = "Cycle Profile",
                             tint = PulsePink,
                             modifier = Modifier.size(22.dp)
@@ -253,7 +255,7 @@ fun ProfileScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 ProfileToggleRow(
-                    iconRes = R.drawable.ic_lucide_bell,
+                    iconRes = R.drawable.ic_tabler_bell,
                     title = "Daily Reminders",
                     checked = currentRemindersEnabled,
                     onCheckedChange = { enabled ->
@@ -262,7 +264,7 @@ fun ProfileScreen(
                 )
 
                 ProfileToggleRow(
-                    iconRes = R.drawable.ic_lucide_download,
+                    iconRes = R.drawable.ic_tabler_download,
                     title = "Update Notifications",
                     checked = updateNotifyEnabled,
                     onCheckedChange = { enabled ->
@@ -275,7 +277,7 @@ fun ProfileScreen(
                 )
 
                 ProfileToggleRow(
-                    iconRes = R.drawable.ic_lucide_lock,
+                    iconRes = R.drawable.ic_tabler_lock,
                     title = "App Lock",
                     checked = currentAppLockEnabled && hasPin,
                     onCheckedChange = { enabled ->
@@ -289,7 +291,7 @@ fun ProfileScreen(
 
                 if (currentAppLockEnabled) {
                     ProfileActionRow(
-                        iconRes = R.drawable.ic_lucide_shield,
+                        iconRes = R.drawable.ic_tabler_shield,
                         title = "Change PIN",
                         onClick = { showSetPinDialog = true }
                     )
@@ -311,7 +313,7 @@ fun ProfileScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 ProfileActionRow(
-                    iconRes = R.drawable.ic_lucide_upload,
+                    iconRes = R.drawable.ic_tabler_upload,
                     title = "Export JSON Backup",
                     onClick = {
                         val fileName = "pulse_backup_${LocalDate.now()}.json"
@@ -320,7 +322,7 @@ fun ProfileScreen(
                 )
 
                 ProfileActionRow(
-                    iconRes = R.drawable.ic_lucide_rotate_ccw,
+                    iconRes = R.drawable.ic_tabler_rotate_clockwise,
                     title = "Restore JSON Backup",
                     onClick = {
                         openJsonLauncher.launch(arrayOf("application/json"))
@@ -328,7 +330,7 @@ fun ProfileScreen(
                 )
 
                 ProfileActionRow(
-                    iconRes = R.drawable.ic_lucide_file_text,
+                    iconRes = R.drawable.ic_tabler_file_text,
                     title = "Export Doctor Report (PDF)",
                     onClick = {
                         val fileName = "pulse_health_report_${LocalDate.now()}.pdf"
@@ -337,7 +339,7 @@ fun ProfileScreen(
                 )
 
                 ProfileActionRow(
-                    iconRes = R.drawable.ic_lucide_trash_2,
+                    iconRes = R.drawable.ic_tabler_trash,
                     title = "Clear All Data",
                     titleColor = PulsePink,
                     iconTint = PulsePink,
@@ -383,7 +385,7 @@ fun ProfileScreen(
                 }
 
                 ProfileActionRow(
-                    iconRes = R.drawable.ic_lucide_refresh_cw,
+                    iconRes = R.drawable.ic_tabler_refresh,
                     title = if (isCheckingUpdate) "Checking for updates..." else "Check for Updates",
                     enabled = !isCheckingUpdate,
                     onClick = {
@@ -406,7 +408,7 @@ fun ProfileScreen(
 
     // Update Result Dialog
     updateResult?.let { info ->
-        AlertDialog(
+        Dialog(
             onDismissRequest = {
                 if (!isDownloading) {
                     downloadJob?.cancel()
@@ -415,26 +417,32 @@ fun ProfileScreen(
                     pendingApkFile = null
                     updateResult = null
                 }
-            },
-            title = {
-                Text(
-                    text = when {
-                        isDownloading -> "Downloading Update..."
-                        downloadError != null -> "Download Failed"
-                        info.isUpdateAvailable -> "Update Available!"
-                        else -> "PULSE is Up to Date"
-                    },
-                    fontFamily = PulseFontFamily,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            },
-            text = {
-                Column(modifier = Modifier.fillMaxWidth()) {
+            }
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                color = ProfileCard,
+                shadowElevation = 0.dp
+            ) {
+                Column(modifier = Modifier.padding(24.dp)) {
+                    Text(
+                        text = when {
+                            isDownloading -> "Downloading Update..."
+                            downloadError != null -> "Download Failed"
+                            info.isUpdateAvailable -> "Update Available!"
+                            else -> "PULSE is Up to Date"
+                        },
+                        fontFamily = PulseFontFamily,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
                     when {
                         isDownloading -> {
-                            Spacer(modifier = Modifier.height(8.dp))
                             val progressInfo = downloadProgressInfo
                             if (progressInfo != null && progressInfo.progress >= 0f) {
                                 LinearProgressIndicator(
@@ -442,28 +450,20 @@ fun ProfileScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                     color = PulsePink
                                 )
-                                Spacer(modifier = Modifier.height(12.dp))
-                                Text(
-                                    text = progressInfo.formattedProgressText,
-                                    fontFamily = PulseFontFamily,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Normal,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
                             } else {
                                 LinearProgressIndicator(
                                     modifier = Modifier.fillMaxWidth(),
                                     color = PulsePink
                                 )
-                                Spacer(modifier = Modifier.height(12.dp))
-                                Text(
-                                    text = progressInfo?.formattedProgressText ?: "Downloading...",
-                                    fontFamily = PulseFontFamily,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Normal,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
                             }
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                text = progressInfo?.formattedProgressText ?: "Downloading...",
+                                fontFamily = PulseFontFamily,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Normal,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
 
                         downloadError != null -> {
@@ -489,11 +489,11 @@ fun ProfileScreen(
                                 text = "PULSE v${info.latestVersion} is available.",
                                 fontFamily = PulseFontFamily,
                                 fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.Normal,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             if (!info.releaseNotes.isNullOrBlank()) {
-                                Spacer(modifier = Modifier.height(8.dp))
+                                Spacer(modifier = Modifier.height(12.dp))
                                 Text(
                                     text = "What's New:",
                                     fontFamily = PulseFontFamily,
@@ -519,91 +519,179 @@ fun ProfileScreen(
                                 fontFamily = PulseFontFamily,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Normal,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                when {
-                    isDownloading -> {
-                        // Downloading - no primary confirm button
-                    }
-
-                    downloadError != null -> {
-                        Button(
-                            onClick = {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(info.releaseUrl))
-                                context.startActivity(intent)
-                                downloadError = null
-                                updateResult = null
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = PulsePink)
-                        ) {
-                            Text(
-                                text = "Open GitHub",
-                                fontFamily = PulseFontFamily,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimary
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
 
-                    info.isUpdateAvailable -> {
-                        if (info.apkDownloadUrl != null) {
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    when {
+                        isDownloading -> {
                             Button(
                                 onClick = {
-                                    downloadJob = scope.launch {
-                                        isDownloading = true
-                                        downloadProgressInfo = null
-                                        downloadError = null
-
-                                        val result = AppUpdater.downloadApk(context, info.apkDownloadUrl) { progressInfo ->
-                                            downloadProgressInfo = progressInfo
-                                        }
-
-                                        isDownloading = false
-                                        result.onSuccess { apkFile ->
-                                            pendingApkFile = apkFile
-                                            if (AppUpdater.canInstallApks(context)) {
-                                                AppUpdater.installApk(context, apkFile)
-                                                pendingApkFile = null
-                                                updateResult = null
-                                            } else {
-                                                unknownAppSourcesLauncher.launch(
-                                                    AppUpdater.createManageUnknownAppSourcesIntent(context)
-                                                )
-                                            }
-                                        }.onFailure { ex ->
-                                            if (ex.message != "Download cancelled") {
-                                                downloadError = ex.message ?: "Download failed"
-                                            }
-                                        }
-                                    }
+                                    downloadJob?.cancel()
+                                    isDownloading = false
+                                    downloadProgressInfo = null
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = PulsePink)
+                                colors = ButtonDefaults.buttonColors(containerColor = ProfileAccentFill),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
                             ) {
                                 Text(
-                                    text = "Download & Install",
+                                    text = "Cancel",
                                     fontFamily = PulseFontFamily,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onPrimary
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
-                        } else {
+                        }
+
+                        downloadError != null -> {
                             Button(
                                 onClick = {
                                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(info.releaseUrl))
                                     context.startActivity(intent)
+                                    downloadError = null
                                     updateResult = null
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = PulsePink)
+                                colors = ButtonDefaults.buttonColors(containerColor = PulsePink),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
                             ) {
                                 Text(
-                                    text = "View Release",
+                                    text = "Open GitHub",
+                                    fontFamily = PulseFontFamily,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimary
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Button(
+                                onClick = {
+                                    downloadError = null
+                                    updateResult = null
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = ProfileAccentFill),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                            ) {
+                                Text(
+                                    text = "Close",
+                                    fontFamily = PulseFontFamily,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Normal,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+
+                        info.isUpdateAvailable -> {
+                            if (info.apkDownloadUrl != null) {
+                                Button(
+                                    onClick = {
+                                        downloadJob = scope.launch {
+                                            isDownloading = true
+                                            downloadProgressInfo = null
+                                            downloadError = null
+
+                                            val result = AppUpdater.downloadApk(context, info.apkDownloadUrl) { progressInfo ->
+                                                downloadProgressInfo = progressInfo
+                                            }
+
+                                            isDownloading = false
+                                            result.onSuccess { apkFile ->
+                                                pendingApkFile = apkFile
+                                                if (AppUpdater.canInstallApks(context)) {
+                                                    AppUpdater.installApk(context, apkFile)
+                                                    pendingApkFile = null
+                                                    updateResult = null
+                                                } else {
+                                                    unknownAppSourcesLauncher.launch(
+                                                        AppUpdater.createManageUnknownAppSourcesIntent(context)
+                                                    )
+                                                }
+                                            }.onFailure { ex ->
+                                                if (ex.message != "Download cancelled") {
+                                                    downloadError = ex.message ?: "Download failed"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = PulsePink),
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp)
+                                ) {
+                                    Text(
+                                        text = "Download & Install",
+                                        fontFamily = PulseFontFamily,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                }
+                            } else {
+                                Button(
+                                    onClick = {
+                                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(info.releaseUrl))
+                                        context.startActivity(intent)
+                                        updateResult = null
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = PulsePink),
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp)
+                                ) {
+                                    Text(
+                                        text = "View Release",
+                                        fontFamily = PulseFontFamily,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Button(
+                                onClick = { updateResult = null },
+                                colors = ButtonDefaults.buttonColors(containerColor = ProfileAccentFill),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                            ) {
+                                Text(
+                                    text = "Cancel",
+                                    fontFamily = PulseFontFamily,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Normal,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+
+                        else -> {
+                            Button(
+                                onClick = { updateResult = null },
+                                colors = ButtonDefaults.buttonColors(containerColor = PulsePink),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                            ) {
+                                Text(
+                                    text = "OK",
                                     fontFamily = PulseFontFamily,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold,
@@ -612,78 +700,9 @@ fun ProfileScreen(
                             }
                         }
                     }
-
-                    else -> {
-                        TextButton(
-                            onClick = { updateResult = null }
-                        ) {
-                            Text(
-                                text = "OK",
-                                fontFamily = PulseFontFamily,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
                 }
-            },
-            dismissButton = {
-                when {
-                    isDownloading -> {
-                        TextButton(
-                            onClick = {
-                                downloadJob?.cancel()
-                                isDownloading = false
-                                downloadProgressInfo = null
-                            }
-                        ) {
-                            Text(
-                                text = "Cancel",
-                                fontFamily = PulseFontFamily,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Normal,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-
-                    downloadError != null -> {
-                        TextButton(
-                            onClick = {
-                                downloadError = null
-                                updateResult = null
-                            }
-                        ) {
-                            Text(
-                                text = "Close",
-                                fontFamily = PulseFontFamily,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Normal,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-
-                    info.isUpdateAvailable -> {
-                        TextButton(
-                            onClick = { updateResult = null }
-                        ) {
-                            Text(
-                                text = "Dismiss",
-                                fontFamily = PulseFontFamily,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Normal,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-
-                    else -> null
-                }
-            },
-            containerColor = ProfileCard
-        )
+            }
+        }
     }
 
     // Restore Backup Dialog
@@ -917,7 +936,7 @@ private fun ProfileActionRow(
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(12.dp))
-            .clickable(enabled = enabled, onClick = onClick),
+            .animatedIconClick(enabled = enabled, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -947,7 +966,7 @@ private fun ProfileActionRow(
         )
 
         Icon(
-            painter = painterResource(R.drawable.ic_lucide_chevron_right),
+            painter = painterResource(R.drawable.ic_tabler_chevron_right),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(18.dp)

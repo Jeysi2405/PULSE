@@ -210,7 +210,7 @@ fun LogPeriodSheet(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_lucide_calendar),
+                            painter = painterResource(R.drawable.ic_tabler_calendar),
                             contentDescription = "Start Date",
                             tint = PulsePink,
                             modifier = Modifier.size(20.dp)
@@ -304,7 +304,7 @@ fun LogPeriodSheet(
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
                         ) {
                             Icon(
-                                painter = painterResource(R.drawable.ic_lucide_calendar),
+                                painter = painterResource(R.drawable.ic_tabler_calendar),
                                 contentDescription = "End Date",
                                 tint = PulsePink,
                                 modifier = Modifier.size(20.dp)
@@ -487,7 +487,7 @@ private fun InlineMinimalCalendar(
                             }
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_lucide_chevron_left),
+                            painter = painterResource(R.drawable.ic_tabler_chevron_left),
                             contentDescription = "Previous month",
                             tint = if (canGoPrev) TextPrimary else SheetFutureDim,
                             modifier = Modifier.size(20.dp)
@@ -519,7 +519,7 @@ private fun InlineMinimalCalendar(
                             }
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_lucide_chevron_right),
+                            painter = painterResource(R.drawable.ic_tabler_chevron_right),
                             contentDescription = "Next month",
                             tint = if (canGoNext) TextPrimary else SheetFutureDim,
                             modifier = Modifier.size(20.dp)

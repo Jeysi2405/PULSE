@@ -60,6 +60,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.jeysi.pulse.ui.components.animatedIconClick
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -624,28 +625,16 @@ private fun LastPeriodCalendarStep(
                             }
 
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                val prevInteraction = remember { MutableInteractionSource() }
-                                val prevPressed by prevInteraction.collectIsPressedAsState()
-                                val prevScale by animateFloatAsState(
-                                    targetValue = if (prevPressed) 0.92f else 1f,
-                                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                                    label = "PrevArrowScale"
-                                )
-                                IconButton(
-                                    interactionSource = prevInteraction,
-                                    onClick = {
-                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        displayedMonth = displayedMonth.minusMonths(1)
-                                    },
+                                Box(
                                     modifier = Modifier
                                         .size(48.dp)
-                                        .graphicsLayer {
-                                            scaleX = prevScale
-                                            scaleY = prevScale
-                                        }
+                                        .animatedIconClick {
+                                            displayedMonth = displayedMonth.minusMonths(1)
+                                        },
+                                    contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
-                                        painter = painterResource(R.drawable.ic_lucide_chevron_left),
+                                        painter = painterResource(R.drawable.ic_tabler_chevron_left),
                                         contentDescription = "Previous month",
                                         tint = TextPrimary,
                                         modifier = Modifier.size(20.dp)
@@ -653,31 +642,18 @@ private fun LastPeriodCalendarStep(
                                 }
 
                                 val canGoNext = displayedMonth.isBefore(currentMonth)
-                                val nextArrowInteraction = remember { MutableInteractionSource() }
-                                val nextArrowPressed by nextArrowInteraction.collectIsPressedAsState()
-                                val nextArrowScale by animateFloatAsState(
-                                    targetValue = if (nextArrowPressed && canGoNext) 0.92f else 1f,
-                                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                                    label = "NextArrowScale"
-                                )
-                                IconButton(
-                                    interactionSource = nextArrowInteraction,
-                                    onClick = {
-                                        if (canGoNext) {
-                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            displayedMonth = displayedMonth.plusMonths(1)
-                                        }
-                                    },
-                                    enabled = canGoNext,
+                                Box(
                                     modifier = Modifier
                                         .size(48.dp)
-                                        .graphicsLayer {
-                                            scaleX = nextArrowScale
-                                            scaleY = nextArrowScale
-                                        }
+                                        .animatedIconClick(enabled = canGoNext) {
+                                            if (canGoNext) {
+                                                displayedMonth = displayedMonth.plusMonths(1)
+                                            }
+                                        },
+                                    contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
-                                        painter = painterResource(R.drawable.ic_lucide_chevron_right),
+                                        painter = painterResource(R.drawable.ic_tabler_chevron_right),
                                         contentDescription = "Next month",
                                         tint = if (canGoNext) TextPrimary else EditorialFutureDim,
                                         modifier = Modifier.size(20.dp)
@@ -891,7 +867,7 @@ private fun RemindersStep(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_lucide_bell),
+                        painter = painterResource(R.drawable.ic_tabler_bell),
                         contentDescription = null,
                         tint = PulsePink,
                         modifier = Modifier.size(26.dp)

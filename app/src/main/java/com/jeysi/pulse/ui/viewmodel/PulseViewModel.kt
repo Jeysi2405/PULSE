@@ -26,6 +26,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -76,7 +77,7 @@ class PulseViewModel(
             ovulationDates = summary.ovulationDates,
             fertileWindowDates = summary.fertileWindowDates
         )
-    }.stateIn(
+    }.flowOn(Dispatchers.Default).stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = PulseUiState(isLoading = true)
@@ -388,14 +389,16 @@ class PulseViewModel(
     }
 
     fun checkForUpdates(onResult: (UpdateInfo) -> Unit) {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             val info = UpdateChecker.checkForUpdate()
-            onResult(info)
+            withContext(Dispatchers.Main) {
+                onResult(info)
+            }
         }
     }
 
     fun clearAllData() {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             PeriodReminderScheduler.cancelReminder(context)
             pinManager.clearPin()
             repository.clearAllPeriodLogs()

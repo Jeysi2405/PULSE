@@ -76,6 +76,7 @@ import com.jeysi.pulse.ui.components.DayDetailsSheet
 import com.jeysi.pulse.ui.components.EmptyStateView
 import com.jeysi.pulse.ui.components.SexLogSheet
 import com.jeysi.pulse.ui.components.SymptomsEnergySheet
+import com.jeysi.pulse.ui.components.animatedIconClick
 import com.jeysi.pulse.ui.viewmodel.PulseUiState
 import com.yourpackage.pulse.ui.theme.FertileTeal
 import com.yourpackage.pulse.ui.theme.ObsidianBg
@@ -97,6 +98,14 @@ private val TodayMiniCircle = Color(0xFF24222C)
 enum class CalendarView {
     MONTH, YEAR
 }
+
+private data class CalendarDateSets(
+    val loggedPeriodDates: Set<LocalDate>,
+    val predictedPeriodDates: Set<LocalDate>,
+    val ovulationDates: Set<LocalDate>,
+    val fertileWindowDates: Set<LocalDate>,
+    val dailyLogByDate: Map<String, DailyLogEntity>
+)
 
 fun Modifier.dottedBorder(
     color: Color,
@@ -136,6 +145,60 @@ fun CalendarScreen(
 
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
+
+    val dateFormatter = remember { DateTimeFormatter.ISO_LOCAL_DATE }
+    val dateSets = remember(uiState.periodLogs, uiState.dailyLogs, uiState.cycleSummary) {
+        val logged = mutableSetOf<LocalDate>()
+        uiState.periodLogs.forEach { log ->
+            try {
+                val start = LocalDate.parse(log.startDate, dateFormatter)
+                val end = log.endDate?.takeIf { it.isNotBlank() }?.let { LocalDate.parse(it, dateFormatter) }
+                if (end != null) {
+                    var d = start
+                    while (!d.isAfter(end)) {
+                        logged.add(d)
+                        d = d.plusDays(1)
+                    }
+                } else {
+                    logged.add(start)
+                }
+            } catch (_: Exception) {}
+        }
+
+        val avgPeriodLength = (uiState.cycleSummary.averagePeriodLength ?: 5).coerceAtLeast(1)
+        val expectedActive = mutableSetOf<LocalDate>()
+        val latestLog = uiState.periodLogs.mapNotNull { log ->
+            try {
+                LocalDate.parse(log.startDate, dateFormatter) to log
+            } catch (_: Exception) {
+                null
+            }
+        }.maxByOrNull { it.first }
+        if (latestLog != null && latestLog.second.endDate.isNullOrBlank()) {
+            val start = latestLog.first
+            for (i in 1 until avgPeriodLength) {
+                expectedActive.add(start.plusDays(i.toLong()))
+            }
+        }
+
+        val predicted = mutableSetOf<LocalDate>()
+        predicted.addAll(expectedActive)
+        uiState.cycleSummary.predictedPeriods.forEach { pred ->
+            var d = pred.startDate
+            while (!d.isAfter(pred.endDate)) {
+                predicted.add(d)
+                d = d.plusDays(1)
+            }
+        }
+
+        CalendarDateSets(
+            loggedPeriodDates = logged,
+            predictedPeriodDates = predicted,
+            ovulationDates = uiState.cycleSummary.ovulationDates,
+            fertileWindowDates = uiState.cycleSummary.fertileWindowDates,
+            dailyLogByDate = uiState.dailyLogs.associateBy { it.date }
+        )
+    }
 
     LaunchedEffect(Unit) {
         listState.scrollToItem(currentMonthIndex)
@@ -225,15 +288,16 @@ fun CalendarScreen(
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
-                            IconButton(
-                                onClick = {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    selectedYear -= 1
-                                },
-                                modifier = Modifier.size(32.dp)
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .animatedIconClick {
+                                        selectedYear -= 1
+                                    },
+                                contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    painter = painterResource(R.drawable.ic_lucide_chevron_left),
+                                    painter = painterResource(R.drawable.ic_tabler_chevron_left),
                                     contentDescription = "Previous Year",
                                     tint = TextPrimary,
                                     modifier = Modifier.size(18.dp)
@@ -250,15 +314,16 @@ fun CalendarScreen(
                                 color = TextPrimary
                             )
 
-                            IconButton(
-                                onClick = {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    selectedYear += 1
-                                },
-                                modifier = Modifier.size(32.dp)
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .animatedIconClick {
+                                        selectedYear += 1
+                                    },
+                                contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    painter = painterResource(R.drawable.ic_lucide_chevron_right),
+                                    painter = painterResource(R.drawable.ic_tabler_chevron_right),
                                     contentDescription = "Next Year",
                                     tint = TextPrimary,
                                     modifier = Modifier.size(18.dp)
@@ -288,7 +353,7 @@ fun CalendarScreen(
                         verticalArrangement = Arrangement.spacedBy(24.dp)
                     ) {
                         if (uiState.periodLogs.isEmpty() && uiState.dailyLogs.isEmpty()) {
-                            item {
+                            item(key = "empty_state") {
                                 Surface(
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(20.dp),
@@ -312,7 +377,7 @@ fun CalendarScreen(
                             MonthCalendarSection(
                                 yearMonth = yearMonth,
                                 today = today,
-                                uiState = uiState,
+                                dateSets = dateSets,
                                 isRangeEditMode = isRangeEditMode,
                                 rangeStartDate = rangeStartDate,
                                 rangeEndDate = rangeEndDate,
@@ -349,7 +414,7 @@ fun CalendarScreen(
                     YearCalendarView(
                         currentYear = selectedYear,
                         today = today,
-                        uiState = uiState,
+                        dateSets = dateSets,
                         fertileTeal = FertileTeal,
                         onMonthClick = { targetYearMonth ->
                             val targetIndex = monthList.indexOf(targetYearMonth)
@@ -398,20 +463,19 @@ fun CalendarScreen(
                 }
 
                 Surface(
-                    onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        isRangeEditMode = true
-                    },
                     shape = RoundedCornerShape(50),
                     color = PulsePink,
-                    shadowElevation = 0.dp
+                    shadowElevation = 0.dp,
+                    modifier = Modifier.animatedIconClick {
+                        isRangeEditMode = true
+                    }
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_lucide_pencil),
+                            painter = painterResource(R.drawable.ic_tabler_pencil),
                             contentDescription = null,
                             tint = Color.White,
                             modifier = Modifier.size(16.dp)
@@ -728,7 +792,7 @@ private fun CalendarLegendRow(fertileTeal: Color) {
         LegendItem(
             indicator = {
                 Icon(
-                    painter = painterResource(R.drawable.ic_lucide_heart),
+                    painter = painterResource(R.drawable.ic_tabler_heart),
                     contentDescription = null,
                     tint = PulsePink,
                     modifier = Modifier.size(10.dp)
@@ -771,14 +835,13 @@ private fun getBandShape(hasLeft: Boolean, hasRight: Boolean): Shape {
 private fun MonthCalendarSection(
     yearMonth: YearMonth,
     today: LocalDate,
-    uiState: PulseUiState,
+    dateSets: CalendarDateSets,
     isRangeEditMode: Boolean,
     rangeStartDate: LocalDate?,
     rangeEndDate: LocalDate?,
     fertileTeal: Color,
     onDateSelected: (LocalDate) -> Unit
 ) {
-    val dateFormatter = remember { DateTimeFormatter.ISO_LOCAL_DATE }
     val monthTitle = remember(yearMonth) {
         yearMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy"))
     }
@@ -802,67 +865,10 @@ private fun MonthCalendarSection(
         list
     }
 
-    val loggedPeriodDates = remember(uiState.periodLogs) {
-        val dates = mutableSetOf<LocalDate>()
-        uiState.periodLogs.forEach { log ->
-            try {
-                val start = LocalDate.parse(log.startDate, dateFormatter)
-                val end = log.endDate?.takeIf { it.isNotBlank() }?.let { LocalDate.parse(it, dateFormatter) }
-                if (end != null) {
-                    var d = start
-                    while (!d.isAfter(end)) {
-                        dates.add(d)
-                        d = d.plusDays(1)
-                    }
-                } else {
-                    dates.add(start)
-                }
-            } catch (_: Exception) {}
-        }
-        dates
-    }
-
-    val avgPeriodLength = (uiState.cycleSummary.averagePeriodLength ?: 5).coerceAtLeast(1)
-
-    val expectedActiveFlowDates = remember(uiState.periodLogs, avgPeriodLength) {
-        val dates = mutableSetOf<LocalDate>()
-        val latestLog = uiState.periodLogs.mapNotNull { log ->
-            try {
-                LocalDate.parse(log.startDate, dateFormatter) to log
-            } catch (_: Exception) {
-                null
-            }
-        }.maxByOrNull { it.first }
-
-        if (latestLog != null && latestLog.second.endDate.isNullOrBlank()) {
-            val start = latestLog.first
-            for (i in 1 until avgPeriodLength) {
-                dates.add(start.plusDays(i.toLong()))
-            }
-        }
-        dates
-    }
-
-    val predictedPeriodDates = remember(uiState.cycleSummary.predictedPeriods, expectedActiveFlowDates) {
-        val dates = mutableSetOf<LocalDate>()
-        dates.addAll(expectedActiveFlowDates)
-        uiState.cycleSummary.predictedPeriods.forEach { pred ->
-            var d = pred.startDate
-            while (!d.isAfter(pred.endDate)) {
-                dates.add(d)
-                d = d.plusDays(1)
-            }
-        }
-        dates
-    }
-
-    val ovulationDates = remember(uiState.cycleSummary.ovulationDates) {
-        uiState.cycleSummary.ovulationDates
-    }
-
-    val fertileWindowDates = remember(uiState.cycleSummary.fertileWindowDates) {
-        uiState.cycleSummary.fertileWindowDates
-    }
+    val loggedPeriodDates = dateSets.loggedPeriodDates
+    val predictedPeriodDates = dateSets.predictedPeriodDates
+    val ovulationDates = dateSets.ovulationDates
+    val fertileWindowDates = dateSets.fertileWindowDates
 
     Column(
         modifier = Modifier
@@ -896,7 +902,7 @@ private fun MonthCalendarSection(
                         val isOvulationDay = !isPeriodDay && !isPredictedDay && ovulationDates.contains(date)
                         val isFertileDay = !isPeriodDay && !isPredictedDay && !isOvulationDay && fertileWindowDates.contains(date)
 
-                        val dailyLog = uiState.dailyLogs.find { it.date == date.toString() }
+                        val dailyLog = dateSets.dailyLogByDate[date.toString()]
                         val hasSex = dailyLog?.sexActivity != null && dailyLog.sexActivity.isNotBlank() && dailyLog.sexActivity != "None"
                         val hasSymptomsOrEnergy = dailyLog != null && (
                             dailyLog.symptoms.isNotBlank() ||
@@ -1038,7 +1044,7 @@ private fun MonthCalendarSection(
                             ) {
                                 if (hasSex) {
                                     Icon(
-                                        painter = painterResource(R.drawable.ic_lucide_heart),
+                                        painter = painterResource(R.drawable.ic_tabler_heart),
                                         contentDescription = "Sexual Activity",
                                         tint = PulsePink,
                                         modifier = Modifier.size(10.dp)
@@ -1070,7 +1076,7 @@ private fun MonthCalendarSection(
 private fun YearCalendarView(
     currentYear: Int,
     today: LocalDate,
-    uiState: PulseUiState,
+    dateSets: CalendarDateSets,
     fertileTeal: Color,
     onMonthClick: (YearMonth) -> Unit
 ) {
@@ -1092,7 +1098,7 @@ private fun YearCalendarView(
             MiniMonthCard(
                 yearMonth = yearMonth,
                 today = today,
-                uiState = uiState,
+                dateSets = dateSets,
                 fertileTeal = fertileTeal,
                 onClick = { onMonthClick(yearMonth) }
             )
@@ -1104,12 +1110,11 @@ private fun YearCalendarView(
 private fun MiniMonthCard(
     yearMonth: YearMonth,
     today: LocalDate,
-    uiState: PulseUiState,
+    dateSets: CalendarDateSets,
     fertileTeal: Color,
     onClick: () -> Unit
 ) {
     val haptics = LocalHapticFeedback.current
-    val dateFormatter = remember { DateTimeFormatter.ISO_LOCAL_DATE }
     val monthName = remember(yearMonth) { yearMonth.format(DateTimeFormatter.ofPattern("MMM")) }
     val isCurrentMonth = remember(yearMonth, today) {
         yearMonth.year == today.year && yearMonth.month == today.month
@@ -1120,67 +1125,10 @@ private fun MiniMonthCard(
     val daysInMonth = yearMonth.lengthOfMonth()
     val totalCells = leadingEmptyCells + daysInMonth
 
-    val loggedPeriodDates = remember(uiState.periodLogs) {
-        val dates = mutableSetOf<LocalDate>()
-        uiState.periodLogs.forEach { log ->
-            try {
-                val start = LocalDate.parse(log.startDate, dateFormatter)
-                val end = log.endDate?.takeIf { it.isNotBlank() }?.let { LocalDate.parse(it, dateFormatter) }
-                if (end != null) {
-                    var d = start
-                    while (!d.isAfter(end)) {
-                        dates.add(d)
-                        d = d.plusDays(1)
-                    }
-                } else {
-                    dates.add(start)
-                }
-            } catch (_: Exception) {}
-        }
-        dates
-    }
-
-    val avgPeriodLength = (uiState.cycleSummary.averagePeriodLength ?: 5).coerceAtLeast(1)
-
-    val expectedActiveFlowDates = remember(uiState.periodLogs, avgPeriodLength) {
-        val dates = mutableSetOf<LocalDate>()
-        val latestLog = uiState.periodLogs.mapNotNull { log ->
-            try {
-                LocalDate.parse(log.startDate, dateFormatter) to log
-            } catch (_: Exception) {
-                null
-            }
-        }.maxByOrNull { it.first }
-
-        if (latestLog != null && latestLog.second.endDate.isNullOrBlank()) {
-            val start = latestLog.first
-            for (i in 1 until avgPeriodLength) {
-                dates.add(start.plusDays(i.toLong()))
-            }
-        }
-        dates
-    }
-
-    val predictedPeriodDates = remember(uiState.cycleSummary.predictedPeriods, expectedActiveFlowDates) {
-        val dates = mutableSetOf<LocalDate>()
-        dates.addAll(expectedActiveFlowDates)
-        uiState.cycleSummary.predictedPeriods.forEach { pred ->
-            var d = pred.startDate
-            while (!d.isAfter(pred.endDate)) {
-                dates.add(d)
-                d = d.plusDays(1)
-            }
-        }
-        dates
-    }
-
-    val ovulationDates = remember(uiState.cycleSummary.ovulationDates) {
-        uiState.cycleSummary.ovulationDates
-    }
-
-    val fertileWindowDates = remember(uiState.cycleSummary.fertileWindowDates) {
-        uiState.cycleSummary.fertileWindowDates
-    }
+    val loggedPeriodDates = dateSets.loggedPeriodDates
+    val predictedPeriodDates = dateSets.predictedPeriodDates
+    val ovulationDates = dateSets.ovulationDates
+    val fertileWindowDates = dateSets.fertileWindowDates
 
     val gridItems = remember(totalCells, yearMonth) {
         (0 until totalCells).map { index ->

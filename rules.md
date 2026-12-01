@@ -15,7 +15,7 @@ Strict UI and copy rules for PULSE. Follow these on every screen and component.
 - Zero borders.
 - Zero dividers.
 - Zero pills.
-- Zero animations.
+- Only subtle tap-scale spring animation (`0.85f` to `1.0f`) on clickable icons and one fast app-opening reveal animation (`<= 240ms`, never delaying startup) are permitted.
 - Zero complex line art.
 - Zero em or en dashes.
 - Zero micro text below UI components.

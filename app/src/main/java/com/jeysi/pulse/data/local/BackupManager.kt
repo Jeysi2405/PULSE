@@ -9,11 +9,12 @@ import com.jeysi.pulse.data.repository.PulseRepository
 import kotlinx.coroutines.flow.firstOrNull
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.BufferedReader
-import java.io.InputStreamReader
+import java.io.ByteArrayOutputStream
 import java.time.LocalDate
 
 object BackupManager {
+
+    private const val MAX_BACKUP_BYTES = 5 * 1024 * 1024 // 5 MB
 
     suspend fun exportBackupToJson(context: Context, uri: Uri, repository: PulseRepository): Boolean {
         return try {
@@ -68,13 +69,29 @@ object BackupManager {
     suspend fun importBackupFromJson(context: Context, uri: Uri, repository: PulseRepository): Boolean {
         return try {
             val jsonString = context.contentResolver.openInputStream(uri)?.use { inputStream ->
-                BufferedReader(InputStreamReader(inputStream, Charsets.UTF_8)).readText()
+                val buffer = ByteArray(8192)
+                val out = ByteArrayOutputStream()
+                var totalRead = 0
+                while (true) {
+                    val read = inputStream.read(buffer)
+                    if (read == -1) break
+                    totalRead += read
+                    if (totalRead > MAX_BACKUP_BYTES) return false
+                    out.write(buffer, 0, read)
+                }
+                out.toString(Charsets.UTF_8.name())
             } ?: return false
 
             val rootJson = JSONObject(jsonString)
-            if (!rootJson.has("userSettings") && !rootJson.has("periodLogs") && !rootJson.has("dailyLogs")) {
+            val hasSettings = rootJson.has("userSettings")
+            val hasPeriods = rootJson.has("periodLogs")
+            val hasDaily = rootJson.has("dailyLogs")
+            if (!hasSettings && !hasPeriods && !hasDaily) {
                 return false
             }
+            if (hasSettings && rootJson.optJSONObject("userSettings") == null) return false
+            if (hasPeriods && rootJson.optJSONArray("periodLogs") == null) return false
+            if (hasDaily && rootJson.optJSONArray("dailyLogs") == null) return false
 
             // Parse User Settings
             val settingsJson = rootJson.optJSONObject("userSettings")

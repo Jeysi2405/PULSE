@@ -1,10 +1,15 @@
 package com.jeysi.pulse
 
 import android.Manifest
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
 import android.content.Intent
 import android.graphics.Color as AndroidColor
 import android.os.Build
 import android.os.Bundle
+import android.view.View
+import android.view.WindowManager
+import android.view.animation.PathInterpolator
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -12,6 +17,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -32,6 +39,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.core.animation.doOnEnd
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowInsetsControllerCompat
@@ -42,9 +51,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.jeysi.pulse.data.local.PulseDatabase
 import com.jeysi.pulse.data.repository.PulseRepository
-import com.jeysi.pulse.ui.components.LockOverlay
 import com.jeysi.pulse.ui.navigation.PulseBottomBar
 import com.jeysi.pulse.ui.navigation.Screen
+import com.jeysi.pulse.ui.screens.AppLockScreen
 import com.jeysi.pulse.ui.screens.CalendarScreen
 import com.jeysi.pulse.ui.screens.HomeScreen
 import com.jeysi.pulse.ui.screens.InsightsScreen
@@ -89,6 +98,25 @@ class MainActivity : FragmentActivity() {
             viewModel.uiState.value.isLoading
         }
 
+        splashScreen.setOnExitAnimationListener { splashScreenView ->
+            val targetIcon: View = try {
+                splashScreenView.iconView
+            } catch (_: Exception) {
+                splashScreenView.view
+            }
+            val exitInterpolator = PathInterpolator(0.4f, 0f, 0.2f, 1f)
+            val fadeOut = ObjectAnimator.ofFloat(splashScreenView.view, View.ALPHA, 1f, 0f)
+            val scaleX = ObjectAnimator.ofFloat(targetIcon, View.SCALE_X, 1f, 1.06f)
+            val scaleY = ObjectAnimator.ofFloat(targetIcon, View.SCALE_Y, 1f, 1.06f)
+            AnimatorSet().apply {
+                duration = 200L
+                interpolator = exitInterpolator
+                playTogether(fadeOut, scaleX, scaleY)
+                doOnEnd { splashScreenView.remove() }
+                start()
+            }
+        }
+
         enableEdgeToEdge()
 
         if (viewModel.uiState.value.userSettings.appLockEnabled) {
@@ -102,6 +130,36 @@ class MainActivity : FragmentActivity() {
             LaunchedEffect(uiState.isLoading) {
                 if (!uiState.isLoading && uiState.userSettings.appLockEnabled) {
                     isLocked = true
+                }
+            }
+
+            LaunchedEffect(uiState.userSettings.appLockEnabled) {
+                if (uiState.userSettings.appLockEnabled) {
+                    window.setFlags(
+                        WindowManager.LayoutParams.FLAG_SECURE,
+                        WindowManager.LayoutParams.FLAG_SECURE
+                    )
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+            }
+
+            val entranceAlpha = remember { Animatable(0f) }
+            val entranceScale = remember { Animatable(0.98f) }
+            LaunchedEffect(uiState.isLoading) {
+                if (!uiState.isLoading) {
+                    launch {
+                        entranceAlpha.animateTo(
+                            targetValue = 1f,
+                            animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
+                        )
+                    }
+                    launch {
+                        entranceScale.animateTo(
+                            targetValue = 1f,
+                            animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
+                        )
+                    }
                 }
             }
 
@@ -119,7 +177,13 @@ class MainActivity : FragmentActivity() {
 
             PULSETheme {
                 Surface(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            alpha = entranceAlpha.value
+                            scaleX = entranceScale.value
+                            scaleY = entranceScale.value
+                        },
                     color = MaterialTheme.colorScheme.background
                 ) {
                     when {
@@ -128,7 +192,7 @@ class MainActivity : FragmentActivity() {
                         }
 
                         isLocked && uiState.userSettings.appLockEnabled -> {
-                            LockOverlay(
+                            AppLockScreen(
                                 hasPin = viewModel.hasPin(),
                                 onVerifyPin = viewModel::verifyPin,
                                 onTriggerBiometric = ::showBiometricPrompt,

@@ -74,6 +74,7 @@ import com.jeysi.pulse.data.local.entity.DailyLogEntity
 import com.jeysi.pulse.ui.components.LogPeriodSheet
 import com.jeysi.pulse.ui.components.SexLogSheet
 import com.jeysi.pulse.ui.components.SymptomsEnergySheet
+import com.jeysi.pulse.ui.components.animatedIconClick
 import com.jeysi.pulse.ui.viewmodel.PulseUiState
 import com.yourpackage.pulse.ui.theme.FertileTeal
 import com.yourpackage.pulse.ui.theme.ObsidianBg
@@ -432,7 +433,7 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 QuickActionButton(
-                    iconRes = R.drawable.ic_lucide_heart,
+                    iconRes = R.drawable.ic_tabler_heart,
                     label = "Sex",
                     isPrimary = false,
                     showBadge = hasSexLog,
@@ -441,7 +442,7 @@ fun HomeScreen(
                 )
 
                 QuickActionButton(
-                    iconRes = R.drawable.ic_lucide_sparkles,
+                    iconRes = R.drawable.ic_tabler_sparkles,
                     label = "Symptoms",
                     isPrimary = false,
                     showBadge = hasSymptomLog,
@@ -450,7 +451,7 @@ fun HomeScreen(
                 )
 
                 QuickActionButton(
-                    iconRes = R.drawable.ic_lucide_droplet,
+                    iconRes = R.drawable.ic_tabler_droplet,
                     label = periodButtonLabel,
                     isPrimary = true,
                     modifier = Modifier.weight(1f),
@@ -866,9 +867,9 @@ private fun MatteHeroSection(
             val badgeBg = if (hero.isHighFertility) Color(0xFF102424) else MatteSurface
             val badgeColor = if (hero.isHighFertility) FertileTeal else Color(0xFFA19CAE)
             val badgeIcon = if (hero.isHighFertility) {
-                R.drawable.ic_lucide_flame
+                R.drawable.ic_tabler_flame
             } else {
-                R.drawable.ic_lucide_shield_check
+                R.drawable.ic_tabler_shield_check
             }
 
             Surface(
@@ -938,33 +939,13 @@ private fun QuickActionButton(
     showBadge: Boolean = false,
     onClick: () -> Unit
 ) {
-    val haptics = LocalHapticFeedback.current
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.96f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        ),
-        label = "ActionButtonScale"
-    )
-
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = if (isPrimary) PulsePink else MatteSurface,
         shadowElevation = 0.dp,
-        interactionSource = interactionSource,
-        onClick = {
-            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            onClick()
-        },
         modifier = modifier
             .height(68.dp)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
+            .animatedIconClick(onClick = onClick)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(

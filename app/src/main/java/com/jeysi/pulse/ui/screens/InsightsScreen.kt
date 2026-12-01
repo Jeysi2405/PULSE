@@ -46,6 +46,7 @@ import com.jeysi.pulse.domain.CycleCalculator
 import com.jeysi.pulse.domain.CyclePhase
 import com.jeysi.pulse.domain.CycleSummary
 import com.jeysi.pulse.domain.PhaseStats
+import com.jeysi.pulse.ui.components.animatedIconClick
 import com.jeysi.pulse.ui.theme.PulseFontFamily
 import com.jeysi.pulse.ui.viewmodel.PulseUiState
 import com.yourpackage.pulse.ui.theme.PULSETheme
@@ -152,7 +153,7 @@ fun InsightsScreen(
             contentPadding = PaddingValues(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            item {
+            item(key = "insights_title") {
                 Text(
                     text = "Insights",
                     fontFamily = PulseFontFamily,
@@ -164,7 +165,7 @@ fun InsightsScreen(
             }
 
             // 1. Prediction Accuracy
-            item {
+            item(key = "prediction_accuracy") {
                 val accuracyPercent = uiState.cycleSummary.predictionAccuracyPercent
                 FlatInsightsCard(modifier = Modifier.fillMaxWidth()) {
                     Row(
@@ -193,7 +194,7 @@ fun InsightsScreen(
             }
 
             // 2. Averages (2-Column Row)
-            item {
+            item(key = "averages") {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -215,7 +216,7 @@ fun InsightsScreen(
             }
 
             // 3. Cycle Length History
-            item {
+            item(key = "cycle_length_history") {
                 FlatInsightsCard(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(20.dp)) {
                         Text(
@@ -298,7 +299,7 @@ fun InsightsScreen(
             }
 
             // 4. Energy Trend
-            item {
+            item(key = "energy_trend") {
                 FlatInsightsCard(modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier
@@ -356,7 +357,7 @@ fun InsightsScreen(
             }
 
             // 5. Energy by Stage
-            item {
+            item(key = "energy_by_stage") {
                 val stages = listOf(
                     CyclePhase.MENSTRUAL to "Period",
                     CyclePhase.FOLLICULAR to "After Period",
@@ -444,7 +445,7 @@ fun InsightsScreen(
             }
 
             // 6. Top Symptoms
-            item {
+            item(key = "top_symptoms") {
                 FlatInsightsCard(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(20.dp)) {
                         Text(
@@ -500,7 +501,7 @@ fun InsightsScreen(
             }
 
             // 7. Cycle History
-            item {
+            item(key = "cycle_history") {
                 FlatInsightsCard(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(20.dp)) {
                         Text(
@@ -621,14 +622,17 @@ private fun HistoryItem(
             modifier = Modifier.weight(1f)
         )
 
-        IconButton(
-            onClick = onDelete,
-            modifier = Modifier.size(48.dp)
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .animatedIconClick(onClick = onDelete),
+            contentAlignment = Alignment.Center
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_lucide_trash_2),
+                painter = painterResource(R.drawable.ic_tabler_trash),
                 contentDescription = "Delete Period Log",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
             )
         }
     }
