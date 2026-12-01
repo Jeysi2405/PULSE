@@ -25,10 +25,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,7 +40,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
@@ -50,23 +51,24 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jeysi.pulse.data.local.entity.DailyLogEntity
-import com.jeysi.pulse.domain.CyclePhase
-import com.jeysi.pulse.ui.components.CycleRing
 import com.jeysi.pulse.ui.components.LogPeriodSheet
-import com.jeysi.pulse.ui.components.PhaseInfoSheet
 import com.jeysi.pulse.ui.components.SexLogSheet
 import com.jeysi.pulse.ui.components.SymptomsEnergySheet
 import com.jeysi.pulse.ui.components.bounceClick
 import com.jeysi.pulse.ui.viewmodel.PulseUiState
+import com.yourpackage.pulse.ui.theme.FertileTealDark
+import com.yourpackage.pulse.ui.theme.FertileTealLight
 import com.yourpackage.pulse.ui.theme.PulsePink
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
 
 /** Energy value stored by default; treated as "not logged" unless other symptom data exists. */
 private const val DEFAULT_ENERGY_LEVEL = 3
@@ -100,7 +102,6 @@ fun HomeScreen(
     var showLogPeriodSheet by remember { mutableStateOf(false) }
     var showSymptomsSheet by remember { mutableStateOf(false) }
     var showSexSheet by remember { mutableStateOf(false) }
-    var showPhaseInfoSheet by remember { mutableStateOf(false) }
 
     val today = remember { LocalDate.now() }
     val scope = rememberCoroutineScope()
@@ -189,17 +190,6 @@ fun HomeScreen(
                                 fontSize = 12.sp,
                                 color = PulsePink,
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
-                            )
-                        }
-                    } else {
-                        IconButton(
-                            onClick = { showPhaseInfoSheet = true },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Info,
-                                contentDescription = "Phase info",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -310,35 +300,41 @@ fun HomeScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(36.dp))
+                Spacer(modifier = Modifier.height(28.dp))
 
-                // Floating Center Animated Cycle Ring
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .animateContentSize(spring())
-                        .padding(vertical = 12.dp)
-                ) {
-                    CycleRing(
-                        uiState = uiState,
-                        onRingClick = {
-                            if (uiState.periodLogs.isEmpty() && !activeDate.isAfter(today)) {
-                                showLogPeriodSheet = true
-                            } else {
-                                showPhaseInfoSheet = true
+                // Minimalist Plain-English Hero Section
+                PlainEnglishHeroSection(
+                    uiState = uiState,
+                    activeDate = activeDate,
+                    today = today,
+                    locale = locale,
+                    dateFormatter = dateFormatter
+                )
+
+                // Logged pills (only shown when something is logged for the selected date)
+                if (summaryLabels.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(20.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        summaryLabels.forEach { label ->
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = MaterialTheme.colorScheme.surfaceVariant
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                )
                             }
                         }
-                    )
+                    }
                 }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                TodaySummaryCard(
-                    phase = if (uiState.periodLogs.isEmpty()) null else uiState.cycleSummary.currentPhase,
-                    isToday = activeDate == today,
-                    labels = summaryLabels
-                )
             }
 
             Spacer(modifier = Modifier.height(28.dp))
@@ -412,78 +408,222 @@ fun HomeScreen(
             }
         )
     }
-
-    if (showPhaseInfoSheet) {
-        PhaseInfoSheet(
-            currentPhase = uiState.cycleSummary.currentPhase,
-            onDismiss = { showPhaseInfoSheet = false }
-        )
-    }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+private data class HeroDisplayState(
+    val eyebrow: String?,
+    val title: String,
+    val subtitle: String,
+    val glowColor: Color,
+    val pregnancyBadge: String?,
+    val isHighFertility: Boolean
+)
+
 @Composable
-private fun TodaySummaryCard(
-    phase: CyclePhase?,
-    isToday: Boolean,
-    labels: List<String>
+private fun PlainEnglishHeroSection(
+    uiState: PulseUiState,
+    activeDate: LocalDate,
+    today: LocalDate,
+    locale: java.util.Locale,
+    dateFormatter: DateTimeFormatter
 ) {
-    val insightText = when (phase) {
-        CyclePhase.MENSTRUAL -> "Menstrual • Low chance of pregnancy • Rest & hydrate"
-        CyclePhase.FOLLICULAR -> "Follicular • Low chance of pregnancy • Rising energy"
-        CyclePhase.OVULATION -> "Ovulation • High fertility window • Peak energy"
-        CyclePhase.LUTEAL -> "Luteal • Low chance of pregnancy • Winding down"
-        null -> "Log your period to unlock daily phase insights"
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val fertileTeal = if (isDark) FertileTealDark else FertileTealLight
+    val neutralRose = Color(0xFFF497AD)
+    val shortDateFmt = remember(locale) { DateTimeFormatter.ofPattern("MMM d", locale) }
+    val summary = uiState.cycleSummary
+
+    val activePeriodLog = remember(uiState.periodLogs, activeDate, today, summary.isActivePeriod) {
+        uiState.periodLogs.firstOrNull { log ->
+            try {
+                val start = LocalDate.parse(log.startDate, dateFormatter)
+                val end = log.endDate?.takeIf { it.isNotBlank() }?.let { LocalDate.parse(it, dateFormatter) }
+                when {
+                    end != null -> !activeDate.isBefore(start) && !activeDate.isAfter(end)
+                    activeDate == today && summary.isActivePeriod -> !activeDate.isBefore(start)
+                    else -> activeDate == start
+                }
+            } catch (_: Exception) {
+                false
+            }
+        }
     }
 
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
-        shadowElevation = 0.dp,
-        modifier = Modifier.fillMaxWidth()
+    val nextPredictedStart = remember(summary.predictedPeriods, activeDate) {
+        summary.predictedPeriods.firstOrNull { !it.startDate.isBefore(activeDate) }?.startDate
+            ?: summary.predictedPeriods.firstOrNull()?.startDate
+    }
+
+    val daysUntil = if (activeDate == today) {
+        summary.daysUntilNextPeriod
+    } else {
+        nextPredictedStart?.let { ChronoUnit.DAYS.between(activeDate, it).toInt() }
+    }
+
+    val hero = when {
+        uiState.periodLogs.isEmpty() -> HeroDisplayState(
+            eyebrow = null,
+            title = "No Period Logged",
+            subtitle = "Log your period to see predictions",
+            glowColor = neutralRose,
+            pregnancyBadge = null,
+            isHighFertility = false
+        )
+
+        activePeriodLog != null || (activeDate == today && summary.isActivePeriod) -> {
+            val start = activePeriodLog?.let {
+                try { LocalDate.parse(it.startDate, dateFormatter) } catch (_: Exception) { null }
+            }
+            val dayNum = if (start != null) {
+                ChronoUnit.DAYS.between(start, activeDate).toInt().coerceAtLeast(0) + 1
+            } else {
+                summary.activePeriodDay ?: 1
+            }
+            val rem = if (activeDate == today) {
+                summary.activePeriodRemainingDays
+            } else {
+                (summary.averagePeriodLength ?: 5) - dayNum
+            }
+            val subtitle = if (rem != null && rem > 0) {
+                "Likely ends around ${activeDate.plusDays(rem.toLong()).format(shortDateFmt)}"
+            } else {
+                "Last expected day"
+            }
+            HeroDisplayState(
+                eyebrow = "Period Active",
+                title = "Period: Day $dayNum",
+                subtitle = subtitle,
+                glowColor = PulsePink,
+                pregnancyBadge = "Low chance of pregnancy",
+                isHighFertility = false
+            )
+        }
+
+        activeDate in summary.ovulationDates -> HeroDisplayState(
+            eyebrow = "Ovulation Day",
+            title = "Peak Pregnancy Chance",
+            subtitle = nextPredictedStart?.let { "Next period expected ${it.format(shortDateFmt)}" }
+                ?: "Peak fertility window",
+            glowColor = fertileTeal,
+            pregnancyBadge = "High chance of pregnancy",
+            isHighFertility = true
+        )
+
+        activeDate in summary.fertileWindowDates -> HeroDisplayState(
+            eyebrow = "Fertile Window",
+            title = "High Pregnancy Chance",
+            subtitle = nextPredictedStart?.let { "Next period expected ${it.format(shortDateFmt)}" }
+                ?: "Fertile window active",
+            glowColor = fertileTeal,
+            pregnancyBadge = "High chance of pregnancy",
+            isHighFertility = true
+        )
+
+        daysUntil != null && daysUntil < 0 -> {
+            val lateDays = -daysUntil
+            HeroDisplayState(
+                eyebrow = "Prediction",
+                title = "Period is $lateDays ${if (lateDays == 1) "Day" else "Days"} Late",
+                subtitle = "Tap below if your period started",
+                glowColor = neutralRose,
+                pregnancyBadge = "Low chance of pregnancy",
+                isHighFertility = false
+            )
+        }
+
+        else -> {
+            val title = when (daysUntil) {
+                null -> "Prediction Ready"
+                0 -> "Expected Today"
+                1 -> "Tomorrow"
+                else -> "In $daysUntil Days"
+            }
+            val subtitle = nextPredictedStart?.let { "Expected around ${it.format(shortDateFmt)}" }
+                ?: "Keep logging for predictions"
+            HeroDisplayState(
+                eyebrow = "Next Period",
+                title = title,
+                subtitle = subtitle,
+                glowColor = neutralRose,
+                pregnancyBadge = "Low chance of pregnancy",
+                isHighFertility = false
+            )
+        }
+    }
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .animateContentSize(spring())
+            .drawBehind {
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(hero.glowColor.copy(alpha = 0.12f), Color.Transparent),
+                        center = center,
+                        radius = size.minDimension * 0.65f
+                    ),
+                    radius = size.minDimension * 0.65f,
+                    center = center
+                )
+            }
+            .padding(vertical = 32.dp, horizontal = 12.dp)
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp)
+            verticalArrangement = Arrangement.Center
         ) {
+            if (hero.eyebrow != null) {
+                Text(
+                    text = hero.eyebrow,
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+            }
+
             Text(
-                text = insightText,
-                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1
+                text = hero.title,
+                style = MaterialTheme.typography.displaySmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 32.sp
+                ),
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
             )
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
-            if (labels.isEmpty()) {
-                Text(
-                    text = if (isToday) "No logs yet today" else "No logs yet",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
-                )
-            } else {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
+            Text(
+                text = hero.subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+
+            if (hero.pregnancyBadge != null) {
+                Spacer(modifier = Modifier.height(16.dp))
+                val badgeBg = if (hero.isHighFertility) {
+                    fertileTeal.copy(alpha = if (isDark) 0.18f else 0.12f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceVariant
+                }
+                val badgeText = if (hero.isHighFertility) {
+                    fertileTeal
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = badgeBg
                 ) {
-                    labels.forEach { label ->
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = MaterialTheme.colorScheme.surfaceVariant
-                        ) {
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                            )
-                        }
-                    }
+                    Text(
+                        text = hero.pregnancyBadge,
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = badgeText,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                    )
                 }
             }
         }
