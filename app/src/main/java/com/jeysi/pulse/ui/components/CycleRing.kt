@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -53,6 +54,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -307,13 +309,14 @@ fun CycleRing(
             } else {
                 val (eyebrowText, heroMetricText, subLabelText) = if (uiState.cycleSummary.isActivePeriod) {
                     val pDay = uiState.cycleSummary.activePeriodDay ?: 1
+                    val eyebrow = uiState.cycleSummary.currentCycleDay?.let { "Cycle Day $it" } ?: "Cycle Day $pDay"
                     val rem = uiState.cycleSummary.activePeriodRemainingDays
                     val sub = when {
                         rem == 1 -> "ends today"
                         rem != null && rem > 1 -> "ends in $rem days"
                         else -> "Menstrual flow active"
                     }
-                    Triple("Period Day $pDay", "Period Day $pDay", sub)
+                    Triple(eyebrow, "Period Day $pDay", sub)
                 } else {
                     val eyebrow = uiState.cycleSummary.currentCycleDay?.let { "Cycle Day $it" } ?: "Cycle Day 1"
                     val days = uiState.cycleSummary.daysUntilNextPeriod
@@ -424,24 +427,11 @@ fun PhaseInfoSheet(
                 .padding(horizontal = 24.dp, vertical = 16.dp)
                 .verticalScroll(rememberScrollState())
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Understanding Cycle Phases",
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                IconButton(onClick = onDismiss) {
-                    Icon(
-                        imageVector = Icons.Outlined.Info,
-                        contentDescription = "Phase Info",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
+            Text(
+                text = "Understanding Cycle Phases",
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -507,13 +497,19 @@ private fun PhaseDetailCard(
     description: String,
     tip: String
 ) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
+        border = if (isActive) BorderStroke(1.5.dp, color) else null,
         colors = CardDefaults.cardColors(
-            containerColor = if (isActive) color.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant
+            containerColor = if (isActive) {
+                color.copy(alpha = if (isDark) 0.14f else 0.08f)
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant
+            }
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isActive) 2.dp else 0.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
