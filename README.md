@@ -9,15 +9,15 @@ PULSE is an Android cycle tracker designed to help you understand your body's pa
 ## Features
 
 - **Ultra-Minimal Dark Onboarding**: 3-step onboarding with circular PULSE logo, inline custom dark calendar, and staggered entrance animations
-- **Matte Obsidian Dark UI & Coolicons Line**: Dark-mode-only obsidian (`#0A090C`) and borderless matte surface (`#141318`) design with bundled Plus Jakarta Sans typography and unified Coolicons Line iconography across the entire app
+- **Matte Obsidian Dark UI & Tabler Icons**: Dark-mode-only obsidian (`#0A090C`) and borderless matte surface (`#141318`) design with bundled Plus Jakarta Sans typography and unified Tabler outline iconography across the entire app
 - **Minimalist Plain-English Home Screen**: Vertically centered single-line animated hero transitions, spring-animated progress tracks and segmented dashes, compact logged chips, and a 3-column matte action dock
-- **Borderless Quick-Log Sheets & Custom Date Picker**: Matte `#111015` / `#1A1820` sheets with an inline custom dark calendar, single-row 5-option Flow selector, crystal-clear 5-segment Energy selector, and unified Coolicons icons
-- **Tactile Micro-Interactions**: Spring press-scale (`0.96f`), bouncy date-circle scaling, and haptic feedback across date taps, week swipes, action buttons, sheet chips, and Save Log actions
+- **Borderless Quick-Log Sheets & Custom Date Picker**: Matte `#111015` / `#1A1820` sheets with an inline custom dark calendar, single-row 5-option Flow selector, crystal-clear 5-segment Energy selector, and unified Tabler icons
+- **Tactile Micro-Interactions & Fast Launch**: Tap-scale spring animation (`0.85f` to `1.0f`) on clickable icons with haptic feedback, plus a fast app-opening splash and entrance reveal (`<= 240ms`, zero startup delay)
 - **100% Real-Data Adaptive Predictions & Accuracy Tracking**: Recency-weighted moving averages for cycle predictions based strictly on logged periods (no manual defaults required), prediction accuracy tracking with improvement prompts, and automatic cleanup of future period logs
-- **Direct In-App Updates & Notifications**: Automatic background WorkManager update notifications paired with direct in-app APK download, live progress indicator, cancellation support, and seamless installer handoff
-- **Matte Obsidian Month & Year Calendar**: Borderless Month and unclipped 12-month Year views, connected period bands, circular mini-date markers, single-row legend, and a 3-column matte Day Details action dock
+- **Direct In-App Updates & Notifications**: Automatic background WorkManager update notifications paired with a redesigned flat Update Dialog, direct in-app APK download, live progress indicator, cancellation support, and seamless installer handoff
+- **Matte Obsidian Month & Year Calendar**: Borderless Month and unclipped 12-month Year views, connected period bands, circular mini-date markers, single-row legend, cached calendar date sets, and a 3-column matte Day Details action dock
 - **Minimal Insights**: Flat borderless cards, plain-English cycle stages (Period, After Period, Ovulation, Before Period), simplified Cycle Length and Energy trend charts, Top Symptoms, and clean Cycle History
-- **Profile & Privacy**: Biometric/PIN App Lock, WorkManager reminders, JSON/PDF export, and in-app updater
+- **Redesigned Profile, App Lock & Security Hardening**: Personal Cycle Profile summary card, borderless settings sections, redesigned App Lock keypad screen, salted PBKDF2 PIN hashing, `FLAG_SECURE` privacy protection, 5 MB validated JSON backup imports, `usesCleartextTraffic="false"`, WorkManager reminders, PDF export, and off-main-thread IO/calculations
 - **Home Screen & Polish**: Jetpack Glance home screen widget, Splash Screen, and accessibility support
 
 ## Screenshots
