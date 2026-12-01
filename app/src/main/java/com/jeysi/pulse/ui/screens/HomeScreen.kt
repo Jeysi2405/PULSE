@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,11 +21,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -41,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -62,12 +57,9 @@ import com.jeysi.pulse.ui.components.SymptomsEnergySheet
 import com.jeysi.pulse.ui.components.bounceClick
 import com.jeysi.pulse.ui.viewmodel.PulseUiState
 import com.yourpackage.pulse.ui.theme.FertileTeal
-import com.yourpackage.pulse.ui.theme.GlassBorder
-import com.yourpackage.pulse.ui.theme.GlassSurface
 import com.yourpackage.pulse.ui.theme.GlassSurfaceVariant
 import com.yourpackage.pulse.ui.theme.ObsidianBg
 import com.yourpackage.pulse.ui.theme.PulsePink
-import com.yourpackage.pulse.ui.theme.PulsePinkGlow
 import com.yourpackage.pulse.ui.theme.TextPrimary
 import com.yourpackage.pulse.ui.theme.TextSecondary
 import kotlinx.coroutines.launch
@@ -152,59 +144,78 @@ fun HomeScreen(
 
     val dateFormatter = remember { DateTimeFormatter.ISO_LOCAL_DATE }
 
+    val isActivePeriodForWash = uiState.cycleSummary.isActivePeriod && activeDate == today ||
+        uiState.periodLogs.any { log ->
+            try {
+                val s = LocalDate.parse(log.startDate, dateFormatter)
+                val e = log.endDate?.takeIf { it.isNotBlank() }?.let { LocalDate.parse(it, dateFormatter) }
+                if (e != null) !activeDate.isBefore(s) && !activeDate.isAfter(e) else activeDate == s
+            } catch (_: Exception) {
+                false
+            }
+        }
+    val isFertileForWash = activeDate in uiState.cycleSummary.fertileWindowDates ||
+        activeDate in uiState.cycleSummary.ovulationDates
+    val topWashColor = when {
+        isActivePeriodForWash -> Color(0xFF160C11)
+        isFertileForWash -> Color(0xFF0B1516)
+        else -> ObsidianBg
+    }
+    val backgroundBrush = Brush.verticalGradient(
+        0.0f to topWashColor,
+        0.30f to ObsidianBg,
+        1.0f to ObsidianBg
+    )
+
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(backgroundBrush)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
+                .padding(horizontal = 20.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                // Top Header with Title and optional "Today" Jump Chip
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = monthYearTitle,
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = (-0.5).sp
-                        ),
-                        color = TextPrimary
-                    )
+            // Top Header with Title and optional "Today" Jump Chip
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = monthYearTitle,
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.5).sp
+                    ),
+                    color = TextPrimary
+                )
 
-                    if (pagerState.currentPage != 1000 || activeDate != today) {
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = GlassSurfaceVariant,
-                            border = BorderStroke(1.dp, GlassBorder),
-                            onClick = {
-                                selectedDate = null
-                                scope.launch {
-                                    pagerState.animateScrollToPage(1000)
-                                }
+                if (pagerState.currentPage != 1000 || activeDate != today) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color(0xFF16151A),
+                        onClick = {
+                            selectedDate = null
+                            scope.launch {
+                                pagerState.animateScrollToPage(1000)
                             }
-                        ) {
-                            Text(
-                                text = "Today",
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 12.sp,
-                                color = PulsePink,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
-                            )
                         }
+                    ) {
+                        Text(
+                            text = "Today",
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp,
+                            color = PulsePink,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                        )
                     }
                 }
+            }
 
-                Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
                 // Swipeable 7-day horizontal week strip using HorizontalPager
                 HorizontalPager(
@@ -319,10 +330,14 @@ fun HomeScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(20.dp))
-
-                // Atmospheric Minimalist Hero + Cycle Progress Card
-                ObsidianHeroAndProgressSection(
+            // Centered Hero Stack
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            ) {
+                MatteHeroSection(
                     uiState = uiState,
                     activeDate = activeDate,
                     today = today,
@@ -332,13 +347,11 @@ fun HomeScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Smoked-Glass Action Dock (equal-width 3-column row)
+            // Matte Action Dock (equal-width 3-column row)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 12.dp),
+                    .padding(bottom = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -403,23 +416,27 @@ fun HomeScreen(
     }
 }
 
+private val MatteSurface = Color(0xFF16151A)
+private val MatteTrack = Color(0xFF24222C)
+
 private data class HeroDisplayState(
-    val eyebrow: String,
+    val statusLabel: String,
+    val statusColor: Color,
     val title: String,
-    val heroSub: String?,
-    val forecastLine: String,
-    val glowColor: Color,
-    val pregnancyBadge: String?,
-    val isHighFertility: Boolean,
-    val progressLabel: String?,
-    val progressMilestone: String?,
+    val subtitle: String,
+    val hasData: Boolean,
+    val isActivePeriod: Boolean,
+    val activeDayNum: Int,
+    val expectedPeriodLen: Int,
     val progressFraction: Float,
-    val progressBrush: Brush
+    val progressColor: Color,
+    val pregnancyBadge: String?,
+    val isHighFertility: Boolean
 )
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ObsidianHeroAndProgressSection(
+private fun MatteHeroSection(
     uiState: PulseUiState,
     activeDate: LocalDate,
     today: LocalDate,
@@ -427,7 +444,6 @@ private fun ObsidianHeroAndProgressSection(
     dateFormatter: DateTimeFormatter,
     summaryLabels: List<String>
 ) {
-    val neutralRosePlum = Color(0xFF8B4C70)
     val shortDateFmt = remember(locale) { DateTimeFormatter.ofPattern("MMM d", locale) }
     val summary = uiState.cycleSummary
 
@@ -458,7 +474,7 @@ private fun ObsidianHeroAndProgressSection(
         nextPredictedStart?.let { ChronoUnit.DAYS.between(activeDate, it).toInt() }
     }
 
-    val avgPeriod = (summary.averagePeriodLength ?: 5).coerceAtLeast(1)
+    val avgPeriod = (summary.averagePeriodLength ?: 5).coerceIn(1, 10)
     val avgCycle = (summary.averageCycleLength ?: 28).coerceAtLeast(1)
     val cycleDay = if (activeDate == today) {
         summary.currentCycleDay ?: 1
@@ -468,22 +484,20 @@ private fun ObsidianHeroAndProgressSection(
         } ?: 1
     }
 
-    val pinkBrush = Brush.horizontalGradient(listOf(PulsePink, PulsePinkGlow))
-    val tealBrush = Brush.horizontalGradient(listOf(FertileTeal, Color(0xFF5EEAD4)))
-
     val hero = when {
         uiState.periodLogs.isEmpty() -> HeroDisplayState(
-            eyebrow = "No Period Logged",
+            statusLabel = "No Period Logged",
+            statusColor = TextSecondary,
             title = "Start Tracking",
-            heroSub = null,
-            forecastLine = "Log your period to see predictions",
-            glowColor = neutralRosePlum,
-            pregnancyBadge = null,
-            isHighFertility = false,
-            progressLabel = null,
-            progressMilestone = null,
+            subtitle = "Log your period to see predictions",
+            hasData = false,
+            isActivePeriod = false,
+            activeDayNum = 0,
+            expectedPeriodLen = avgPeriod,
             progressFraction = 0f,
-            progressBrush = pinkBrush
+            progressColor = PulsePink,
+            pregnancyBadge = null,
+            isHighFertility = false
         )
 
         activePeriodLog != null || (activeDate == today && summary.isActivePeriod) -> {
@@ -500,342 +514,268 @@ private fun ObsidianHeroAndProgressSection(
             } else {
                 avgPeriod - dayNum
             }
-            val endEstDate = if (rem != null && rem > 0) activeDate.plusDays(rem.toLong()) else activeDate
-            val forecast = if (rem != null && rem > 0) {
-                "Likely ends around ${endEstDate.format(shortDateFmt)}"
+            val subtitle = if (rem != null && rem > 0) {
+                val endEst = activeDate.plusDays(rem.toLong()).format(shortDateFmt)
+                "of your period · ends ~$endEst"
             } else {
-                "Last expected day"
+                "of your period · last expected day"
             }
             HeroDisplayState(
-                eyebrow = "Period Active",
+                statusLabel = "Period Active",
+                statusColor = PulsePink,
                 title = "Day $dayNum",
-                heroSub = "of your period",
-                forecastLine = forecast,
-                glowColor = PulsePink,
-                pregnancyBadge = "Low chance of pregnancy",
-                isHighFertility = false,
-                progressLabel = "Period Progress • Day $dayNum of $avgPeriod",
-                progressMilestone = "Ends ~${endEstDate.format(shortDateFmt)}",
+                subtitle = subtitle,
+                hasData = true,
+                isActivePeriod = true,
+                activeDayNum = dayNum,
+                expectedPeriodLen = maxOf(avgPeriod, dayNum).coerceAtMost(10),
                 progressFraction = (dayNum.toFloat() / avgPeriod.toFloat()).coerceIn(0.08f, 1f),
-                progressBrush = pinkBrush
+                progressColor = PulsePink,
+                pregnancyBadge = "Low chance of pregnancy",
+                isHighFertility = false
             )
         }
 
         activeDate in summary.ovulationDates -> HeroDisplayState(
-            eyebrow = "Ovulation Day",
+            statusLabel = "Ovulation Day",
+            statusColor = FertileTeal,
             title = "Peak Fertility",
-            heroSub = null,
-            forecastLine = nextPredictedStart?.let { "Expected around ${it.format(shortDateFmt)}" }
-                ?: "Peak fertility window",
-            glowColor = FertileTeal,
-            pregnancyBadge = "High chance of pregnancy",
-            isHighFertility = true,
-            progressLabel = "Cycle Progress • Day $cycleDay of $avgCycle",
-            progressMilestone = nextPredictedStart?.let { "Next ~${it.format(shortDateFmt)}" },
+            subtitle = nextPredictedStart?.let { "next period · ~${it.format(shortDateFmt)}" }
+                ?: "peak fertility window",
+            hasData = true,
+            isActivePeriod = false,
+            activeDayNum = 0,
+            expectedPeriodLen = avgPeriod,
             progressFraction = (cycleDay.toFloat() / avgCycle.toFloat()).coerceIn(0.05f, 1f),
-            progressBrush = tealBrush
+            progressColor = FertileTeal,
+            pregnancyBadge = "High chance of pregnancy",
+            isHighFertility = true
         )
 
         activeDate in summary.fertileWindowDates -> HeroDisplayState(
-            eyebrow = "Fertile Window",
+            statusLabel = "Fertile Window",
+            statusColor = FertileTeal,
             title = "High Fertility",
-            heroSub = null,
-            forecastLine = nextPredictedStart?.let { "Expected around ${it.format(shortDateFmt)}" }
-                ?: "Fertile window active",
-            glowColor = FertileTeal,
-            pregnancyBadge = "High chance of pregnancy",
-            isHighFertility = true,
-            progressLabel = "Cycle Progress • Day $cycleDay of $avgCycle",
-            progressMilestone = nextPredictedStart?.let { "Next ~${it.format(shortDateFmt)}" },
+            subtitle = nextPredictedStart?.let { "next period · ~${it.format(shortDateFmt)}" }
+                ?: "fertile window active",
+            hasData = true,
+            isActivePeriod = false,
+            activeDayNum = 0,
+            expectedPeriodLen = avgPeriod,
             progressFraction = (cycleDay.toFloat() / avgCycle.toFloat()).coerceIn(0.05f, 1f),
-            progressBrush = tealBrush
+            progressColor = FertileTeal,
+            pregnancyBadge = "High chance of pregnancy",
+            isHighFertility = true
         )
 
         daysUntil != null && daysUntil < 0 -> {
             val lateDays = -daysUntil
             HeroDisplayState(
-                eyebrow = "Period Late",
+                statusLabel = "Next Period",
+                statusColor = TextSecondary,
                 title = "$lateDays ${if (lateDays == 1) "Day" else "Days"} Late",
-                heroSub = null,
-                forecastLine = "Tap below if your period started",
-                glowColor = neutralRosePlum,
-                pregnancyBadge = "Low chance of pregnancy",
-                isHighFertility = false,
-                progressLabel = "Cycle Progress • Day $cycleDay of $avgCycle",
-                progressMilestone = nextPredictedStart?.let { "Was ~${it.format(shortDateFmt)}" },
+                subtitle = "tap below if your period started",
+                hasData = true,
+                isActivePeriod = false,
+                activeDayNum = 0,
+                expectedPeriodLen = avgPeriod,
                 progressFraction = 1f,
-                progressBrush = pinkBrush
+                progressColor = PulsePink,
+                pregnancyBadge = "Low chance of pregnancy",
+                isHighFertility = false
             )
         }
 
         else -> {
-            val (title, sub) = when (daysUntil) {
-                null -> "Ready" to "prediction ready"
-                0 -> "Today" to "period expected"
-                1 -> "1 Day" to "until next period"
-                else -> "$daysUntil Days" to "until next period"
+            val title = when (daysUntil) {
+                null -> "Ready"
+                0 -> "Today"
+                1 -> "1 Day"
+                else -> "$daysUntil Days"
             }
-            val forecast = nextPredictedStart?.let { "Expected around ${it.format(shortDateFmt)}" }
-                ?: "Keep logging for predictions"
+            val subtitle = when (daysUntil) {
+                null -> "keep logging for predictions"
+                0 -> "period expected today"
+                else -> nextPredictedStart?.let { "until next period · ~${it.format(shortDateFmt)}" }
+                    ?: "until next period"
+            }
             HeroDisplayState(
-                eyebrow = "Next Period",
+                statusLabel = "Next Period",
+                statusColor = TextSecondary,
                 title = title,
-                heroSub = sub,
-                forecastLine = forecast,
-                glowColor = neutralRosePlum,
-                pregnancyBadge = "Low chance of pregnancy",
-                isHighFertility = false,
-                progressLabel = "Cycle Progress • Day $cycleDay of $avgCycle",
-                progressMilestone = nextPredictedStart?.let { "Next ~${it.format(shortDateFmt)}" },
+                subtitle = subtitle,
+                hasData = true,
+                isActivePeriod = false,
+                activeDayNum = 0,
+                expectedPeriodLen = avgPeriod,
                 progressFraction = (cycleDay.toFloat() / avgCycle.toFloat()).coerceIn(0.05f, 1f),
-                progressBrush = pinkBrush
+                progressColor = PulsePink,
+                pregnancyBadge = "Low chance of pregnancy",
+                isHighFertility = false
             )
         }
     }
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
         modifier = Modifier
             .fillMaxWidth()
             .animateContentSize(spring())
+            .padding(horizontal = 8.dp)
     ) {
-        // Atmospheric Hero Focal Section with multi-layered radial ambient glow
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .drawBehind {
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(hero.glowColor.copy(alpha = 0.22f), Color.Transparent),
-                            center = center,
-                            radius = size.minDimension * 0.58f
-                        ),
-                        radius = size.minDimension * 0.58f,
-                        center = center
-                    )
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(hero.glowColor.copy(alpha = 0.10f), Color.Transparent),
-                            center = center,
-                            radius = size.minDimension * 0.85f
-                        ),
-                        radius = size.minDimension * 0.85f,
-                        center = center
-                    )
-                }
-                .padding(vertical = 22.dp, horizontal = 8.dp)
+        // Borderless Status Label
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
         ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                // Status Eyebrow Pill
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = GlassSurface,
-                    border = BorderStroke(1.dp, GlassBorder)
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(hero.statusColor)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = hero.statusLabel,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.6.sp
+                ),
+                color = hero.statusColor
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Hero Display (56.sp ExtraBold, -2.sp tracking)
+        Text(
+            text = hero.title,
+            style = MaterialTheme.typography.displayLarge.copy(
+                fontSize = 56.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = (-2).sp,
+                lineHeight = 60.sp,
+                fontFeatureSettings = "tnum"
+            ),
+            color = TextPrimary,
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // Primary Subtitle
+        Text(
+            text = hero.subtitle,
+            style = MaterialTheme.typography.bodyLarge.copy(
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
+                fontFeatureSettings = "tnum"
+            ),
+            color = Color(0xFFB8B4C2),
+            textAlign = TextAlign.Center
+        )
+
+        // Minimal Borderless Progress Bar (200.dp wide)
+        if (hero.hasData) {
+            Spacer(modifier = Modifier.height(20.dp))
+            if (hero.isActivePeriod) {
+                Row(
+                    modifier = Modifier.width(200.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                    ) {
+                    for (i in 0 until hero.expectedPeriodLen) {
                         Box(
                             modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(hero.glowColor)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = hero.eyebrow,
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = TextPrimary
+                                .weight(1f)
+                                .height(4.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(if (i < hero.activeDayNum) PulsePink else MatteTrack)
                         )
                     }
                 }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // Oversized Hero Display
-                Text(
-                    text = hero.title,
-                    style = MaterialTheme.typography.displayMedium.copy(
-                        fontSize = 48.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = (-1.5).sp,
-                        lineHeight = 52.sp,
-                        fontFeatureSettings = "tnum"
-                    ),
-                    color = TextPrimary,
-                    textAlign = TextAlign.Center
-                )
-
-                if (hero.heroSub != null) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = hero.heroSub,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
-                        color = TextSecondary,
-                        textAlign = TextAlign.Center
+            } else {
+                Box(
+                    modifier = Modifier
+                        .width(200.dp)
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(MatteTrack)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .fillMaxWidth(hero.progressFraction)
+                            .clip(RoundedCornerShape(50))
+                            .background(hero.progressColor)
                     )
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    text = hero.forecastLine,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary,
-                    textAlign = TextAlign.Center
-                )
-
-                if (hero.pregnancyBadge != null) {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    val badgeBg = if (hero.isHighFertility) {
-                        FertileTeal.copy(alpha = 0.14f)
-                    } else {
-                        GlassSurface
-                    }
-                    val badgeBorder = if (hero.isHighFertility) {
-                        BorderStroke(1.dp, FertileTeal.copy(alpha = 0.45f))
-                    } else {
-                        BorderStroke(1.dp, GlassBorder)
-                    }
-                    val badgeColor = if (hero.isHighFertility) FertileTeal else TextSecondary
-                    val badgeIcon = if (hero.isHighFertility) {
-                        R.drawable.ic_lucide_flame
-                    } else {
-                        R.drawable.ic_lucide_shield_check
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = badgeBg,
-                        border = badgeBorder
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
-                        ) {
-                            Icon(
-                                painter = painterResource(badgeIcon),
-                                contentDescription = null,
-                                tint = badgeColor,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = hero.pregnancyBadge,
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                                color = badgeColor
-                            )
-                        }
-                    }
                 }
             }
         }
 
-        // Minimal Plain-English Cycle Progress Card
-        if (hero.progressLabel != null) {
-            Spacer(modifier = Modifier.height(12.dp))
+        // Borderless Pregnancy Chance Tag
+        if (hero.pregnancyBadge != null) {
+            Spacer(modifier = Modifier.height(20.dp))
+            val badgeBg = if (hero.isHighFertility) Color(0xFF102424) else MatteSurface
+            val badgeColor = if (hero.isHighFertility) FertileTeal else Color(0xFFA19CAE)
+            val badgeIcon = if (hero.isHighFertility) {
+                R.drawable.ic_lucide_flame
+            } else {
+                R.drawable.ic_lucide_shield_check
+            }
+
             Surface(
-                shape = RoundedCornerShape(22.dp),
-                color = GlassSurface,
-                border = BorderStroke(1.dp, GlassBorder),
+                shape = RoundedCornerShape(50),
+                color = badgeBg,
+                shadowElevation = 0.dp
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(badgeIcon),
+                        contentDescription = null,
+                        tint = badgeColor,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(modifier = Modifier.width(7.dp))
+                    Text(
+                        text = hero.pregnancyBadge,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium
+                        ),
+                        color = badgeColor
+                    )
+                }
+            }
+        }
+
+        // Compact borderless logged chips (only when today/selected date has logs)
+        if (summaryLabels.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(16.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                summaryLabels.forEach { label ->
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MatteSurface,
+                        shadowElevation = 0.dp
                     ) {
                         Text(
-                            text = hero.progressLabel,
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                fontFeatureSettings = "tnum"
+                            text = label,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.Medium
                             ),
-                            color = TextPrimary
+                            color = TextPrimary,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                         )
-                        if (hero.progressMilestone != null) {
-                            Text(
-                                text = hero.progressMilestone,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Medium,
-                                    fontFeatureSettings = "tnum"
-                                ),
-                                color = TextSecondary
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(GlassSurfaceVariant)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .fillMaxWidth(hero.progressFraction)
-                                .clip(RoundedCornerShape(50))
-                                .background(hero.progressBrush)
-                        )
-                    }
-
-                    if (summaryLabels.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        HorizontalDivider(color = GlassBorder)
-                        Spacer(modifier = Modifier.height(12.dp))
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            summaryLabels.forEach { label ->
-                                val chipIcon = when {
-                                    label.endsWith("flow") -> R.drawable.ic_lucide_droplet
-                                    label.startsWith("Energy") -> R.drawable.ic_lucide_zap
-                                    label == "Protected" -> R.drawable.ic_lucide_shield
-                                    label == "Unprotected" -> R.drawable.ic_lucide_heart
-                                    else -> R.drawable.ic_lucide_sparkles
-                                }
-                                Surface(
-                                    shape = RoundedCornerShape(50),
-                                    color = GlassSurfaceVariant,
-                                    border = BorderStroke(1.dp, GlassBorder)
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(chipIcon),
-                                            contentDescription = null,
-                                            tint = PulsePink,
-                                            modifier = Modifier.size(13.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(5.dp))
-                                        Text(
-                                            text = label,
-                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                            color = TextPrimary,
-                                            maxLines = 1
-                                        )
-                                    }
-                                }
-                            }
-                        }
                     }
                 }
             }
@@ -853,23 +793,16 @@ private fun QuickActionButton(
     onClick: () -> Unit
 ) {
     val haptics = LocalHapticFeedback.current
-    val shape = RoundedCornerShape(24.dp)
-    val primaryBrush = Brush.linearGradient(listOf(PulsePink, Color(0xFFE11D48)))
-
     Surface(
-        shape = shape,
-        color = if (isPrimary) Color.Transparent else GlassSurface,
-        border = if (isPrimary) null else BorderStroke(1.dp, GlassBorder),
+        shape = RoundedCornerShape(22.dp),
+        color = if (isPrimary) PulsePink else MatteSurface,
         shadowElevation = 0.dp,
         modifier = modifier
-            .height(76.dp)
+            .height(74.dp)
             .bounceClick {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
             }
-            .then(
-                if (isPrimary) Modifier.clip(shape).background(primaryBrush) else Modifier
-            )
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(
@@ -888,8 +821,8 @@ private fun QuickActionButton(
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = label,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                    fontWeight = if (isPrimary) FontWeight.SemiBold else FontWeight.Medium,
                     color = TextPrimary,
                     maxLines = 1
                 )

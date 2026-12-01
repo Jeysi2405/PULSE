@@ -1,9 +1,7 @@
 package com.jeysi.pulse.ui.navigation
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -21,8 +19,6 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.jeysi.pulse.ui.components.bounceClick
-import com.yourpackage.pulse.ui.theme.GlassBorder
-import com.yourpackage.pulse.ui.theme.GlassSurface
 import com.yourpackage.pulse.ui.theme.PulsePink
 import com.yourpackage.pulse.ui.theme.TextSecondary
 
@@ -44,8 +40,7 @@ fun PulseBottomBar(
 
     Surface(
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        color = GlassSurface,
-        border = BorderStroke(1.dp, GlassBorder),
+        color = Color(0xFF121115),
         shadowElevation = 0.dp,
         modifier = modifier
     ) {
