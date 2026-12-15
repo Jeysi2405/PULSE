@@ -316,7 +316,7 @@ fun OnboardingScreen(
                             elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp)
                         ) {
                             Text(
-                                text = if (isLastPage) "Get Started" else "Continue",
+                                text = if (isLastPage) "Get started" else "Continue",
                                 style = MaterialTheme.typography.labelLarge.copy(
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -449,7 +449,7 @@ private fun WelcomeOverviewStep(isActive: Boolean) {
 
         StaggeredEntrance(isActive = isActive, delayMillis = 45) {
             Text(
-                text = "Plain-English cycle predictions. 100% offline.",
+                text = "Simple cycle predictions. 100% offline.",
                 style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
                 color = TextSecondary,
                 textAlign = TextAlign.Center
@@ -574,7 +574,7 @@ private fun LastPeriodCalendarStep(
 
         StaggeredEntrance(isActive = isActive, delayMillis = 45) {
             Text(
-                text = "Optional — tap a date to start predictions.",
+                text = "Optional. Tap a date to start predictions.",
                 style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
                 color = TextSecondary,
                 textAlign = TextAlign.Center
@@ -831,7 +831,7 @@ private fun LastPeriodCalendarStep(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
-                    text = "Log 2+ cycles so Cycle adapts to your real rhythm.",
+                    text = "Log 2+ cycles for personalized predictions.",
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
                     color = EditorialMuted,
                     textAlign = TextAlign.Center
@@ -893,7 +893,7 @@ private fun RemindersStep(
 
         StaggeredEntrance(isActive = isActive, delayMillis = 45) {
             Text(
-                text = "Discreet alert 2–3 days before your period.",
+                text = "Discreet alert 2-3 days before your period.",
                 style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
                 color = TextSecondary,
                 textAlign = TextAlign.Center

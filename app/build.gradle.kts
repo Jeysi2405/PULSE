@@ -23,8 +23,8 @@ android {
         applicationId = "com.jeysi.pulse"
         minSdk = 30
         targetSdk = 37
-        versionCode = 25
-        versionName = "5.7"
+        versionCode = 26
+        versionName = "5.8"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

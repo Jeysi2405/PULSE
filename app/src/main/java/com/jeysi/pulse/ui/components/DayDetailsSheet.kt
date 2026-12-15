@@ -125,7 +125,7 @@ fun DayDetailsSheet(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Period Day",
+                            text = "Period day",
                             color = PulsePink,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp
@@ -140,7 +140,7 @@ fun DayDetailsSheet(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Predicted Period Day",
+                            text = "Predicted period",
                             color = PulsePink,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp
@@ -155,7 +155,7 @@ fun DayDetailsSheet(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Peak Ovulation Day",
+                            text = "Ovulation day",
                             color = FertileTeal,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp
@@ -170,7 +170,7 @@ fun DayDetailsSheet(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Fertile Window",
+                            text = "Fertile window",
                             color = FertileTeal,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp
@@ -196,7 +196,7 @@ fun DayDetailsSheet(
 
                 dailyLog?.energyLevel?.let { energy ->
                     Text(
-                        text = "Energy Level: $energy / 5",
+                        text = "Energy: $energy / 5",
                         fontSize = 14.sp,
                         color = TextPrimary
                     )
@@ -204,7 +204,7 @@ fun DayDetailsSheet(
 
                 dailyLog?.sexActivity?.let { sex ->
                     Text(
-                        text = "Sexual Activity: $sex",
+                        text = "Sex: $sex",
                         fontSize = 14.sp,
                         color = TextPrimary
                     )
@@ -212,7 +212,7 @@ fun DayDetailsSheet(
 
                 if (!isPeriodDay && !isPredictedDay && !isOvulationDay && !isFertileDay && dailyLog == null) {
                     Text(
-                        text = "No logs recorded for this day.",
+                        text = "No logs for this day.",
                         color = TextSecondary,
                         fontSize = 14.sp
                     )
@@ -239,11 +239,10 @@ fun DayDetailsSheet(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 Text(
-                    text = "QUICK ACTIONS",
-                    fontSize = 11.sp,
+                    text = "Quick actions",
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = TextSecondary,
-                    letterSpacing = 0.5.sp
+                    color = TextSecondary
                 )
 
                 Spacer(modifier = Modifier.height(10.dp))
@@ -255,7 +254,7 @@ fun DayDetailsSheet(
                 ) {
                     DayActionTile(
                         iconRes = R.drawable.ic_tabler_droplet,
-                        label = if (isPeriodDay) "Remove Period" else "Log Period",
+                        label = if (isPeriodDay) "Remove period" else "Log period",
                         containerColor = if (isPeriodDay) PulsePink.copy(alpha = 0.16f) else PulsePink,
                         contentColor = if (isPeriodDay) PulsePink else TextPrimary,
                         modifier = Modifier.weight(1f),

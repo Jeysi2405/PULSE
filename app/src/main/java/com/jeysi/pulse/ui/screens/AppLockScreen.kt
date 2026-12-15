@@ -85,7 +85,7 @@ fun AppLockScreen(
             Spacer(modifier = Modifier.height(20.dp))
 
             Text(
-                text = "Cycle is Locked",
+                text = "Cycle is locked",
                 fontFamily = PulseFontFamily,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
@@ -95,7 +95,7 @@ fun AppLockScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = if (hasPin) "Enter 4-digit PIN or use Biometric" else "Authenticate to continue",
+                text = if (hasPin) "Enter PIN or use biometrics" else "Authenticate to continue",
                 fontFamily = PulseFontFamily,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Normal,
@@ -200,7 +200,7 @@ fun AppLockScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Unlock with Biometrics",
+                        text = "Unlock with biometrics",
                         fontFamily = PulseFontFamily,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,

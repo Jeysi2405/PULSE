@@ -200,7 +200,7 @@ fun ProfileScreen(
 
                     Column {
                         Text(
-                            text = "My Cycle Profile",
+                            text = "My profile",
                             fontFamily = PulseFontFamily,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
@@ -229,12 +229,12 @@ fun ProfileScreen(
                     )
                     ProfileStatColumn(
                         value = uiState.cycleSummary.averageCycleLength?.let { "${it}d" } ?: "--",
-                        label = "Avg Cycle",
+                        label = "Avg cycle",
                         modifier = Modifier.weight(1f)
                     )
                     ProfileStatColumn(
                         value = uiState.cycleSummary.averagePeriodLength?.let { "${it}d" } ?: "--",
-                        label = "Avg Period",
+                        label = "Avg period",
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -244,7 +244,7 @@ fun ProfileScreen(
         Spacer(modifier = Modifier.height(24.dp))
 
         // Reminders & Security Section
-        SectionHeader("Reminders & Security")
+        SectionHeader("Reminders & security")
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
@@ -256,7 +256,7 @@ fun ProfileScreen(
             ) {
                 ProfileToggleRow(
                     iconRes = R.drawable.ic_tabler_bell,
-                    title = "Daily Reminders",
+                    title = "Daily reminders",
                     checked = currentRemindersEnabled,
                     onCheckedChange = { enabled ->
                         onUpdateSettings(currentCycleLength, currentPeriodLength, enabled, currentAppLockEnabled, currentThemeMode)
@@ -265,7 +265,7 @@ fun ProfileScreen(
 
                 ProfileToggleRow(
                     iconRes = R.drawable.ic_tabler_download,
-                    title = "Update Notifications",
+                    title = "Update notifications",
                     checked = updateNotifyEnabled,
                     onCheckedChange = { enabled ->
                         updateNotifyEnabled = enabled
@@ -278,7 +278,7 @@ fun ProfileScreen(
 
                 ProfileToggleRow(
                     iconRes = R.drawable.ic_tabler_lock,
-                    title = "App Lock",
+                    title = "App lock",
                     checked = currentAppLockEnabled && hasPin,
                     onCheckedChange = { enabled ->
                         if (enabled && !hasPin) {
@@ -302,7 +302,7 @@ fun ProfileScreen(
         Spacer(modifier = Modifier.height(24.dp))
 
         // Backup & Reports Section
-        SectionHeader("Backup & Reports")
+        SectionHeader("Backup & reports")
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
@@ -314,7 +314,7 @@ fun ProfileScreen(
             ) {
                 ProfileActionRow(
                     iconRes = R.drawable.ic_tabler_upload,
-                    title = "Export JSON Backup",
+                    title = "Export backup",
                     onClick = {
                         val fileName = "cycle_backup_${LocalDate.now()}.json"
                         createJsonLauncher.launch(fileName)
@@ -323,7 +323,7 @@ fun ProfileScreen(
 
                 ProfileActionRow(
                     iconRes = R.drawable.ic_tabler_rotate_clockwise,
-                    title = "Restore JSON Backup",
+                    title = "Restore backup",
                     onClick = {
                         openJsonLauncher.launch(arrayOf("application/json"))
                     }
@@ -331,7 +331,7 @@ fun ProfileScreen(
 
                 ProfileActionRow(
                     iconRes = R.drawable.ic_tabler_file_text,
-                    title = "Export Doctor Report (PDF)",
+                    title = "Export PDF report",
                     onClick = {
                         val fileName = "cycle_health_report_${LocalDate.now()}.pdf"
                         createPdfLauncher.launch(fileName)
@@ -340,7 +340,7 @@ fun ProfileScreen(
 
                 ProfileActionRow(
                     iconRes = R.drawable.ic_tabler_trash,
-                    title = "Clear All Data",
+                    title = "Clear all data",
                     titleColor = PulsePink,
                     iconTint = PulsePink,
                     onClick = { showResetDialog = true }
@@ -386,7 +386,7 @@ fun ProfileScreen(
 
                 ProfileActionRow(
                     iconRes = R.drawable.ic_tabler_refresh,
-                    title = if (isCheckingUpdate) "Checking for updates..." else "Check for Updates",
+                    title = if (isCheckingUpdate) "Checking for updates..." else "Check for updates",
                     enabled = !isCheckingUpdate,
                     onClick = {
                         isCheckingUpdate = true
@@ -428,10 +428,10 @@ fun ProfileScreen(
                 Column(modifier = Modifier.padding(24.dp)) {
                     Text(
                         text = when {
-                            isDownloading -> "Downloading Update..."
-                            downloadError != null -> "Download Failed"
-                            info.isUpdateAvailable -> "Update Available!"
-                            else -> "Cycle is Up to Date"
+                            isDownloading -> "Downloading update..."
+                            downloadError != null -> "Download failed"
+                            info.isUpdateAvailable -> "Update available"
+                            else -> "Up to date"
                         },
                         fontFamily = PulseFontFamily,
                         fontSize = 22.sp,
@@ -495,7 +495,7 @@ fun ProfileScreen(
                             if (!info.releaseNotes.isNullOrBlank()) {
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Text(
-                                    text = "What's New:",
+                                    text = "What's new",
                                     fontFamily = PulseFontFamily,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
@@ -515,7 +515,7 @@ fun ProfileScreen(
 
                         else -> {
                             Text(
-                                text = "You are currently using the latest version of Cycle (v${BuildConfig.VERSION_NAME}).",
+                                text = "You have the latest version (v${BuildConfig.VERSION_NAME}).",
                                 fontFamily = PulseFontFamily,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Normal,
@@ -633,7 +633,7 @@ fun ProfileScreen(
                                         .height(48.dp)
                                 ) {
                                     Text(
-                                        text = "Download & Install",
+                                        text = "Download & install",
                                         fontFamily = PulseFontFamily,
                                         fontSize = 15.sp,
                                         fontWeight = FontWeight.Bold,
@@ -654,7 +654,7 @@ fun ProfileScreen(
                                         .height(48.dp)
                                 ) {
                                     Text(
-                                        text = "View Release",
+                                        text = "View release",
                                         fontFamily = PulseFontFamily,
                                         fontSize = 15.sp,
                                         fontWeight = FontWeight.Bold,
@@ -711,7 +711,7 @@ fun ProfileScreen(
             onDismissRequest = { pendingRestoreUri = null },
             title = {
                 Text(
-                    text = "Restore JSON Backup?",
+                    text = "Restore backup?",
                     fontFamily = PulseFontFamily,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
@@ -720,7 +720,7 @@ fun ProfileScreen(
             },
             text = {
                 Text(
-                    text = "Restoring this backup will replace your current cycle history, daily logs, and settings. Continue?",
+                    text = "This will replace your current logs and settings.",
                     fontFamily = PulseFontFamily,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Normal,
@@ -777,7 +777,7 @@ fun ProfileScreen(
             onDismissRequest = { showResetDialog = false },
             title = {
                 Text(
-                    text = "Clear All Data?",
+                    text = "Clear all data?",
                     fontFamily = PulseFontFamily,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
@@ -786,7 +786,7 @@ fun ProfileScreen(
             },
             text = {
                 Text(
-                    text = "This will permanently delete all logged periods, symptoms, energy logs, and reset settings to default. This action cannot be undone.",
+                    text = "This permanently deletes all logs and resets settings. This cannot be undone.",
                     fontFamily = PulseFontFamily,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Normal,
@@ -802,7 +802,7 @@ fun ProfileScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = PulsePink)
                 ) {
                     Text(
-                        text = "Delete Everything",
+                        text = "Delete all",
                         fontFamily = PulseFontFamily,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,

@@ -127,7 +127,7 @@ fun LogPeriodSheet(
                 .padding(horizontal = 24.dp, vertical = 16.dp)
         ) {
             Text(
-                text = "Log Period",
+                text = "Log period",
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 color = TextPrimary
             )
@@ -141,7 +141,7 @@ fun LogPeriodSheet(
                     .verticalScroll(rememberScrollState())
             ) {
                 Text(
-                    text = "Quick Date Selection",
+                    text = "Quick select",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = TextSecondary
                 )
@@ -180,7 +180,7 @@ fun LogPeriodSheet(
                         }
                     )
                     QuickDatePill(
-                        label = "Pick Date",
+                        label = "Pick date",
                         selected = pickDateSelected,
                         modifier = Modifier.weight(1f),
                         onClick = {
@@ -211,14 +211,14 @@ fun LogPeriodSheet(
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_tabler_calendar),
-                            contentDescription = "Start Date",
+                            contentDescription = "Start date",
                             tint = PulsePink,
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(14.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Start Date",
+                                text = "Start date",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = TextSecondary
                             )
@@ -305,14 +305,14 @@ fun LogPeriodSheet(
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_tabler_calendar),
-                                contentDescription = "End Date",
+                                contentDescription = "End date",
                                 tint = PulsePink,
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(14.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "End Date",
+                                    text = "End date",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = TextSecondary
                                 )
@@ -377,7 +377,7 @@ fun LogPeriodSheet(
                     }
             ) {
                 Text(
-                    text = "Save Log",
+                    text = "Save log",
                     color = TextPrimary,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )

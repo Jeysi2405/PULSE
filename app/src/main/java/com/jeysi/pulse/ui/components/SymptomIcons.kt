@@ -11,6 +11,6 @@ fun symptomIcon(symptom: String): Int = when (symptom) {
     "Bloating" -> R.drawable.ic_tabler_wind
     "Mood Swings" -> R.drawable.ic_tabler_mood_smile
     "Fatigue" -> R.drawable.ic_tabler_moon
-    "Acne" -> R.drawable.ic_tabler_sparkles
+    "Acne" -> R.drawable.ic_tabler_grain
     else -> R.drawable.ic_tabler_info_circle
 }

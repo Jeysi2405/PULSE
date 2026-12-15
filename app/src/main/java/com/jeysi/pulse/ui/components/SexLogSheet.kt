@@ -73,9 +73,9 @@ fun SexLogSheet(
     }
 
     val options = listOf(
-        Triple("None", "No intimate activity", R.drawable.ic_tabler_ban),
+        Triple("None", "No activity", R.drawable.ic_tabler_ban),
         Triple("Protected", "Used protection", R.drawable.ic_tabler_shield),
-        Triple("Unprotected", "No protection used", R.drawable.ic_tabler_heart)
+        Triple("Unprotected", "No protection", R.drawable.ic_tabler_shield_off)
     )
 
     var selectedOption by remember(existingLog) {
@@ -206,7 +206,7 @@ fun SexLogSheet(
                     }
             ) {
                 Text(
-                    text = "Save Log",
+                    text = "Save log",
                     color = TextPrimary,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )

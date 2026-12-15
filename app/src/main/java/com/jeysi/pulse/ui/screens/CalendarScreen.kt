@@ -254,26 +254,53 @@ fun CalendarScreen(
                 )
 
                 if (selectedView == CalendarView.MONTH) {
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = MatteSurface,
-                        shadowElevation = 0.dp,
-                        onClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            isRangeEditMode = !isRangeEditMode
-                            if (!isRangeEditMode) {
-                                rangeStartDate = null
-                                rangeEndDate = null
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (showTodayChip && !isRangeEditMode) {
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = MatteSurface,
+                                shadowElevation = 0.dp,
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    scope.launch {
+                                        listState.scrollToItem(currentMonthIndex)
+                                    }
+                                }
+                            ) {
+                                Text(
+                                    text = "Today",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = PulsePink,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                                )
                             }
                         }
-                    ) {
-                        Text(
-                            text = if (isRangeEditMode) "Cancel" else "Edit Periods",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isRangeEditMode) PulsePink else TextPrimary,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                        )
+
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = MatteSurface,
+                            shadowElevation = 0.dp,
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                isRangeEditMode = !isRangeEditMode
+                                if (!isRangeEditMode) {
+                                    rangeStartDate = null
+                                    rangeEndDate = null
+                                }
+                            }
+                        ) {
+                            Text(
+                                text = if (isRangeEditMode) "Cancel" else "Edit",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isRangeEditMode) PulsePink else TextPrimary,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                            )
+                        }
                     }
                 } else {
                     // Compact Year Switcher in Year View: < 2026 >
@@ -298,7 +325,7 @@ fun CalendarScreen(
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_tabler_chevron_left),
-                                    contentDescription = "Previous Year",
+                                    contentDescription = "Previous year",
                                     tint = TextPrimary,
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -324,7 +351,7 @@ fun CalendarScreen(
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_tabler_chevron_right),
-                                    contentDescription = "Next Year",
+                                    contentDescription = "Next year",
                                     tint = TextPrimary,
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -349,7 +376,7 @@ fun CalendarScreen(
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(top = 8.dp, bottom = 140.dp),
+                        contentPadding = PaddingValues(top = 8.dp, bottom = if (isRangeEditMode) 110.dp else 24.dp),
                         verticalArrangement = Arrangement.spacedBy(24.dp)
                     ) {
                         if (uiState.periodLogs.isEmpty() && uiState.dailyLogs.isEmpty()) {
@@ -361,9 +388,9 @@ fun CalendarScreen(
                                     shadowElevation = 0.dp
                                 ) {
                                     EmptyStateView(
-                                        title = "Your Calendar is Empty",
-                                        subtitle = "Tap any date on the calendar to record periods, symptoms, or energy levels.",
-                                        buttonText = "Log Today",
+                                        title = "No logs yet",
+                                        subtitle = "Tap any date to log periods, symptoms, or energy.",
+                                        buttonText = "Log today",
                                         onButtonClick = { selectedDateForSheet = today }
                                     )
                                 }
@@ -430,75 +457,12 @@ fun CalendarScreen(
             }
         }
 
-        // Floating "Today" + "Edit period dates" Pill Controls in Month View
-        if (selectedView == CalendarView.MONTH && !isRangeEditMode) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(bottom = 16.dp)
-            ) {
-                if (showTodayChip) {
-                    Surface(
-                        onClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            scope.launch {
-                                listState.scrollToItem(currentMonthIndex)
-                            }
-                        },
-                        shape = RoundedCornerShape(50),
-                        color = MatteSurface,
-                        shadowElevation = 0.dp
-                    ) {
-                        Text(
-                            text = "Today",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = PulsePink,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                        )
-                    }
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = PulsePink,
-                    shadowElevation = 0.dp,
-                    modifier = Modifier.animatedIconClick {
-                        isRangeEditMode = true
-                    }
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_tabler_pencil),
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "Edit period dates",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        )
-                    }
-                }
-            }
-        }
-
         // Matte Edit Mode Bar (docked when editing)
         if (selectedView == CalendarView.MONTH && isRangeEditMode) {
             Surface(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .navigationBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 shape = RoundedCornerShape(24.dp),
                 color = MatteEditBar,
@@ -516,7 +480,7 @@ fun CalendarScreen(
                         val dFormatterShort = DateTimeFormatter.ofPattern("MMM d")
                         val dFormatterFull = DateTimeFormatter.ofPattern("MMM d, yyyy")
                         when {
-                            rangeStartDate == null -> "Tap start date on calendar"
+                            rangeStartDate == null -> "Tap a start date"
                             rangeEndDate == null -> "Start: ${rangeStartDate?.format(dFormatterFull)}"
                             else -> {
                                 val start = rangeStartDate!!
@@ -543,9 +507,9 @@ fun CalendarScreen(
                         Text(
                             text = if (rangeStartDate != null && rangeEndDate != null) {
                                 val days = ChronoUnit.DAYS.between(rangeStartDate, rangeEndDate) + 1
-                                "$days days selected"
+                                "$days ${if (days == 1L) "day" else "days"} selected"
                             } else {
-                                "Tap dates to select range"
+                                "Tap dates to select a range"
                             },
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontSize = 11.sp,
@@ -976,10 +940,10 @@ private fun MonthCalendarSection(
                                 }
                                 .padding(vertical = 2.dp)
                         ) {
-                            // Tiny bold "TODAY" label directly above today's number
+                            // Tiny bold "Today" label directly above today's number
                             if (isToday) {
                                 Text(
-                                    text = "TODAY",
+                                    text = "Today",
                                     fontSize = 8.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = TextPrimary,
@@ -1131,9 +1095,13 @@ private fun MiniMonthCard(
     val fertileWindowDates = dateSets.fertileWindowDates
 
     val gridItems = remember(totalCells, yearMonth) {
-        (0 until totalCells).map { index ->
+        val list = (0 until totalCells).map { index ->
             if (index < leadingEmptyCells) null else yearMonth.atDay(index - leadingEmptyCells + 1)
+        }.toMutableList()
+        while (list.size % 7 != 0) {
+            list.add(null)
         }
+        list
     }
 
     val rows = remember(gridItems) {

@@ -144,7 +144,7 @@ fun HomeScreen(
     val summaryLabels = remember(activeLog) { activeLog?.summaryLabels().orEmpty() }
     val hasSymptomLog = activeLog?.hasSymptomData() == true
     val hasSexLog = activeLog?.hasSexData() == true
-    val periodButtonLabel = if (uiState.cycleSummary.isActivePeriod) "Edit Period" else "Log Period"
+    val periodButtonLabel = if (uiState.cycleSummary.isActivePeriod) "Edit period" else "Log period"
 
     BackHandler(enabled = selectedDate != null) {
         selectedDate = null
@@ -165,11 +165,11 @@ fun HomeScreen(
         } else if (firstDay.year == lastDay.year) {
             val m1 = firstDay.format(DateTimeFormatter.ofPattern("MMM", locale))
             val m2 = lastDay.format(DateTimeFormatter.ofPattern("MMM yyyy", locale))
-            "$m1 – $m2"
+            "$m1 - $m2"
         } else {
             val m1 = firstDay.format(DateTimeFormatter.ofPattern("MMM yyyy", locale))
             val m2 = lastDay.format(DateTimeFormatter.ofPattern("MMM yyyy", locale))
-            "$m1 – $m2"
+            "$m1 - $m2"
         }
     }
 
@@ -346,7 +346,7 @@ fun HomeScreen(
                                 .padding(vertical = 4.dp)
                         ) {
                             Text(
-                                text = if (isToday) "TODAY" else dayLetter,
+                                text = if (isToday) "Today" else dayLetter,
                                 fontSize = 11.sp,
                                 fontWeight = if (isToday || isSelectedDay) FontWeight.Bold else FontWeight.Medium,
                                 color = if (isSelectedDay || isToday) TextPrimary else TextSecondary
@@ -407,28 +407,41 @@ fun HomeScreen(
                 }
             }
 
-            // Centered Hero Stack
-            Box(
-                contentAlignment = Alignment.Center,
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Centered Hero Card (eliminates empty middle void)
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MatteSurface,
+                shadowElevation = 0.dp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
             ) {
-                MatteHeroSection(
-                    uiState = uiState,
-                    activeDate = activeDate,
-                    today = today,
-                    locale = locale,
-                    dateFormatter = dateFormatter,
-                    summaryLabels = summaryLabels
-                )
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 20.dp, vertical = 20.dp)
+                ) {
+                    MatteHeroSection(
+                        uiState = uiState,
+                        activeDate = activeDate,
+                        today = today,
+                        locale = locale,
+                        dateFormatter = dateFormatter,
+                        summaryLabels = summaryLabels
+                    )
+                }
             }
+
+            Spacer(modifier = Modifier.height(16.dp))
 
             // Matte Action Dock (equal-width 3-column row)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 8.dp),
+                    .padding(bottom = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -508,6 +521,8 @@ private data class HeroDisplayState(
     val isActivePeriod: Boolean,
     val activeDayNum: Int,
     val expectedPeriodLen: Int,
+    val cycleDay: Int,
+    val avgCycleLen: Int,
     val progressFraction: Float,
     val progressColor: Color,
     val pregnancyBadge: String?,
@@ -570,13 +585,15 @@ private fun MatteHeroSection(
                 statusLabel = "Ready to track",
                 statusColor = TextSecondary,
                 title = "No period logged",
-                titleSize = 36.sp,
-                subtitle = "Tap Log Period below to start predictions"
+                titleSize = 34.sp,
+                subtitle = "Tap Log period to start predictions"
             ),
             hasData = false,
             isActivePeriod = false,
             activeDayNum = 0,
             expectedPeriodLen = avgPeriod,
+            cycleDay = 0,
+            avgCycleLen = avgCycle,
             progressFraction = 0f,
             progressColor = PulsePink,
             pregnancyBadge = null,
@@ -599,13 +616,13 @@ private fun MatteHeroSection(
             }
             val subtitle = if (rem != null && rem > 0) {
                 val endEst = activeDate.plusDays(rem.toLong()).format(shortDateFmt)
-                "of your period · ends ~$endEst"
+                "Period · ends ~$endEst"
             } else {
-                "of your period · last expected day"
+                "Last expected day"
             }
             HeroDisplayState(
                 copy = HeroCopy(
-                    statusLabel = "Period Active",
+                    statusLabel = "Period active",
                     statusColor = PulsePink,
                     title = "Day $dayNum",
                     titleSize = 44.sp,
@@ -615,6 +632,8 @@ private fun MatteHeroSection(
                 isActivePeriod = true,
                 activeDayNum = dayNum,
                 expectedPeriodLen = maxOf(avgPeriod, dayNum).coerceAtMost(10),
+                cycleDay = cycleDay,
+                avgCycleLen = avgCycle,
                 progressFraction = (dayNum.toFloat() / avgPeriod.toFloat()).coerceIn(0.08f, 1f),
                 progressColor = PulsePink,
                 pregnancyBadge = "Low chance of pregnancy",
@@ -624,17 +643,19 @@ private fun MatteHeroSection(
 
         activeDate in summary.ovulationDates -> HeroDisplayState(
             copy = HeroCopy(
-                statusLabel = "Ovulation Day",
+                statusLabel = "Ovulation day",
                 statusColor = FertileTeal,
-                title = "Peak Fertility",
+                title = "Peak fertility",
                 titleSize = 40.sp,
-                subtitle = nextPredictedStart?.let { "next period · ~${it.format(shortDateFmt)}" }
-                    ?: "peak fertility window"
+                subtitle = nextPredictedStart?.let { "Next period · ~${it.format(shortDateFmt)}" }
+                    ?: "Peak fertility window"
             ),
             hasData = true,
             isActivePeriod = false,
             activeDayNum = 0,
             expectedPeriodLen = avgPeriod,
+            cycleDay = cycleDay,
+            avgCycleLen = avgCycle,
             progressFraction = (cycleDay.toFloat() / avgCycle.toFloat()).coerceIn(0.05f, 1f),
             progressColor = FertileTeal,
             pregnancyBadge = "High chance of pregnancy",
@@ -643,17 +664,19 @@ private fun MatteHeroSection(
 
         activeDate in summary.fertileWindowDates -> HeroDisplayState(
             copy = HeroCopy(
-                statusLabel = "Fertile Window",
+                statusLabel = "Fertile window",
                 statusColor = FertileTeal,
-                title = "High Fertility",
+                title = "High fertility",
                 titleSize = 40.sp,
-                subtitle = nextPredictedStart?.let { "next period · ~${it.format(shortDateFmt)}" }
-                    ?: "fertile window active"
+                subtitle = nextPredictedStart?.let { "Next period · ~${it.format(shortDateFmt)}" }
+                    ?: "Fertile window active"
             ),
             hasData = true,
             isActivePeriod = false,
             activeDayNum = 0,
             expectedPeriodLen = avgPeriod,
+            cycleDay = cycleDay,
+            avgCycleLen = avgCycle,
             progressFraction = (cycleDay.toFloat() / avgCycle.toFloat()).coerceIn(0.05f, 1f),
             progressColor = FertileTeal,
             pregnancyBadge = "High chance of pregnancy",
@@ -664,16 +687,18 @@ private fun MatteHeroSection(
             val lateDays = -daysUntil
             HeroDisplayState(
                 copy = HeroCopy(
-                    statusLabel = "Next Period",
+                    statusLabel = "Next period",
                     statusColor = TextSecondary,
-                    title = "$lateDays ${if (lateDays == 1) "Day" else "Days"} Late",
+                    title = "$lateDays ${if (lateDays == 1) "day" else "days"} late",
                     titleSize = 40.sp,
-                    subtitle = "tap below if your period started"
+                    subtitle = "Tap Log period if it started"
                 ),
                 hasData = true,
                 isActivePeriod = false,
                 activeDayNum = 0,
                 expectedPeriodLen = avgPeriod,
+                cycleDay = cycleDay,
+                avgCycleLen = avgCycle,
                 progressFraction = 1f,
                 progressColor = PulsePink,
                 pregnancyBadge = "Low chance of pregnancy",
@@ -684,20 +709,20 @@ private fun MatteHeroSection(
         else -> {
             val title = when (daysUntil) {
                 null -> "Ready"
-                0 -> "Expected Today"
-                1 -> "In 1 Day"
-                else -> "In $daysUntil Days"
+                0 -> "Expected today"
+                1 -> "In 1 day"
+                else -> "In $daysUntil days"
             }
             val titleSize = if (daysUntil == 0) 38.sp else 40.sp
             val subtitle = when (daysUntil) {
-                null -> "keep logging for predictions"
-                0 -> "period expected today"
-                else -> nextPredictedStart?.let { "until next period · ~${it.format(shortDateFmt)}" }
-                    ?: "until next period"
+                null -> "Keep logging for predictions"
+                0 -> "Period expected today"
+                else -> nextPredictedStart?.let { "Next period · ~${it.format(shortDateFmt)}" }
+                    ?: "Until next period"
             }
             HeroDisplayState(
                 copy = HeroCopy(
-                    statusLabel = "Next Period",
+                    statusLabel = "Next period",
                     statusColor = TextSecondary,
                     title = title,
                     titleSize = titleSize,
@@ -707,6 +732,8 @@ private fun MatteHeroSection(
                 isActivePeriod = false,
                 activeDayNum = 0,
                 expectedPeriodLen = avgPeriod,
+                cycleDay = cycleDay,
+                avgCycleLen = avgCycle,
                 progressFraction = (cycleDay.toFloat() / avgCycle.toFloat()).coerceIn(0.05f, 1f),
                 progressColor = PulsePink,
                 pregnancyBadge = "Low chance of pregnancy",
@@ -806,12 +833,12 @@ private fun MatteHeroSection(
             }
         }
 
-        // Minimal Borderless Progress Bar (200.dp wide)
+        // Minimal Borderless Progress Bar (220.dp wide) with Cycle Day label
         if (hero.hasData) {
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(22.dp))
             if (hero.isActivePeriod) {
                 Row(
-                    modifier = Modifier.width(200.dp),
+                    modifier = Modifier.width(220.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     for (i in 0 until hero.expectedPeriodLen) {
@@ -826,7 +853,7 @@ private fun MatteHeroSection(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(4.dp)
+                                .height(6.dp)
                                 .clip(RoundedCornerShape(50))
                                 .background(MatteTrack)
                         ) {
@@ -843,10 +870,35 @@ private fun MatteHeroSection(
                     }
                 }
             } else {
+                Row(
+                    modifier = Modifier.width(220.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Day ${hero.cycleDay}",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = hero.progressColor
+                    )
+                    Text(
+                        text = "of ${hero.avgCycleLen}",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Normal,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = TextSecondary
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
                 Box(
                     modifier = Modifier
-                        .width(200.dp)
-                        .height(4.dp)
+                        .width(220.dp)
+                        .height(6.dp)
                         .clip(RoundedCornerShape(50))
                         .background(MatteTrack)
                 ) {
@@ -863,8 +915,8 @@ private fun MatteHeroSection(
 
         // Borderless Pregnancy Chance Tag
         if (hero.pregnancyBadge != null) {
-            Spacer(modifier = Modifier.height(18.dp))
-            val badgeBg = if (hero.isHighFertility) Color(0xFF102424) else MatteSurface
+            Spacer(modifier = Modifier.height(20.dp))
+            val badgeBg = if (hero.isHighFertility) Color(0xFF102424) else MatteTrack
             val badgeColor = if (hero.isHighFertility) FertileTeal else Color(0xFFA19CAE)
             val badgeIcon = if (hero.isHighFertility) {
                 R.drawable.ic_tabler_flame
@@ -911,7 +963,7 @@ private fun MatteHeroSection(
                 summaryLabels.forEach { label ->
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = MatteSurface,
+                        color = MatteTrack,
                         shadowElevation = 0.dp
                     ) {
                         Text(

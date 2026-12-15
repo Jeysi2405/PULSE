@@ -176,7 +176,7 @@ fun InsightsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Prediction Accuracy",
+                            text = "Prediction accuracy",
                             fontFamily = PulseFontFamily,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
@@ -201,14 +201,14 @@ fun InsightsScreen(
                 ) {
                     val avgCycle = uiState.cycleSummary.averageCycleLength
                     AverageCard(
-                        title = "Avg Cycle",
+                        title = "Avg cycle",
                         valueText = avgCycle?.let { formatDays(it) } ?: "--",
                         modifier = Modifier.weight(1f)
                     )
 
                     val avgPeriod = uiState.cycleSummary.averagePeriodLength
                     AverageCard(
-                        title = "Avg Period",
+                        title = "Avg period",
                         valueText = avgPeriod?.let { formatDays(it) } ?: "--",
                         modifier = Modifier.weight(1f)
                     )
@@ -220,7 +220,7 @@ fun InsightsScreen(
                 FlatInsightsCard(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(20.dp)) {
                         Text(
-                            text = "Cycle Length History",
+                            text = "Cycle length history",
                             fontFamily = PulseFontFamily,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
@@ -261,16 +261,30 @@ fun InsightsScreen(
                                 }
                             }
                         } else {
-                            val maxLength = completedCycles.maxOf { it.lengthDays }.coerceAtLeast(1)
+                            val monthFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM", locale) }
+                            val minLength = completedCycles.minOf { it.lengthDays }
+                            val maxLength = completedCycles.maxOf { it.lengthDays }
+                            val span = maxLength - minLength
+                            val minBarDp = 32f
+                            val maxBarDp = 104f
+                            val centerBarDp = (minBarDp + maxBarDp) / 2f
+                            val visualRange = (span.toFloat() / 6f).coerceIn(0f, 1f) * (maxBarDp - minBarDp)
+                            val lowBarDp = centerBarDp - visualRange / 2f
+                            val highBarDp = centerBarDp + visualRange / 2f
+
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 verticalAlignment = Alignment.Bottom
                             ) {
                                 completedCycles.forEach { cycle ->
-                                    val barHeight = ((cycle.lengthDays.toFloat() / maxLength) * 88f)
-                                        .coerceAtLeast(20f)
-                                        .dp
+                                    val barHeight = if (span == 0) {
+                                        centerBarDp.dp
+                                    } else {
+                                        val fraction = (cycle.lengthDays - minLength).toFloat() / span.toFloat()
+                                        (lowBarDp + fraction * (highBarDp - lowBarDp)).dp
+                                    }
+                                    val monthLabel = cycle.startDate.format(monthFormatter)
                                     Column(
                                         modifier = Modifier.weight(1f),
                                         horizontalAlignment = Alignment.CenterHorizontally
@@ -289,6 +303,15 @@ fun InsightsScreen(
                                                 .height(barHeight)
                                                 .clip(RoundedCornerShape(8.dp))
                                                 .background(PulsePink)
+                                        )
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Text(
+                                            text = monthLabel,
+                                            fontFamily = PulseFontFamily,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Normal,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1
                                         )
                                     }
                                 }
@@ -309,7 +332,7 @@ fun InsightsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Energy Trend",
+                            text = "Energy trend",
                             fontFamily = PulseFontFamily,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
@@ -360,15 +383,15 @@ fun InsightsScreen(
             item(key = "energy_by_stage") {
                 val stages = listOf(
                     CyclePhase.MENSTRUAL to "Period",
-                    CyclePhase.FOLLICULAR to "After Period",
+                    CyclePhase.FOLLICULAR to "After period",
                     CyclePhase.OVULATION to "Ovulation",
-                    CyclePhase.LUTEAL to "Before Period"
+                    CyclePhase.LUTEAL to "Before period"
                 )
 
                 FlatInsightsCard(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(20.dp)) {
                         Text(
-                            text = "Energy by Stage",
+                            text = "Energy by stage",
                             fontFamily = PulseFontFamily,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
@@ -449,7 +472,7 @@ fun InsightsScreen(
                 FlatInsightsCard(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(20.dp)) {
                         Text(
-                            text = "Top Symptoms",
+                            text = "Top symptoms",
                             fontFamily = PulseFontFamily,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
@@ -505,7 +528,7 @@ fun InsightsScreen(
                 FlatInsightsCard(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(20.dp)) {
                         Text(
-                            text = "Cycle History",
+                            text = "Cycle history",
                             fontFamily = PulseFontFamily,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
@@ -630,7 +653,7 @@ private fun HistoryItem(
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_tabler_trash),
-                contentDescription = "Delete Period Log",
+                contentDescription = "Delete period log",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp)
             )

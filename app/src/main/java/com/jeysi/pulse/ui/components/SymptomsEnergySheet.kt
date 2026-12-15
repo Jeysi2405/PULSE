@@ -119,7 +119,7 @@ fun SymptomsEnergySheet(
                 .padding(horizontal = 24.dp, vertical = 16.dp)
         ) {
             Text(
-                text = "Log Symptoms & Energy",
+                text = "Symptoms & energy",
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 color = TextPrimary
             )
@@ -140,7 +140,7 @@ fun SymptomsEnergySheet(
             ) {
                 // Flow Level: 5 borderless pills in one row
                 Text(
-                    text = "Flow Level",
+                    text = "Flow level",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = TextSecondary
                 )
@@ -236,7 +236,7 @@ fun SymptomsEnergySheet(
 
                 // Clean 5-segment Energy selector (solid PulsePink on chosen level 1..5)
                 Text(
-                    text = "Energy Level (1 - 5)",
+                    text = "Energy level",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = TextSecondary
                 )
@@ -316,7 +316,7 @@ fun SymptomsEnergySheet(
                     }
             ) {
                 Text(
-                    text = "Save Log",
+                    text = "Save log",
                     color = TextPrimary,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )

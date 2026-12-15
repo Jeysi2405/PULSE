@@ -48,7 +48,7 @@ fun SetPinDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text(text = "Set 4-Digit PIN", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+            Text(text = "Set 4-digit PIN", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
         },
         text = {
             Column {
