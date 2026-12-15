@@ -1,14 +1,14 @@
-# PULSE — Personal Understanding of Life, Symptoms & Energy
+# Cycle - Period & Health Tracker
 
 [![Latest Release](https://img.shields.io/github/v/release/Jeysi2405/PULSE?label=Download%20APK&color=F9335D)](https://github.com/Jeysi2405/PULSE/releases/latest)
 [![Build Status](https://img.shields.io/github/actions/workflows/android-ci.yml/badge.svg)](https://github.com/Jeysi2405/PULSE/actions/workflows/android-ci.yml)
 [![License](https://img.shields.io/github/license/Jeysi2405/PULSE)](LICENSE)
 
-PULSE is an Android cycle tracker designed to help you understand your body's patterns, symptoms, and energy.
+Cycle is an Android period and cycle tracker designed to help you understand your body's patterns, symptoms, and energy.
 
 ## Features
 
-- **Ultra-Minimal Dark Onboarding**: 3-step onboarding with circular PULSE logo, inline custom dark calendar, and staggered entrance animations
+- **Ultra-Minimal Dark Onboarding**: 3-step onboarding with circular Cycle logo, inline custom dark calendar, and staggered entrance animations
 - **Matte Obsidian Dark UI & Tabler Icons**: Dark-mode-only obsidian (`#0A090C`) and borderless matte surface (`#141318`) design with bundled Plus Jakarta Sans typography and unified Tabler outline iconography across the entire app
 - **Minimalist Plain-English Home Screen**: Vertically centered single-line animated hero transitions, spring-animated progress tracks and segmented dashes, compact logged chips, and a 3-column matte action dock
 - **Borderless Quick-Log Sheets & Custom Date Picker**: Matte `#111015` / `#1A1820` sheets with an inline custom dark calendar, single-row 5-option Flow selector, crystal-clear 5-segment Energy selector, and unified Tabler icons
@@ -47,4 +47,4 @@ PULSE is an Android cycle tracker designed to help you understand your body's pa
 
 ## License
 
-PULSE is licensed under the [MIT License](LICENSE).
+Cycle is licensed under the [MIT License](LICENSE).

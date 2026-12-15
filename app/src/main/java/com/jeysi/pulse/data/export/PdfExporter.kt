@@ -30,7 +30,7 @@ object PdfExporter {
             paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             paint.textSize = 22f
             paint.color = AndroidColor.rgb(0xF9, 0x33, 0x5D)
-            canvas.drawText("PULSE — Cycle & Health Summary", 40f, y, paint)
+            canvas.drawText("Cycle - Health Summary", 40f, y, paint)
 
             y += 24f
             paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
@@ -133,7 +133,7 @@ object PdfExporter {
             // Footer
             paint.textSize = 9f
             paint.color = AndroidColor.GRAY
-            canvas.drawText("PULSE Mobile App — Offline Personal Cycle Tracker", 40f, 810f, paint)
+            canvas.drawText("Cycle Mobile App - Offline Personal Period Tracker", 40f, 810f, paint)
 
             pdfDocument.finishPage(page)
 

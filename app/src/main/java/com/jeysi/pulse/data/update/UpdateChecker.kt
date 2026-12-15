@@ -27,7 +27,7 @@ object UpdateChecker {
                 requestMethod = "GET"
                 connectTimeout = 8000
                 readTimeout = 8000
-                setRequestProperty("User-Agent", "PULSE-Android-App")
+                setRequestProperty("User-Agent", "Cycle-Android-App")
                 setRequestProperty("Accept", "application/vnd.github.v3+json")
             }
 

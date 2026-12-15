@@ -63,7 +63,7 @@ object AppUpdater {
         if (!updatesDir.exists()) {
             updatesDir.mkdirs()
         }
-        val apkFile = File(updatesDir, "pulse-update.apk")
+        val apkFile = File(updatesDir, "cycle-update.apk")
         if (apkFile.exists()) {
             apkFile.delete()
         }
@@ -108,7 +108,7 @@ object AppUpdater {
                 instanceFollowRedirects = true
                 connectTimeout = 15000
                 readTimeout = 15000
-                setRequestProperty("User-Agent", "PULSE-Android-App")
+                setRequestProperty("User-Agent", "Cycle-Android-App")
                 setRequestProperty("Range", "bytes=0-0")
             }
 
@@ -227,7 +227,7 @@ object AppUpdater {
             instanceFollowRedirects = true
             connectTimeout = 15000
             readTimeout = 30000
-            setRequestProperty("User-Agent", "PULSE-Android-App")
+            setRequestProperty("User-Agent", "Cycle-Android-App")
             setRequestProperty("Range", "bytes=$startByte-$endByte")
         }
 
@@ -267,7 +267,7 @@ object AppUpdater {
                 instanceFollowRedirects = true
                 connectTimeout = 15000
                 readTimeout = 30000
-                setRequestProperty("User-Agent", "PULSE-Android-App")
+                setRequestProperty("User-Agent", "Cycle-Android-App")
             }
 
             val status = conn.responseCode

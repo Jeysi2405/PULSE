@@ -1,8 +1,8 @@
-# AGENTS.md — PULSE (Period Tracker Android App)
+# AGENTS.md — Cycle (Period Tracker Android App)
 
 ## 1. Project Overview
 
-* **App Name:** PULSE (**P**ersonal **U**nderstanding of **L**ife, **S**ymptoms & **E**nergy)
+* **App Name:** Cycle (formerly PULSE; package ID remains `com.jeysi.pulse`)
 
 * **Repository:** `Jeysi2405/PULSE`
 
@@ -140,7 +140,7 @@
 
 * **Release APK Output Folder (`PULSE_APK/`):**
 
-  * Whenever building a new signed release APK (`assembleRelease`), always copy/output the signed APK into the `PULSE_APK/` folder in the project root named `PULSE-v<versionName>.apk` (e.g., `PULSE_APK/PULSE-v5.1.apk`), creating `PULSE_APK/` if it does not exist.
+  * Whenever building a new signed release APK (`assembleRelease`), always copy/output the signed APK into the `PULSE_APK/` folder in the project root named `Cycle-v<versionName>.apk` (e.g., `PULSE_APK/Cycle-v5.7.apk`), creating `PULSE_APK/` if it does not exist.
 
 * **NEVER commit or expose:** `*.jks`, `*.keystore`, `keystore.properties`, `PULSE_APK/`, or `*.apk` files. Ensure `.gitignore` includes `PULSE_APK/` and `*.apk`, and verify `git status` before every commit.
 
@@ -148,4 +148,4 @@
 
 * **ProGuard / R8:** Keep `isMinifyEnabled = true` and `isShrinkResources = true` in `release`, ensuring `proguard-rules.pro` preserves Room entities/DAOs and JSON models.
 
-* **GitHub Releases:** Publish the signed APK from `PULSE_APK/PULSE-vX.Y.apk` to `Jeysi2405/PULSE` via `gh release create vX.Y PULSE_APK/PULSE-vX.Y.apk ...` so `UpdateChecker` and `AppUpdater` can serve direct in-app updates.
+* **GitHub Releases:** Publish the signed APK from `PULSE_APK/Cycle-vX.Y.apk` to `Jeysi2405/PULSE` via `gh release create vX.Y PULSE_APK/Cycle-vX.Y.apk ...` so `UpdateChecker` and `AppUpdater` can serve direct in-app updates.

@@ -1,6 +1,6 @@
 # rules.md
 
-Strict UI and copy rules for PULSE. Follow these on every screen and component.
+Strict UI and copy rules for Cycle. Follow these on every screen and component.
 
 ## Typography
 - **Font:** Plus Jakarta Sans only (no Inter, Instrument Serif, Geist, or monospace).

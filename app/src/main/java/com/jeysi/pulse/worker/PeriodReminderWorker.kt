@@ -83,7 +83,7 @@ class PeriodReminderWorker(
 
         val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("PULSE")
+            .setContentTitle("Cycle")
             .setContentText("Your cycle may start in $daysUntil days.")
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)

@@ -419,7 +419,7 @@ private fun WelcomeOverviewStep(isActive: Boolean) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Image(
                     painter = painterResource(R.drawable.pulse_logo),
-                    contentDescription = "PULSE Logo",
+                    contentDescription = "Cycle Logo",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .size(84.dp)
@@ -433,7 +433,7 @@ private fun WelcomeOverviewStep(isActive: Boolean) {
                 Spacer(modifier = Modifier.height(24.dp))
 
                 Text(
-                    text = "Welcome to PULSE",
+                    text = "Welcome to Cycle",
                     style = MaterialTheme.typography.headlineLarge.copy(
                         fontSize = 32.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -831,7 +831,7 @@ private fun LastPeriodCalendarStep(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
-                    text = "Log 2+ cycles so PULSE adapts to your real rhythm.",
+                    text = "Log 2+ cycles so Cycle adapts to your real rhythm.",
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
                     color = EditorialMuted,
                     textAlign = TextAlign.Center

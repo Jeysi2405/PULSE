@@ -85,7 +85,7 @@ fun AppLockScreen(
             Spacer(modifier = Modifier.height(20.dp))
 
             Text(
-                text = "PULSE is Locked",
+                text = "Cycle is Locked",
                 fontFamily = PulseFontFamily,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,

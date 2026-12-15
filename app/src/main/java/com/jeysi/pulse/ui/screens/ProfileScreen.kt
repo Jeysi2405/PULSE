@@ -316,7 +316,7 @@ fun ProfileScreen(
                     iconRes = R.drawable.ic_tabler_upload,
                     title = "Export JSON Backup",
                     onClick = {
-                        val fileName = "pulse_backup_${LocalDate.now()}.json"
+                        val fileName = "cycle_backup_${LocalDate.now()}.json"
                         createJsonLauncher.launch(fileName)
                     }
                 )
@@ -333,7 +333,7 @@ fun ProfileScreen(
                     iconRes = R.drawable.ic_tabler_file_text,
                     title = "Export Doctor Report (PDF)",
                     onClick = {
-                        val fileName = "pulse_health_report_${LocalDate.now()}.pdf"
+                        val fileName = "cycle_health_report_${LocalDate.now()}.pdf"
                         createPdfLauncher.launch(fileName)
                     }
                 )
@@ -369,7 +369,7 @@ fun ProfileScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "PULSE",
+                        text = "Cycle",
                         fontFamily = PulseFontFamily,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
@@ -431,7 +431,7 @@ fun ProfileScreen(
                             isDownloading -> "Downloading Update..."
                             downloadError != null -> "Download Failed"
                             info.isUpdateAvailable -> "Update Available!"
-                            else -> "PULSE is Up to Date"
+                            else -> "Cycle is Up to Date"
                         },
                         fontFamily = PulseFontFamily,
                         fontSize = 22.sp,
@@ -486,7 +486,7 @@ fun ProfileScreen(
 
                         info.isUpdateAvailable -> {
                             Text(
-                                text = "PULSE v${info.latestVersion} is available.",
+                                text = "Cycle v${info.latestVersion} is available.",
                                 fontFamily = PulseFontFamily,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Normal,
@@ -515,7 +515,7 @@ fun ProfileScreen(
 
                         else -> {
                             Text(
-                                text = "You are currently using the latest version of PULSE (v${BuildConfig.VERSION_NAME}).",
+                                text = "You are currently using the latest version of Cycle (v${BuildConfig.VERSION_NAME}).",
                                 fontFamily = PulseFontFamily,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Normal,

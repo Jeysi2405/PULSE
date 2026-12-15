@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "PULSE"
+rootProject.name = "Cycle"
 include(":app")

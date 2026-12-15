@@ -64,7 +64,7 @@ class UpdateCheckWorker(
                 "App Updates",
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "Notifications for new PULSE app releases"
+                description = "Notifications for new Cycle app releases"
             }
             notificationManager.createNotificationChannel(channel)
         }
@@ -83,7 +83,7 @@ class UpdateCheckWorker(
 
         val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("PULSE Update Available")
+            .setContentTitle("Cycle Update Available")
             .setContentText("Version $tagName is ready to download and install.")
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(pendingIntent)
